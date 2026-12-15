@@ -4,6 +4,7 @@ will be generated from at step 2.
 Routes convert ORM rows into these models inside the request's session, so
 nothing lazy-loads after the session has closed.
 """
+
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -150,7 +151,6 @@ class RetrievedChunk(BaseModel):
             title=result.source_title,
             text=result.text,
             score=result.score,
-
         )
 
 
