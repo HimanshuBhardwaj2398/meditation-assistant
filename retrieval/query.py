@@ -49,8 +49,9 @@ class SearchResult:
 
     Attributes:
         text: The chunk text content.
-        score: Relevance score (higher = more relevant). None for strategies
-               that don't produce raw scores (MMR, hybrid).
+        score: Its meaning depends on the strategy (see the note on the field):
+               a distance for similarity, a fused rank score for hybrid, None
+               for MMR and threshold.
         chunk_uuid: UUID linking to langchain_pg_embedding and chunks tables.
         document_id: Parent document ID in the documents table.
         source_title: Title of the source document.
@@ -142,9 +143,13 @@ class RetrievalEngine:
         # Unset params resolve from their narrow settings groups (not the
         # composed get_settings()) so constructing an engine only requires
         # the configuration it actually uses.
+        embedding_settings = EmbeddingSettings()
         self._collection_name = collection_name or VectorSettings().collection_name
         self._db_url = db_url or DatabaseSettings().url
-        self._embedding_model = embedding_model or EmbeddingSettings().voyage_model
+        self._embedding_model = embedding_model or embedding_settings.voyage_model
+        # Passed explicitly, as ingestion's embedder does: a process that never ran
+        # load_dotenv() (the API) has no VOYAGE_API_KEY in os.environ to fall back on.
+        self._voyage_api_key = embedding_settings.voyage_api_key
         self._tracer = tracer or get_langfuse_tracer()
 
         # Lazily initialized
@@ -158,7 +163,10 @@ class RetrievalEngine:
     @property
     def embeddings(self) -> VoyageAIEmbeddings:
         if self._embeddings is None:
-            self._embeddings = VoyageAIEmbeddings(model=self._embedding_model)
+            key_kwargs: Dict[str, Any] = (
+                {"voyage_api_key": self._voyage_api_key} if self._voyage_api_key else {}
+            )
+            self._embeddings = VoyageAIEmbeddings(model=self._embedding_model, **key_kwargs)
         return self._embeddings
 
     @property
