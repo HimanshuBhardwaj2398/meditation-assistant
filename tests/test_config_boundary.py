@@ -70,6 +70,20 @@ def test_retrieval_engine_defaults_resolve_from_settings(monkeypatch, hermetic_s
     assert engine._embedding_model == "voyage-custom"
 
 
+def test_retrieval_engine_reads_voyage_key_via_settings(monkeypatch, hermetic_settings):
+    """The API loads no .env into os.environ (only Streamlit's app.py does), so the
+    engine must hand Voyage the key from settings, as ingestion's embedder does."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/key")
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+    monkeypatch.setenv("EMBEDDING_VOYAGE_API_KEY", "key-from-settings")
+
+    from retrieval.query import RetrievalEngine
+
+    embeddings = RetrievalEngine().embeddings
+
+    assert embeddings.voyage_api_key.get_secret_value() == "key-from-settings"
+
+
 def test_collection_service_url_resolves_through_settings(monkeypatch, hermetic_settings):
     monkeypatch.delenv("DB_URL", raising=False)
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/cs")

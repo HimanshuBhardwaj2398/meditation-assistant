@@ -4,13 +4,16 @@ will be generated from at step 2.
 Routes convert ORM rows into these models inside the request's session, so
 nothing lazy-loads after the session has closed.
 """
-
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from pydantic import AnyHttpUrl, BaseModel, ValidationError
+from pydantic import AnyHttpUrl, BaseModel, Field, ValidationError
 
 from db.schema import Chunk, Document, DocumentStatus
 from retrieval.utils import extract_header_paths
+
+if TYPE_CHECKING:
+    from retrieval.query import SearchResult
 
 
 class DocumentSummary(BaseModel):
@@ -110,3 +113,49 @@ class ChunkList(BaseModel):
 
     document_id: int
     items: list[ChunkOut]
+
+
+class RetrieveRequest(BaseModel):
+    # `examples` is what /docs pre-fills in "Try it out"; without one it sends
+    # the placeholder "string", which is not a strategy the route accepts.
+    question: str = Field(
+        min_length=1,
+        description="The user's question, which the engine will try to answer.",
+        examples=["how do I deal with restlessness while meditating"],
+    )
+    strategy: str = Field(
+        min_length=1,
+        description="The retrieval strategy to use: hybrid, mmr, similarity or threshold.",
+        examples=["hybrid"],
+    )
+    k: int = Field(default=5, gt=0, description="The number of results to return.")
+
+
+class RetrievedChunk(BaseModel):
+    chunk_uuid: str | None
+    document_id: int | None
+    rank: int
+    uid: str | None
+    title: str | None
+    text: str
+    score: float | None
+
+    @classmethod
+    def from_result(cls, result: "SearchResult") -> "RetrievedChunk":
+        return cls(
+            chunk_uuid=result.chunk_uuid,
+            document_id=result.document_id,
+            rank=result.rank,
+            uid=result.metadata.get("uid"),
+            title=result.source_title,
+            text=result.text,
+            score=result.score,
+
+        )
+
+
+class RetrieveResponse(BaseModel):
+    """The strategy used and its retrieved chunks, best first."""
+
+    strategy: str
+    items: list[RetrievedChunk]
