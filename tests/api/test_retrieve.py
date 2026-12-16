@@ -191,6 +191,61 @@ def test_docs_show_the_request_and_response_shapes(retrieve_client):
     assert "$ref" in response_schema, "/docs would show no response model"
 
 
+# Step 2: an error contract a client can act on. Every 422 has FastAPI's own
+# shape: "detail" is a list of errors, each naming the field it is about ("loc"),
+# what kind of error it is ("type") and what went wrong ("msg").
+
+
+def _error_about(response, field: str) -> dict:
+    """The one error entry about ``field`` in a 422 body."""
+    assert response.status_code == 422, response.text
+    detail = response.json()["detail"]
+    assert isinstance(detail, list), f"detail is not a list of errors: {detail!r}"
+    about = [error for error in detail if error.get("loc") == ["body", field]]
+    assert len(about) == 1, f"expected one error about {field!r}, got {detail!r}"
+    error = about[0]
+    assert error.get("type") and error.get("msg"), f"error lacks type or msg: {error!r}"
+    return error
+
+
+def test_a_misspelled_strategy_gets_an_error_naming_the_valid_ones(retrieve_client, fakes):
+    response = retrieve_client.post(
+        "/v1/retrieve", json={"question": QUESTION, "strategy": "hybird", "k": 3}
+    )
+
+    error = _error_about(response, "strategy")
+    missing = [name for name in fakes if name not in error["msg"]]
+    assert not missing, f"the error does not name {missing}: {error['msg']!r}"
+    assert all(not fake.calls for fake in fakes.values()), "a strategy ran on a bad request"
+
+
+def test_k_zero_gets_an_error_stating_the_allowed_range(retrieve_client):
+    response = retrieve_client.post(
+        "/v1/retrieve", json={"question": QUESTION, "strategy": "mmr", "k": 0}
+    )
+
+    assert "greater than 0" in _error_about(response, "k")["msg"]
+
+
+def test_a_strategy_added_to_the_registry_is_accepted_and_named(database):
+    # Phase 4 adds "hybrid+rerank" as an entry in the retriever dict, not as a
+    # RetrievalStrategy value. The API must take it with no change of its own.
+    reranked = FakeRetriever("hybrid+rerank", [_result(1, "mn21", "The Simile of the Saw", 0.9)])
+    retrievers = {"hybrid": FakeRetriever("hybrid", []), "hybrid+rerank": reranked}
+
+    with TestClient(create_app(database, retrievers=retrievers)) as client:
+        accepted = client.post(
+            "/v1/retrieve", json={"question": QUESTION, "strategy": "hybrid+rerank"}
+        )
+        misspelled = client.post(
+            "/v1/retrieve", json={"question": QUESTION, "strategy": "hybrid+rernak"}
+        )
+
+    assert accepted.status_code == 200, accepted.text
+    assert reranked.calls == [(QUESTION, 5)]
+    assert "hybrid+rerank" in _error_about(misspelled, "strategy")["msg"]
+
+
 def test_strategies_lists_each_name_and_what_its_score_means(database):
     retrievers = {
         "mmr": FakeRetriever("mmr", [], score_meaning="None: use rank."),
