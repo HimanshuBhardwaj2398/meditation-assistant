@@ -4,7 +4,8 @@
 top ``k`` chunks, best first.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
+from fastapi.exceptions import RequestValidationError
 
 from api.deps import RetrieversDep
 from api.schemas import RetrievedChunk, RetrieveRequest, RetrieveResponse
@@ -16,9 +17,14 @@ router = APIRouter(prefix="/v1/retrieve", tags=["retrieval"])
 def retrieve(request: RetrieveRequest, retrievers: RetrieversDep) -> RetrieveResponse:
     retriever = retrievers.get(request.strategy)
     if retriever is None:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Unknown strategy {request.strategy!r}. Valid strategies: {', '.join(sorted(retrievers))}",
+        raise RequestValidationError(
+            [
+                {
+                    "loc": ["body", "strategy"],
+                    "msg": f"Unknown strategy '{request.strategy}'. Valid names: {', '.join(sorted(retrievers.keys()))}",
+                    "type": "unknown_strategy",
+                }
+            ]
         )
     results = retriever.retrieve(request.question, k=request.k)
     return RetrieveResponse(

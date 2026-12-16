@@ -122,7 +122,7 @@ class RetrieveRequest(BaseModel):
     question: str = Field(
         min_length=1,
         description="The user's question, which the engine will try to answer.",
-        examples=["how do I deal with restlessness while meditating"],
+        examples=["How do I deal with restlessness while meditating ?"],
     )
     strategy: str = Field(
         min_length=1,
