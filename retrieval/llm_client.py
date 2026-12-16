@@ -27,6 +27,7 @@ litellm) so mixed-provider fallback chains do not poison each other.
 """
 
 import logging
+from collections.abc import Callable
 from typing import Optional
 
 import litellm
@@ -90,8 +91,10 @@ class LLMClient:
         messages: list[dict],
         temperature: float = 0.0,
         max_tokens: int = 200,
+        *,
+        on_token: Callable[[str], None] | None = None,
     ) -> str:
-        """Call the model chain, escalating a tier on any error."""
+        """Try the next model only while no reply has been shown."""
         chain = [self.model_id, *self.fallback_models]
         with self._tracer.observe(
             name="llm.completion",
@@ -101,6 +104,7 @@ class LLMClient:
         ) as observation:
             last_exc: Optional[Exception] = None
             for index, model in enumerate(chain):
+                emitted = False
                 try:
                     response = litellm.completion(
                         model=model,
@@ -108,8 +112,34 @@ class LLMClient:
                         temperature=temperature,
                         max_tokens=max_tokens,
                         api_base=self._api_base_for(model),
+                        **({"stream": True} if on_token else {}),
                     )
+                    if on_token:
+                        usage = None
+                        parts = []
+                        try:
+                            for part in response:
+                                usage = getattr(part, "usage", None) or usage
+                                if not part.choices:
+                                    continue
+                                token = part.choices[0].delta.content
+                                if token and (emitted or token.strip()):
+                                    emitted = True
+                                    parts.append(token)
+                                    on_token(token)
+                        finally:
+                            close = getattr(response, "close", None)
+                            if close:
+                                close()
+                        content = "".join(parts)
+                    else:
+                        content = response.choices[0].message.content
+                        usage = getattr(response, "usage", None)
                 except Exception as exc:
+                    if emitted:
+                        # A fallback would splice two different answers together.
+                        observation.update(level="ERROR", status_message=str(exc))
+                        raise
                     last_exc = exc
                     logger.warning(
                         "LLM %s failed (%s: %s); %s",
@@ -120,7 +150,6 @@ class LLMClient:
                     )
                     continue
 
-                content = response.choices[0].message.content
                 if not content or not content.strip():
                     # Realistic for reasoning models: thinking can burn the whole
                     # max_tokens budget and leave content None/empty.
@@ -132,7 +161,6 @@ class LLMClient:
                     )
                     continue
                 text = content.strip()
-                usage = getattr(response, "usage", None)
                 usage_details = None
                 if usage is not None:
                     usage_details = {

@@ -1,0 +1,15 @@
+[data-testid="stMainBlockContainer"] {
+  max-width: 80rem;
+  padding: 1rem clamp(1rem, 3vw, 3rem);
+  padding-bottom: 3rem;
+}
+
+[data-testid="stMetric"] {
+  padding: .9rem 1rem;
+  border: 1px solid rgba(111, 125, 108, .32);
+  border-radius: .65rem;
+}
+
+@media (max-width: 42rem) {
+  [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
+}

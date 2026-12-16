@@ -10,7 +10,7 @@ strategies are compared head-to-head in LLM-judged runs, and every retrieval
 upgrade must beat the incumbent on IR metrics against chunk-level ground
 truth.
 
-![Streamlit UI](docs/images/streamlit-ui.png)
+![Meditation workspace](docs/images/streamlit-ui.png)
 
 ## Architecture
 
@@ -83,20 +83,31 @@ cp .env.example .env        # fill in DB_URL, VOYAGE_API_KEY, LLAMAPARSE_API
 poetry run alembic upgrade head
 ```
 
-**Web UI** — ingest, monitor, browse, validate:
+**Unified workspace**
+
+Install Node.js 22.12+ with npm for the React frontend. The launcher installs the
+locked frontend dependencies on first use and builds the workspace before starting the server.
 
 ```bash
-poetry run streamlit run app.py
+./run_ui.sh
 ```
 
-**Corpus Workbench** — browse documents and read their chunks in the same app that serves the API:
+Open [Meditation Database](http://localhost:8501). The sidebar brings together the
+Corpus Workbench, document management, processing queue, research playgrounds,
+statistics, and validation. The same server provides [API docs](http://localhost:8501/docs)
+and the `/v1` endpoints. Reader bookmarks include the collection, page, and document.
 
-```bash
-poetry run uvicorn api.main:app --reload
-```
+React and TypeScript power navigation, the reader, and both research playgrounds.
+Use the [RAG Playground](http://localhost:8501/retrieval) to compare two retrieval strategies,
+inspect passages, and optionally generate a cited answer from the primary search.
+Use the [Agent Playground](http://localhost:8501/chat) for conversational follow-ups.
+Chat streams answers from `POST /v1/chat`. Select a numbered citation to read its source passage.
+The other tools share one Streamlit session. For live frontend edits, run `npm --prefix console run dev`
+alongside the launcher. Vite proxies API and Streamlit traffic to port 8501.
 
-Open [the workbench](http://127.0.0.1:8000/workbench/) or [the API docs](http://127.0.0.1:8000/docs).
-The UI in `console/` uses the same `DB_URL` as the API and needs no frontend build.
+For an API-only process, run `poetry run uvicorn api.main:app --reload`. To serve
+the standalone reader at `/workbench/`, build it first with `npm --prefix console ci`
+and `npm --prefix console run build`.
 
 **CLI**:
 
@@ -135,7 +146,7 @@ also accepts arbitrary PDFs and web pages for other contemplative literature.
 |-----|----------------|
 | [Architecture](docs/ARCHITECTURE.md) | System design, module map, design decisions |
 | [Docs index](docs/README.md) | Guides, design docs, engineering journal |
-| [UI guide](docs/UI_GUIDE.md) | Streamlit interface walkthrough |
+| [UI guide](docs/UI_GUIDE.md) | Workspace walkthrough |
 | [Changelog](docs/CHANGELOG.md) | Release history |
 | [Roadmap](docs/ROADMAP.md) | What's next |
 

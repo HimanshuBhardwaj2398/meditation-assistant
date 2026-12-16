@@ -10,6 +10,7 @@ from db.crud import DocumentCRUD
 from db.database import session_scope
 from db.schema import DocumentStatus
 from services.collection_service import CollectionService
+from views.components.workspace import page_heading
 
 
 def render():
@@ -20,7 +21,10 @@ def render():
         render_detail(st.session_state.selected_doc_id)
         return
 
-    st.header("Browse Database")
+    page_heading(
+        "Document library",
+        "Browse the corpus by status, document type, or tradition.",
+    )
 
     # Filters
     col1, col2, col3 = st.columns(3)

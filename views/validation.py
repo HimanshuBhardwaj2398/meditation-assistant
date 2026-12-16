@@ -21,6 +21,7 @@ from scripts.validate_chunk_toc_integrity import (
     render_markdown_report,
     summarize_document_checks,
 )
+from views.components.workspace import page_heading
 
 MODE_RANDOM = "Random sample"
 MODE_SINGLE = "Single document"
@@ -32,18 +33,6 @@ def _inject_styles() -> None:
     st.markdown(
         """
         <style>
-        .validation-banner {
-            border: 1px solid #c7d2fe;
-            background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
-            border-radius: 12px;
-            padding: 12px 14px;
-            margin-bottom: 12px;
-        }
-        .validation-banner p {
-            margin: 0;
-            color: #1e293b;
-            font-size: 0.95rem;
-        }
         .validation-badge {
             display: inline-block;
             border-radius: 999px;
@@ -230,14 +219,9 @@ def _run_validation_unit_tests() -> tuple[int, str]:
 def render() -> None:
     """Render validation page."""
     _inject_styles()
-    st.header("Chunk + TOC Validation")
-    st.markdown(
-        """
-        <div class="validation-banner">
-            <p>Run chunk ordering, reconstruction, TOC/header coverage, and metadata integrity checks directly from UI.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    page_heading(
+        "Corpus validation",
+        "Check chunk order, text reconstruction, table of contents coverage, and metadata.",
     )
 
     mode_col, config_col = st.columns([1, 2])

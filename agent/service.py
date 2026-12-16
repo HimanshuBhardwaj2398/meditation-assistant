@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from dataclasses import dataclass
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, replace
+from threading import Event
 from typing import Any, Optional
+
+from langgraph.config import get_stream_writer
 
 from agent.graph import build_agent_graph
 from agent.interpreter import LLMQueryInterpreter
@@ -70,16 +75,51 @@ def run_turn(
         except Exception as exc:
             obs.update(level="ERROR", status_message=str(exc))
             raise
-        obs.update(
-            output=final.final_text,
-            metadata={
-                "outcome": final.outcome,
-                "iterations": final.iterations,
-                "chunks": len(final.retrieved),
-            },
-        )
-        trace_url = getattr(obs, "trace_url", None)
-        trace_id = getattr(obs, "trace_id", None)
+        return _finish_turn(final, obs)
+
+
+async def stream_turn(
+    user_message: str, history: list[dict[str, str]], deps: AgentDeps
+) -> AsyncIterator[str | AgentTurnResult]:
+    """Emit only terminal answer tokens, then the authoritative turn with sources."""
+    stopped = Event()
+
+    def emit(token: str) -> None:
+        # Synchronous provider calls may outlive a disconnected HTTP request.
+        if stopped.is_set():
+            raise asyncio.CancelledError
+        get_stream_writer()(token)
+
+    graph = build_agent_graph(replace(deps, on_token=emit))
+    initial = AgentState(user_message=user_message, messages=history)
+    with deps.tracer.observe(name="agent.turn", input=user_message) as obs:
+        try:
+            final = initial
+            async for mode, value in graph.astream(initial, stream_mode=["custom", "values"]):
+                if mode == "custom":
+                    yield value
+                else:
+                    final = AgentState.model_validate(value)
+            result = _finish_turn(final, obs)
+        except Exception as exc:
+            obs.update(level="ERROR", status_message=str(exc))
+            raise
+        finally:
+            stopped.set()
+    yield result
+
+
+def _finish_turn(final: AgentState, obs: Any) -> AgentTurnResult:
+    obs.update(
+        output=final.final_text,
+        metadata={
+            "outcome": final.outcome,
+            "iterations": final.iterations,
+            "chunks": len(final.retrieved),
+        },
+    )
+    trace_url = getattr(obs, "trace_url", None)
+    trace_id = getattr(obs, "trace_id", None)
 
     if final.outcome is None:
         # Every terminal node sets an outcome, so None means a wiring bug —

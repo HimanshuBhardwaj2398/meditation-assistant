@@ -9,11 +9,15 @@ import streamlit as st
 from db.crud import DocumentCRUD
 from db.database import session_scope
 from db.schema import DocumentStatus
+from views.components.workspace import page_heading
 
 
 def render():
     """Render the statistics page."""
-    st.header("Database Statistics")
+    page_heading(
+        "Corpus statistics",
+        "Explore the size, composition, and processing status of your collection.",
+    )
 
     with session_scope() as session:
         crud = DocumentCRUD(session)

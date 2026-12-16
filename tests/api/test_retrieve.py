@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from api.main import create_app
 from retrieval.query import RetrievalStrategy, SearchResult
+from retrieval.registry import default_retrievers
 
 QUESTION = "how do I deal with restlessness while meditating"
 
@@ -22,8 +23,9 @@ QUESTION = "how do I deal with restlessness while meditating"
 class FakeRetriever:
     """Stands in for one strategy: canned results, and a record of each call."""
 
-    def __init__(self, name: str, results: list[SearchResult]):
+    def __init__(self, name: str, results: list[SearchResult], score_meaning: str | None = None):
         self.name = name
+        self.score_meaning = score_meaning
         self._results = results
         self.calls: list[tuple[str, int]] = []
 
@@ -187,3 +189,29 @@ def test_docs_show_the_request_and_response_shapes(retrieve_client):
     assert "requestBody" in route, "/docs would show no body to fill in"
     response_schema = route["responses"]["200"]["content"]["application/json"]["schema"]
     assert "$ref" in response_schema, "/docs would show no response model"
+
+
+def test_strategies_lists_each_name_and_what_its_score_means(database):
+    retrievers = {
+        "mmr": FakeRetriever("mmr", [], score_meaning="None: use rank."),
+        "hybrid": FakeRetriever("hybrid", [], score_meaning="Higher is more relevant."),
+        "unexplained": FakeRetriever("unexplained", []),
+    }
+
+    with TestClient(create_app(database, retrievers=retrievers)) as client:
+        response = client.get("/v1/strategies")
+
+    assert response.status_code == 200
+    assert response.json()["items"] == [
+        {"name": "hybrid", "score_meaning": "Higher is more relevant."},
+        {"name": "mmr", "score_meaning": "None: use rank."},
+        {"name": "unexplained", "score_meaning": None},
+    ]
+
+
+def test_every_registered_strategy_says_what_its_score_means():
+    # EngineRetriever only stores the engine, so no connection is made here.
+    retrievers = default_retrievers(engine=object())  # type: ignore[arg-type]
+
+    assert set(retrievers) == {s.value for s in RetrievalStrategy}
+    assert all(retriever.score_meaning for retriever in retrievers.values())

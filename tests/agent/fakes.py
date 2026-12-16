@@ -49,6 +49,9 @@ class FakeTracer:
         @contextmanager
         def _cm():
             class Handle:
+                trace_id = None
+                trace_url = None
+
                 def update(self, **kw):
                     record["updates"].append(kw)
 

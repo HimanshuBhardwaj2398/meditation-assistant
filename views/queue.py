@@ -11,12 +11,15 @@ from db.database import session_scope
 from db.schema import DocumentStatus
 from services.collection_service import CollectionService
 from services.ingestion_service import process_document_by_id
+from views.components.workspace import page_heading
 
 
 def render():
     """Render the processing queue page."""
-    st.header("Processing Queue")
-    st.markdown("Process pending documents or retry failed ones.")
+    page_heading(
+        "Processing queue",
+        "Monitor documents in progress, process pending texts, and retry failed imports.",
+    )
 
     with session_scope() as session:
         crud = DocumentCRUD(session)

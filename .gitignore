@@ -62,3 +62,6 @@ docs/deployment/
 # Atlas caches are regenerable from the database
 data/atlas/*
 !data/atlas/.gitkeep
+
+# React workspace
+console/node_modules/

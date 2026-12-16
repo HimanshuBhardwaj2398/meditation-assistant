@@ -14,67 +14,58 @@ from core.interfaces import StageName, StageStatus
 from db.crud import get_all_collections
 from db.database import session_scope
 from services.ingestion_service import ingest_document
+from views.components.workspace import page_heading
 
 
 def render():
     """Render the document ingestion page."""
-    st.header("Ingest New Document")
-    st.markdown("Add a new meditation text to the database from a URL or PDF file.")
+    page_heading(
+        "Add a document",
+        "Bring a web page or PDF into your meditation corpus.",
+    )
 
-    # Source input
-    source_type = st.radio("Source Type", ["URL", "Upload File"], horizontal=True)
+    st.subheader("Document source")
+    source_type = st.radio(
+        "Source type",
+        ["URL", "Upload File"],
+        horizontal=True,
+        format_func=lambda option: "Web address" if option == "URL" else "PDF upload",
+        label_visibility="collapsed",
+    )
 
     source = None
     uploaded_file = None
-
     if source_type == "URL":
         source = st.text_input(
-            "Document URL",
-            placeholder="https://example.com/article",
-            help="Enter the full URL of the web page to ingest",
+            "Document URL", placeholder="https://suttacentral.net/mn10/en/sujato"
         )
     else:
-        uploaded_file = st.file_uploader(
-            "Upload PDF",
-            type=["pdf"],
-            help="Select a PDF file to ingest",
-        )
+        uploaded_file = st.file_uploader("PDF file", type=["pdf"])
 
-    # Metadata form
-    col1, col2 = st.columns(2)
-
-    with col1:
-        title = st.text_input(
-            "Title",
-            placeholder="e.g., The Heart Sutra",
-            help="Document title (required)",
-        )
-
-        doc_type = st.selectbox(
-            "Document Type",
-            ["", "ancient_text", "scientific_paper", "lecture", "commentary", "modern_teaching"],
-            help="Type of meditation text",
-        )
-
-        category = st.text_input(
-            "Category",
-            placeholder="e.g., buddhism, neuroscience",
-            help="Primary category or tradition",
-        )
-
-    with col2:
-        description = st.text_area(
-            "Description",
-            placeholder="Brief description of the document...",
-            help="Human-readable summary",
-            height=100,
-        )
-
-        tags_input = st.text_input(
-            "Tags (comma-separated)",
-            placeholder="mindfulness, vipassana, pali-canon",
-            help="Additional tags for searchability",
-        )
+    title = st.text_input("Document title", placeholder="e.g., The Foundations of Mindfulness")
+    with st.expander("Optional document details"):
+        col1, col2 = st.columns(2)
+        with col1:
+            doc_type = st.selectbox(
+                "Document type",
+                [
+                    "",
+                    "ancient_text",
+                    "scientific_paper",
+                    "lecture",
+                    "commentary",
+                    "modern_teaching",
+                ],
+                format_func=lambda value: (
+                    value.replace("_", " ").capitalize() if value else "Select a type"
+                ),
+            )
+            category = st.text_input("Category", placeholder="e.g., Buddhism")
+        with col2:
+            description = st.text_area("Description", placeholder="Summarize the text", height=100)
+            tags_input = st.text_input(
+                "Tags", placeholder="mindfulness, vipassana", help="Separate tags with commas."
+            )
 
     # Parse tags
     tags = [t.strip() for t in tags_input.split(",")] if tags_input else []
@@ -85,12 +76,10 @@ def render():
     with col_header:
         st.subheader("Collection")
     with col_refresh:
-        if st.button("🔄 Refresh", key="refresh_collections"):
+        if st.button("Refresh", key="refresh_collections"):
             st.session_state.pop("collections_cache", None)
             st.session_state.pop("collections_error", None)
             st.rerun()
-
-    st.markdown("Choose which collection to store embeddings in.")
 
     # Fetch existing collections (cached to avoid repeated DB calls on every render)
     # Only cache successful fetches - failed fetches can be retried with refresh button
@@ -105,8 +94,9 @@ def render():
 
     # Show error if fetch failed
     if st.session_state.get("collections_error"):
-        st.error(f"Failed to load collections: {st.session_state.collections_error}")
-        st.info("Click 'Refresh' to retry, or create a new collection below.")
+        st.warning(
+            "Collections could not be loaded. Refresh to retry or enter a collection name below."
+        )
 
     existing_collections = st.session_state.get("collections_cache") or []
 
@@ -114,7 +104,7 @@ def render():
     collection_options = existing_collections + ["+ Create New Collection"]
 
     selected_option = st.selectbox(
-        "Select Collection",
+        "Embedding collection",
         collection_options,
         index=0 if existing_collections else len(collection_options) - 1,
         help="Choose an existing collection or create a new one",
@@ -123,7 +113,7 @@ def render():
     # Show text input if creating new collection
     if selected_option == "+ Create New Collection":
         new_collection_name = st.text_input(
-            "New Collection Name",
+            "New collection name",
             placeholder="e.g., Buddhist Discourses, Research Papers",
             help="Enter a name for the new collection (no spaces recommended)",
         )
@@ -131,10 +121,7 @@ def render():
     else:
         collection_name = selected_option
 
-    # Ingest button
-    st.markdown("---")
-
-    if st.button("Start Ingestion", type="primary", use_container_width=True):
+    if st.button("Start ingestion", type="primary"):
         # Validate inputs
         if source_type == "URL" and not source:
             st.error("Please provide a source URL")
@@ -231,7 +218,7 @@ def render():
             st.info(
                 f"Already in the corpus as document {result.get('document_id')} "
                 f"({result.get('chunk_count')} chunks); nothing was processed. "
-                "Use Reprocess on the Browse page to rebuild it."
+                "Use Reprocess in the document library to rebuild it."
             )
         elif result.get("success"):
             st.success("Document successfully ingested!")
