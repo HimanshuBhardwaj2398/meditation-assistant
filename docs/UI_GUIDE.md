@@ -8,8 +8,8 @@ This guide covers both the **CLI** and **Web UI** options for ingesting and mana
 # Install dependencies (including Streamlit)
 poetry install
 
-# Option 1: Use the Web UI (Recommended for beginners)
-poetry run streamlit run app.py
+# Option 1: Open the unified workspace
+./run_ui.sh
 
 # Option 2: Use the CLI (Best for batch processing)
 poetry run python scripts/ingest.py --help
@@ -17,40 +17,55 @@ poetry run python scripts/ingest.py --help
 
 ---
 
-## Web UI (Streamlit)
+## Web workspace
 
 ### Starting the Web Interface
 
+The launcher uses Node.js 22.12+ and npm to build the React interface, then starts FastAPI and Streamlit on one port.
+
 ```bash
-poetry run streamlit run app.py
+./run_ui.sh
 ```
 
-This will open a browser window at `http://localhost:8501`
+Open [Meditation Database](http://localhost:8501). The sidebar also links to the [API docs](http://localhost:8501/docs).
 
 ### Features
 
-The web interface has three main pages:
+Use the sidebar to open the Corpus Workbench, manage documents, monitor the processing queue, run either research playground, inspect statistics, or validate the corpus. All tools use the same server and database.
 
-#### 1. 📥 Ingest New Document
+#### Corpus Workbench
 
-**Upload documents with rich metadata:**
+Filter the document index by Nikāya, select a text, and read its chunks in order. Open document metadata for provenance or use **Jump to** to move between chunks. Bookmark the current URL to reopen the same selection.
 
-- **Source Type**: Choose URL or File Path
-- **Title**: Document name
-- **Description**: Human-readable summary
-- **Document Type**: ancient_text, scientific_paper, lecture, commentary, modern_teaching
-- **Category**: buddhism, neuroscience, psychology, etc.
-- **Tags**: Comma-separated keywords
+#### RAG Playground
 
-**Example workflow:**
-1. Select "URL" or "File Path"
-2. Enter source (e.g., `https://suttacentral.net/...` or `Books/sutra.pdf`)
-3. Fill in metadata fields
-4. Click "Start Ingestion"
-5. Watch real-time progress
-6. View detailed pipeline results
+Open the [RAG Playground](http://localhost:8501/retrieval) and enter a question or choose a starter. Select the primary strategy and optionally choose a second under **Compare with**. Adjust **Top results** for both lists. MMR exposes its candidate count and Threshold exposes its minimum similarity.
 
-#### 2. 📚 Browse Database
+- **All documents** opens a searchable list of completed documents. The filter applies after retrieval, so you may see fewer passages than requested. The original ranks stay visible.
+- **Generate an answer** uses up to four passages from the filtered primary results. Select a citation to read the passage or expand **Sources** to see which passages were cited. Open **Answer trace** and **Model prompts** to inspect the model input and timing.
+- Compare passages by their ranks and shared identifiers. Scores have different meanings across strategies. Open **Search trace** for the search settings and timing.
+- Filter the returned passages by text, title, or heading without rerunning retrieval. Expand any match for its full text and metadata. **Open document** leads to the document library. Return through the sidebar to keep your results.
+
+#### Agent Playground
+
+Open [Agent Playground](http://localhost:8501/chat) to ask about the corpus. Choose a starter to edit it or write your own question. Press **Enter** to send and **Shift+Enter** for a new line.
+
+- Select an inline number to read its passage. **Source passages** lists all passages supplied to the model. If a passage has been removed, the saved excerpt remains visible.
+- Open **Agent details** to check the search queries, evidence assessment, rewrites, and Langfuse trace when available.
+- Use **Stop response** to interrupt a reply, then **Retry** to repeat the question. Incomplete replies stay out of follow-up context.
+- Switching sidebar tools keeps the conversation in this tab. **New chat** or a page reload clears it. Follow-ups use the last three completed exchanges.
+
+The workspace reads model configuration and provider keys from the project `.env`. The API-only launch requires provider keys in the process environment. Chat requests use the existing agent model configuration.
+
+#### Add a document
+
+1. Choose **Web address** and paste a URL, or choose **PDF upload** and select a file.
+2. Enter the document title.
+3. Open **Optional document details** to add a type, category, description, or comma-separated tags.
+4. Select or create an embedding collection, then click **Start ingestion**.
+5. Follow the progress on this page. Use **Processing queue** to review pending documents or retry a failed import.
+
+#### Document library
 
 **Explore your meditation library:**
 
@@ -61,7 +76,7 @@ The web interface has three main pages:
 - Preview chunk content
 - See chunk counts and creation dates
 
-#### 3. 📊 Statistics
+#### Statistics
 
 **Visualize your database:**
 
@@ -166,7 +181,7 @@ python scripts/ingest.py <source> \
 ### For Initial Setup & Exploration
 
 **Use Web UI:**
-1. Start Streamlit: `streamlit run app.py`
+1. Start the workspace with `./run_ui.sh`
 2. Ingest a few test documents
 3. Explore the database visually
 4. Understand the metadata structure
@@ -189,7 +204,7 @@ python scripts/ingest.py <source> \
 
 2. **Verify results**: Open Web UI to check status
    ```bash
-   streamlit run app.py
+   ./run_ui.sh
    ```
 
 3. **Fix failures**: Use Web UI to re-ingest failed documents with adjusted metadata
@@ -214,7 +229,7 @@ python scripts/ingest.py \
 ```
 
 **Web UI (interactive):**
-1. Upload each PDF via file path
+1. Select each file using **PDF upload**
 2. Add rich descriptions for each text
 3. Preview first few chunks to verify quality
 4. Use filters to view all Pali Canon texts
@@ -233,11 +248,11 @@ python scripts/ingest.py \
 ```
 
 **Web UI:**
-1. Navigate to "Ingest New Document"
-2. Select "File Path" → `Papers/meditation_fmri_study.pdf`
-3. Fill form with metadata
-4. Watch real-time pipeline progress
-5. Check "Browse Database" → Filter by type: "scientific_paper"
+1. Open **Add a document**.
+2. Choose **PDF upload** and select `Papers/meditation_fmri_study.pdf`.
+3. Enter a title and choose **Scientific paper** under **Optional document details**.
+4. Select a collection and click **Start ingestion**.
+5. Open **Document library** and filter by type using `scientific_paper`.
 
 ### Use Case 3: Adding Lectures from URLs
 
@@ -272,7 +287,7 @@ poetry install
 lsof -i :8501
 
 # Use a different port
-streamlit run app.py --server.port 8502
+./run_ui.sh --server.port 8502
 ```
 
 ### CLI commands fail
@@ -332,7 +347,7 @@ poetry run python -c "from db.database import session_scope; \
 ## Next Steps
 
 1. **Install Streamlit**: `poetry install`
-2. **Try the Web UI**: `streamlit run app.py`
+2. **Try the Web UI**: `./run_ui.sh`
 3. **Test with one document**: Use a small PDF or URL
 4. **Explore the database**: Check statistics and browse
 5. **Scale up**: Use CLI for batch ingestion

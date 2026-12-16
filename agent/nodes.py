@@ -6,6 +6,7 @@ Every node opens a tracer-port span; LangGraph never sees the tracer.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -68,6 +69,7 @@ class AgentDeps:
     retrievers: dict[str, Any]  # registry: name -> Retriever
     tracer: Any  # LangfuseTracer (or fake)
     config: AgentConfig = field(default_factory=AgentConfig)
+    on_token: Callable[[str], None] | None = None
 
     def __post_init__(self) -> None:
         # Fail at wiring time, not mid-turn: retrieve_node falls back to the
@@ -225,7 +227,11 @@ def answer_node(state: AgentState, *, deps: AgentDeps, span: Span) -> dict:
             metadata={"degraded": "empty_retrieval"},
         )
         return {"outcome": "clarify", "final_text": DEFAULT_CLARIFYING_QUESTION}
-    response = deps.answer_service.answer(state.user_message, state.retrieved)
+    response = deps.answer_service.answer(
+        state.user_message,
+        state.retrieved,
+        **({"on_token": deps.on_token} if deps.on_token else {}),
+    )
     span.update(output=response.answer)
     return {
         "outcome": "answer",
@@ -254,6 +260,8 @@ def respond_direct_node(state: AgentState, *, deps: AgentDeps, span: Span) -> di
         *state.messages[-4:],
         {"role": "user", "content": state.user_message},
     ]
-    text = deps.direct_client.complete(messages, max_tokens=150)
+    text = deps.direct_client.complete(
+        messages, max_tokens=150, **({"on_token": deps.on_token} if deps.on_token else {})
+    )
     span.update(output=text)
     return {"outcome": "direct", "final_text": text}

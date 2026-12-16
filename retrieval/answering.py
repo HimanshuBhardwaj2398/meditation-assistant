@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import List, Optional, Sequence
+from typing import TYPE_CHECKING, List, Optional, Sequence
 
 from observability.langfuse import LangfuseTracer, get_langfuse_tracer
-from retrieval.llm_client import LLMClient
 from retrieval.query import SearchResult
 from retrieval.utils import extract_header_paths
+
+if TYPE_CHECKING:
+    from retrieval.llm_client import LLMClient
 
 
 @dataclass
@@ -67,13 +70,23 @@ class GroundedAnswerService:
         max_chunk_chars: int = 1200,
         max_excerpt_chars: int = 240,
     ) -> None:
-        self._llm_client = llm_client or LLMClient()
+        if llm_client is None:
+            from retrieval.llm_client import LLMClient
+
+            llm_client = LLMClient()
+        self._llm_client = llm_client
         self._tracer = tracer or get_langfuse_tracer()
         self._max_chunks = max_chunks
         self._max_chunk_chars = max_chunk_chars
         self._max_excerpt_chars = max_excerpt_chars
 
-    def answer(self, query: str, search_results: Sequence[SearchResult]) -> AnswerResponse:
+    def answer(
+        self,
+        query: str,
+        search_results: Sequence[SearchResult],
+        *,
+        on_token: Callable[[str], None] | None = None,
+    ) -> AnswerResponse:
         """Generate a grounded answer from retrieved chunks."""
         if not query.strip():
             raise ValueError("Query must not be empty.")
@@ -114,6 +127,7 @@ class GroundedAnswerService:
                     ],
                     temperature=0.1,
                     max_tokens=700,
+                    **({"on_token": on_token} if on_token else {}),
                 )
             except Exception as exc:
                 observation.update(

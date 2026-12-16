@@ -159,3 +159,18 @@ class RetrieveResponse(BaseModel):
 
     strategy: str
     items: list[RetrievedChunk]
+
+
+class StrategyOut(BaseModel):
+    """One search strategy a client can name in POST /v1/retrieve."""
+
+    name: str
+    score_meaning: str | None = Field(
+        description="What `score` means in this strategy's results; null if it does not say."
+    )
+
+
+class StrategyList(BaseModel):
+    """Every strategy this API runs, by name."""
+
+    items: list[StrategyOut]

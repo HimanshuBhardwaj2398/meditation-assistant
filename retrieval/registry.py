@@ -1,14 +1,27 @@
 """Registry of named retrieval strategies conforming to the Retriever port.
 
-Consumed by the eval harness (iterates all strategies), the Streamlit
-playground, and the future API layer. New adapters register here.
+Consumed by the eval harness, the playground, and the retrieval API. New adapters register here.
 """
 
 from __future__ import annotations
 
 from typing import Optional
 
-from retrieval.query import RetrievalEngine, RetrievalStrategy, SearchResult
+from retrieval.query import RetrievalEngine, RetrievalStrategy, SearchResponse, SearchResult
+
+# What SearchResult.score means for each strategy, for people reading results
+# (GET /v1/strategies shows it). The scores are not comparable across strategies.
+SCORE_MEANINGS: dict[RetrievalStrategy, str] = {
+    RetrievalStrategy.SIMILARITY: "Cosine distance: lower is more relevant.",
+    RetrievalStrategy.HYBRID: (
+        "Fused rank score (weighted reciprocal rank fusion): higher is more relevant. "
+        "Compare it only within one result list."
+    ),
+    RetrievalStrategy.MMR: "None: MMR returns no score. Use rank.",
+    RetrievalStrategy.THRESHOLD: (
+        "None: every result passed the similarity cut-off, and no score is returned. Use rank."
+    ),
+}
 
 
 class EngineRetriever:
@@ -16,8 +29,17 @@ class EngineRetriever:
 
     def __init__(self, name: str, engine: RetrievalEngine, strategy: RetrievalStrategy):
         self.name = name
+        self.score_meaning = SCORE_MEANINGS[strategy]
         self._engine = engine
         self._strategy = strategy
+
+    def search_with_trace(
+        self, query: str, *, k: int, fetch_k: int, score_threshold: float
+    ) -> SearchResponse:
+        """Expose engine controls to the playground without widening the Retriever port."""
+        return self._engine.search(
+            query, strategy=self._strategy, k=k, fetch_k=fetch_k, score_threshold=score_threshold
+        )
 
     def retrieve(self, query: str, k: int = 5) -> list[SearchResult]:
         return self._engine.search(query, strategy=self._strategy, k=k).results

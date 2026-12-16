@@ -2666,6 +2666,18 @@ files = [
 arrow = ">=0.15.0"
 
 [[package]]
+name = "itsdangerous"
+version = "2.2.0"
+description = "Safely pass data to untrusted environments and back."
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "itsdangerous-2.2.0-py3-none-any.whl", hash = "sha256:c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef"},
+    {file = "itsdangerous-2.2.0.tar.gz", hash = "sha256:e0050c0b7da1eea53ffaf149c0cfbb5c6e2e2b69c4bef22c81fa6eb73e5f6173"},
+]
+
+[[package]]
 name = "jedi"
 version = "0.19.2"
 description = "An autocompletion tool for Python that can be used for text editors."
@@ -7814,10 +7826,12 @@ files = [
 
 [package.dependencies]
 altair = ">=4.0,!=5.4.0,!=5.4.1,<7"
+anyio = {version = ">=4.0.0", optional = true, markers = "extra == \"starlette\""}
 blinker = ">=1.5.0,<2"
 cachetools = ">=5.5,<7"
 click = ">=7.0,<9"
 gitpython = ">=3.0.7,!=3.1.19,<4"
+itsdangerous = {version = ">=2.1.2", optional = true, markers = "extra == \"starlette\""}
 numpy = ">=1.23,<3"
 packaging = ">=20"
 pandas = ">=1.4.0,<3"
@@ -7825,12 +7839,16 @@ pillow = ">=7.1.0,<13"
 protobuf = ">=3.20,<7"
 pyarrow = ">=7.0"
 pydeck = ">=0.8.0b4,<1"
+python-multipart = {version = ">=0.0.10", optional = true, markers = "extra == \"starlette\""}
 requests = ">=2.27,<3"
+starlette = {version = ">=0.40.0", optional = true, markers = "extra == \"starlette\""}
 tenacity = ">=8.1.0,<10"
 toml = ">=0.10.1,<2"
 tornado = ">=6.0.3,!=6.5.0,<7"
 typing-extensions = ">=4.10.0,<5"
+uvicorn = {version = ">=0.30.0", optional = true, markers = "extra == \"starlette\""}
 watchdog = {version = ">=2.1.5,<7", markers = "platform_system != \"Darwin\""}
+websockets = {version = ">=12.0.0", optional = true, markers = "extra == \"starlette\""}
 
 [package.extras]
 all = ["rich (>=11.0.0)", "streamlit[auth,charts,pdf,performance,snowflake,sql]"]
@@ -9456,4 +9474,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "d641b21b12f7a2bd6a4c1b3a335d946992343989041d2040515bef58145d9549"
+content-hash = "4a428a7d2a6a3106d87b34e3613658caf3057297dbc39c9efdcb7c2615e72d87"
