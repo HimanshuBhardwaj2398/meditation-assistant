@@ -12,6 +12,7 @@ not be stored in git).
 from __future__ import annotations
 
 import html
+import io
 import re
 import unicodedata
 from collections.abc import Callable, Iterable
@@ -60,23 +61,36 @@ def html_to_text(document: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", no_code)).split())
 
 
-def _default_fetch(url: str) -> str:  # pragma: no cover - live network
+def pdf_to_text(data: bytes) -> str:
+    from pypdf import PdfReader
+
+    pages = PdfReader(io.BytesIO(data)).pages
+    return " ".join(" ".join((page.extract_text() or "") for page in pages).split())
+
+
+def _default_fetch(url: str) -> str | bytes:  # pragma: no cover - live network
     from ingestion.suttacentral import _http_session
 
     response = _http_session().get(url, timeout=30)
     response.raise_for_status()
+    if response.content.startswith(b"%PDF"):
+        return bytes(response.content)
     return str(response.text)
 
 
 def source_texts(
-    sources: Iterable[Source], cache_dir: Path, fetch: Callable[[str], str] = _default_fetch
+    sources: Iterable[Source],
+    cache_dir: Path,
+    fetch: Callable[[str], str | bytes] = _default_fetch,
 ) -> dict[str, str]:
+    """Each source's plain text, fetched once and cached. Web pages and PDFs both work."""
     texts: dict[str, str] = {}
     for source in sources:
         path = Path(cache_dir) / f"{source.id}.txt"
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(html_to_text(fetch(source.url)))
+            raw = fetch(source.url)
+            path.write_text(pdf_to_text(raw) if isinstance(raw, bytes) else html_to_text(raw))
         texts[source.id] = path.read_text()
     return texts
 

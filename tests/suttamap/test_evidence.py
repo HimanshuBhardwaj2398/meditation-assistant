@@ -117,6 +117,44 @@ def test_source_texts_fetch_once_then_use_the_cache(tmp_path):
     assert calls == ["https://example.org/w26.html"]
 
 
+def _tiny_pdf(words: str) -> bytes:
+    """A one-page PDF showing `words`, built by hand so the test needs no fixture file."""
+    stream = f"BT /F1 12 Tf 72 720 Td ({words}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
+        b" /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objects) + 1,
+        xref,
+    )
+    return out
+
+
+def test_source_texts_read_a_pdf_source(tmp_path):
+    book = Source(
+        id="book",
+        name="b",
+        url="https://example.org/book.pdf",
+        licence="free",
+        side="map",
+        storage="refs_only",
+    )
+    texts = source_texts([book], tmp_path, fetch=lambda url: _tiny_pdf("The arrow SN 36.6"))
+    assert texts == {"book": "The arrow SN 36.6"}
+
+
 def test_the_review_copy_shows_the_sources_words_around_each_citation():
     review = review_markdown(data(g("sn46.51", cited_as="SN 46:51")), {"wheel26": WHEEL_TEXT})
     assert "restlessness -> sn46.51" in review and "calm of mind starves it" in review
