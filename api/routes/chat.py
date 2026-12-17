@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from agent.nodes import AgentDeps
 from agent.state import AgentState
@@ -21,14 +21,19 @@ router = APIRouter(prefix="/v1", tags=["chat"])
 
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
-    content: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16000)
-    ]
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
 class ChatRequest(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
     history: list[ChatMessage] = Field(default_factory=list, max_length=6)
+
+    @field_validator("history")
+    @classmethod
+    def bound_history(cls, history: list[ChatMessage]) -> list[ChatMessage]:
+        if sum(len(m.content) for m in history) > 8000:
+            raise ValueError("History exceeds 8000 characters")
+        return history
 
 
 def get_agent_deps(request: Request) -> AgentDeps:

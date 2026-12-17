@@ -63,7 +63,7 @@ class PlaygroundRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=12)
     fetch_k: int = Field(default=20, ge=5, le=40)
     score_threshold: float = Field(default=0.5, ge=0, le=1)
-    document_ids: list[PositiveInt] = Field(default_factory=list)
+    document_ids: list[PositiveInt] = Field(default_factory=list, max_length=100)
     generate_answer: bool = False
 
 

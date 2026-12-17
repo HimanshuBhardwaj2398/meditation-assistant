@@ -12,11 +12,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from api.errors import UnexpectedErrors
 from api.limits import Limits, check_request
-from api.routes import answer, chat, documents, playground, retrieve, strategies
+from api.routes import answer, chat, documents, playground, retrieve, status, strategies
 from config.settings import APISettings
 from core.exceptions import SemanticUnavailableError
 from core.limits import TokenBucket
@@ -60,10 +62,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if app.state.retrievers is None:
         # The API opts in to the query cache, kept in the app's own database so it
         # survives restarts. Scripts and evals build engines without one.
-        cache = QueryEmbeddingStore(app.state.database or get_database())
-        bucket = TokenBucket(app.state.limits.settings.voyage_rpm)
+        cache = QueryEmbeddingStore(
+            app.state.database or get_database(),
+            public_limit=1000 if app.state.limits.settings.web_origin else None,
+        )
         app.state.retrievers = default_retrievers(
-            RetrievalEngine(query_cache=cache, voyage_bucket=bucket)
+            RetrievalEngine(
+                query_cache=cache, voyage_bucket=TokenBucket(app.state.limits.settings.voyage_rpm)
+            )
         )
     if app.state.answer_service is None:
         app.state.answer_service = GroundedAnswerService()
@@ -77,7 +83,22 @@ def register_corpus_routes(
     answer_service: GroundedAnswerService | None = None,
 ) -> None:
     """Serve the same corpus API and reader assets in either entry point."""
-    app.state.limits = Limits(APISettings())
+    settings = APISettings()
+    app.state.limits = Limits(settings)
+    # Added before CORS, so it sits inside it: even a crash keeps the CORS headers.
+    app.add_middleware(UnexpectedErrors)
+    if settings.web_origin:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[settings.web_origin],
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+            expose_headers=["Retry-After"],
+        )
+
+    @app.get("/healthz")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
 
     @app.exception_handler(SemanticUnavailableError)
     async def busy(request: Request, exc: SemanticUnavailableError) -> JSONResponse:
@@ -90,7 +111,7 @@ def register_corpus_routes(
     app.state.database = database
     app.state.retrievers = retrievers
     app.state.answer_service = answer_service
-    for module in (answer, chat, documents, playground, retrieve, strategies):
+    for module in (answer, chat, documents, playground, retrieve, strategies, status):
         app.include_router(module.router, dependencies=[Depends(check_request)])
     if (WORKBENCH_DIR / "index.html").is_file():
         app.mount("/workbench", StaticFiles(directory=WORKBENCH_DIR, html=True), name="workbench")

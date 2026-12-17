@@ -23,6 +23,7 @@ import logging
 from typing import Protocol
 
 from langchain_core.embeddings import Embeddings
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -59,7 +60,8 @@ class EmbeddingStore(Protocol):
 class QueryEmbeddingStore:
     """Reads and writes ``query_embedding_cache``. Each call is its own transaction."""
 
-    def __init__(self, database: Database):
+    def __init__(self, database: Database, *, public_limit: int | None = None):
+        self._public_limit = public_limit
         self._database = database
 
     def get(self, key: str) -> list[float] | None:
@@ -80,10 +82,16 @@ class QueryEmbeddingStore:
             "key": key,
             "model": model,
             "input_type": input_type,
-            "text": text,
+            "text": text if self._public_limit is None else "",
             "embedding": embedding,
         }
         with self._database.session_scope() as session:
+            if self._public_limit is not None:
+                # Cap new entries without evicting existing local queries. Simultaneous
+                # misses can overshoot by the number of concurrent requests.
+                size = session.scalar(select(func.count()).select_from(QueryEmbedding))
+                if size is not None and size >= self._public_limit:
+                    return
             insert = (
                 sqlite_insert if session.get_bind().dialect.name == "sqlite" else postgresql_insert
             )
