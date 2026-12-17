@@ -1,0 +1,1098 @@
+{
+  "git_sha": "e0661cb",
+  "created_at": "2026-12-17T19:12:08.510541+00:00",
+  "dataset": "data/evals/retrieval_v1.jsonl",
+  "dataset_size": 23,
+  "score_by": "sutta",
+  "k_values": [
+    5,
+    10
+  ],
+  "strategies": {
+    "hybrid": {
+      "overall": {
+        "mrr": 0.3084,
+        "recall@5": 0.4348,
+        "ndcg@5": 0.3295,
+        "hit_rate@5": 0.4348,
+        "recall@10": 0.5217,
+        "ndcg@10": 0.3595,
+        "hit_rate@10": 0.5217
+      },
+      "by_question_type": {
+        "conceptual": {
+          "mrr": 0.0714,
+          "recall@5": 0.0,
+          "ndcg@5": 0.0,
+          "hit_rate@5": 0.0,
+          "recall@10": 0.5,
+          "ndcg@10": 0.1667,
+          "hit_rate@10": 0.5
+        },
+        "cross_textual": {
+          "mrr": 0.1667,
+          "recall@5": 0.3333,
+          "ndcg@5": 0.2103,
+          "hit_rate@5": 0.3333,
+          "recall@10": 0.3333,
+          "ndcg@10": 0.2103,
+          "hit_rate@10": 0.3333
+        },
+        "factual": {
+          "mrr": 0.6667,
+          "recall@5": 0.6667,
+          "ndcg@5": 0.6667,
+          "hit_rate@5": 0.6667,
+          "recall@10": 0.6667,
+          "ndcg@10": 0.6667,
+          "hit_rate@10": 0.6667
+        },
+        "pali_specific": {
+          "mrr": 0.0,
+          "recall@5": 0.0,
+          "ndcg@5": 0.0,
+          "hit_rate@5": 0.0,
+          "recall@10": 0.0,
+          "ndcg@10": 0.0,
+          "hit_rate@10": 0.0
+        },
+        "practical": {
+          "mrr": 0.3179,
+          "recall@5": 0.5,
+          "ndcg@5": 0.3535,
+          "hit_rate@5": 0.5,
+          "recall@10": 0.5714,
+          "ndcg@10": 0.3789,
+          "hit_rate@10": 0.5714
+        }
+      },
+      "by_register": {
+        "canonical": {
+          "mrr": 0.4117,
+          "recall@5": 0.6,
+          "ndcg@5": 0.4448,
+          "hit_rate@5": 0.6,
+          "recall@10": 0.7,
+          "ndcg@10": 0.4805,
+          "hit_rate@10": 0.7
+        },
+        "colloquial": {
+          "mrr": 0.2289,
+          "recall@5": 0.3077,
+          "ndcg@5": 0.2408,
+          "hit_rate@5": 0.3077,
+          "recall@10": 0.3846,
+          "ndcg@10": 0.2665,
+          "hit_rate@10": 0.3846
+        }
+      },
+      "errors": [],
+      "per_row": [
+        {
+          "id": "seed_001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Why do I keep getting restless every time I sit down to meditate?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "seed_002",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "What are the four foundations of mindfulness?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "seed_003",
+          "question_type": "conceptual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How is anapanassati said to fulfil the satipatthanas?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I stop feeling so much pleasure and pain during meditation?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_005",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I deepen my understanding of the teachings in my daily life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_023",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.14285714285714285,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.3333333333333333,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How does giving up greed and desire affect a person's spiritual growth?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_025",
+          "question_type": "pali_specific",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "What is the goal for those who are free of craving?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_030",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.25,
+            "recall@5": 1.0,
+            "ndcg@5": 0.43067655807339306,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.43067655807339306,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can one practice to understand suffering and its cessation according to the noble eightfold path?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_032",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 1.0,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I recognize and understand my own blemishes to cultivate a better mind?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_033",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I meditate on my experiences and feelings in a way that helps me understand them better?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_037",
+          "question_type": "cross_textual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I find peace and happiness in my life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_043",
+          "question_type": "factual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "What does a person notice when they are walking, standing, sitting, or lying down?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_049",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I start to let go of negative feelings like anger and jealousy?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_056",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I reduce the proliferation of my thoughts and judgments based on my perceptions?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_058",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.16666666666666666,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.3562071871080222,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I understand things without getting attached to them?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_063",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I stop feeling anxious about my desires and beliefs?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_073",
+          "question_type": "cross_textual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Why do some people respect those who give up bad wishes or thoughts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_086",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "What happens to a mendicant who is seen to have given up spheres of bad, unskillful wishes?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_092",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I train my mind to focus on what is beneficial and avoid what leads to defilements?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_093",
+          "question_type": "cross_textual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "What guidance does a teacher offer to their students regarding their practice and environment?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_102",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can one maintain a sense of confidence and peace while staying in remote lodgings in the wilderness?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_103",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I stop being cruel and start being kinder?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_113",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I practice being less attached to my own opinions in conversations with others?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        }
+      ]
+    },
+    "hybrid_one_per_sutta": {
+      "overall": {
+        "mrr": 0.3138,
+        "recall@5": 0.4348,
+        "ndcg@5": 0.3295,
+        "hit_rate@5": 0.4348,
+        "recall@10": 0.5652,
+        "ndcg@10": 0.3731,
+        "hit_rate@10": 0.5652
+      },
+      "by_question_type": {
+        "conceptual": {
+          "mrr": 0.0833,
+          "recall@5": 0.0,
+          "ndcg@5": 0.0,
+          "hit_rate@5": 0.0,
+          "recall@10": 0.5,
+          "ndcg@10": 0.1781,
+          "hit_rate@10": 0.5
+        },
+        "cross_textual": {
+          "mrr": 0.1667,
+          "recall@5": 0.3333,
+          "ndcg@5": 0.2103,
+          "hit_rate@5": 0.3333,
+          "recall@10": 0.3333,
+          "ndcg@10": 0.2103,
+          "hit_rate@10": 0.3333
+        },
+        "factual": {
+          "mrr": 0.6667,
+          "recall@5": 0.6667,
+          "ndcg@5": 0.6667,
+          "hit_rate@5": 0.6667,
+          "recall@10": 0.6667,
+          "ndcg@10": 0.6667,
+          "hit_rate@10": 0.6667
+        },
+        "pali_specific": {
+          "mrr": 0.0,
+          "recall@5": 0.0,
+          "ndcg@5": 0.0,
+          "hit_rate@5": 0.0,
+          "recall@10": 0.0,
+          "ndcg@10": 0.0,
+          "hit_rate@10": 0.0
+        },
+        "practical": {
+          "mrr": 0.325,
+          "recall@5": 0.5,
+          "ndcg@5": 0.3535,
+          "hit_rate@5": 0.5,
+          "recall@10": 0.6429,
+          "ndcg@10": 0.3996,
+          "hit_rate@10": 0.6429
+        }
+      },
+      "by_register": {
+        "canonical": {
+          "mrr": 0.4117,
+          "recall@5": 0.6,
+          "ndcg@5": 0.4448,
+          "hit_rate@5": 0.6,
+          "recall@10": 0.7,
+          "ndcg@10": 0.4805,
+          "hit_rate@10": 0.7
+        },
+        "colloquial": {
+          "mrr": 0.2385,
+          "recall@5": 0.3077,
+          "ndcg@5": 0.2408,
+          "hit_rate@5": 0.3077,
+          "recall@10": 0.4615,
+          "ndcg@10": 0.2905,
+          "hit_rate@10": 0.4615
+        }
+      },
+      "errors": [],
+      "per_row": [
+        {
+          "id": "seed_001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Why do I keep getting restless every time I sit down to meditate?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "seed_002",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "What are the four foundations of mindfulness?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "seed_003",
+          "question_type": "conceptual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How is anapanassati said to fulfil the satipatthanas?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I stop feeling so much pleasure and pain during meditation?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_005",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I deepen my understanding of the teachings in my daily life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_023",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.16666666666666666,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.3562071871080222,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How does giving up greed and desire affect a person's spiritual growth?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_025",
+          "question_type": "pali_specific",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "What is the goal for those who are free of craving?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_030",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.25,
+            "recall@5": 1.0,
+            "ndcg@5": 0.43067655807339306,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.43067655807339306,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can one practice to understand suffering and its cessation according to the noble eightfold path?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_032",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 1.0,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I recognize and understand my own blemishes to cultivate a better mind?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_033",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I meditate on my experiences and feelings in a way that helps me understand them better?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_037",
+          "question_type": "cross_textual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I find peace and happiness in my life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_043",
+          "question_type": "factual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "What does a person notice when they are walking, standing, sitting, or lying down?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_049",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I start to let go of negative feelings like anger and jealousy?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_056",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I reduce the proliferation of my thoughts and judgments based on my perceptions?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_058",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.16666666666666666,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.3562071871080222,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I understand things without getting attached to them?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_063",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "How can I stop feeling anxious about my desires and beliefs?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_073",
+          "question_type": "cross_textual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Why do some people respect those who give up bad wishes or thoughts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_086",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "What happens to a mendicant who is seen to have given up spheres of bad, unskillful wishes?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_092",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I train my mind to focus on what is beneficial and avoid what leads to defilements?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_093",
+          "question_type": "cross_textual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "What guidance does a teacher offer to their students regarding their practice and environment?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_102",
+          "question_type": "practical",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can one maintain a sense of confidence and peace while staying in remote lodgings in the wilderness?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_103",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I stop being cruel and start being kinder?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "syn_113",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.1,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.2890648263178879,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "How can I practice being less attached to my own opinions in conversations with others?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        }
+      ]
+    }
+  },
+  "manifest_version": "v2",
+  "manifest_total_chunks": 7144,
+  "arm_settings": {}
+}
