@@ -268,5 +268,5 @@ def test_every_registered_strategy_says_what_its_score_means():
     # EngineRetriever only stores the engine, so no connection is made here.
     retrievers = default_retrievers(engine=object())  # type: ignore[arg-type]
 
-    assert set(retrievers) == {s.value for s in RetrievalStrategy}
+    assert set(retrievers) == {s.value for s in RetrievalStrategy} | {"hybrid_one_per_sutta"}
     assert all(retriever.score_meaning for retriever in retrievers.values())

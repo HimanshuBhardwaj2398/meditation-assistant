@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from retrieval.base import Retriever
+from retrieval.one_per_sutta import OnePerSuttaRetriever
 from retrieval.query import RetrievalEngine, RetrievalStrategy, SearchResponse, SearchResult
 
 # What SearchResult.score means for each strategy, for people reading results
@@ -45,7 +47,13 @@ class EngineRetriever:
         return self._engine.search(query, strategy=self._strategy, k=k).results
 
 
-def default_retrievers(engine: Optional[RetrievalEngine] = None) -> dict[str, EngineRetriever]:
+def default_retrievers(engine: Optional[RetrievalEngine] = None) -> dict[str, Retriever]:
     """All registered strategies, sharing a single engine (one vector-store connection)."""
     engine = engine or RetrievalEngine()
-    return {s.value: EngineRetriever(s.value, engine, s) for s in RetrievalStrategy}
+    retrievers: dict[str, Retriever] = {
+        s.value: EngineRetriever(s.value, engine, s) for s in RetrievalStrategy
+    }
+    retrievers["hybrid_one_per_sutta"] = OnePerSuttaRetriever(
+        "hybrid_one_per_sutta", retrievers["hybrid"]
+    )
+    return retrievers

@@ -26,7 +26,8 @@ def test_engine_retriever_delegates_and_unwraps():
 def test_default_retrievers_covers_all_strategies_sharing_one_engine():
     engine = StubEngine()
     retrievers = default_retrievers(engine=engine)
-    assert set(retrievers) == {"similarity", "mmr", "threshold", "hybrid"}
+    assert set(retrievers) == {"similarity", "mmr", "threshold", "hybrid", "hybrid_one_per_sutta"}
     for r in retrievers.values():
         r.retrieve("q", k=2)
-    assert len(engine.calls) == 4  # all four went through the same engine
+    assert len(engine.calls) == 5  # every arm went through the same engine
+    assert engine.calls[-1][1] == RetrievalStrategy.HYBRID and engine.calls[-1][2] == 6
