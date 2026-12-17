@@ -87,6 +87,17 @@ def test_history_budget(client, size, count):
     assert client.post("/v1/chat", json={"message": "q", "history": history}).status_code == 422
 
 
+def test_groq_only_blocks_paid_fallback(monkeypatch):
+    from agent.router import client_for_role
+    from retrieval.llm_client import LLMClient
+
+    monkeypatch.setenv("LLM_GROQ_ONLY", "true")
+    monkeypatch.setenv("LLM_ROLE_GRADER", "groq/openai/gpt-oss-20b")
+    assert client_for_role("grader").fallback_models == []
+    with pytest.raises(ValueError):
+        LLMClient(model_id="openai/gpt-4o-mini")
+
+
 def test_public_cache_omits_plaintext_and_bounds_growth(database):
     from db.schema import QueryEmbedding
 

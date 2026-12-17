@@ -4,10 +4,14 @@ All environment variables are loaded and validated here.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Docker Compose mounts only the three API credentials here.
+_SECRETS = "/run/secrets" if Path("/run/secrets").is_dir() else None
 
 
 class DatabaseSettings(BaseSettings):
@@ -15,6 +19,7 @@ class DatabaseSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="DB_",
+        secrets_dir=_SECRETS,
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -72,6 +77,7 @@ class EmbeddingSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="EMBEDDING_",
+        secrets_dir=_SECRETS,
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -202,6 +208,7 @@ class LLMSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="LLM_",
+        secrets_dir=_SECRETS,
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -236,6 +243,7 @@ class LLMSettings(BaseSettings):
 
     # Agent role→model routing (design: 2026-07-16-agentic-rag-v1). Format
     # "provider/model", e.g. LLM_ROLE_GRADER=groq/openai/gpt-oss-20b.
+    groq_only: bool = False
     role_interpreter: Optional[str] = Field(
         default=None, description="Model id for the query-interpreter role"
     )
