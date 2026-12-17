@@ -1,6 +1,7 @@
 """Build the sutta map: curated YAML -> tables, v0 cards, links, card vectors.
 
     poetry run python -m suttamap.build check [--eval data/evals/suttamap_slice_v1.jsonl]
+    poetry run python -m suttamap.build evidence      # verify guidance against its documents
     poetry run python -m suttamap.build load  [--dry-run]
     poetry run python -m suttamap.build cards [--dry-run] [--refetch]
     poetry run python -m suttamap.build links [--dry-run]
@@ -28,10 +29,26 @@ from suttamap.curated import CuratedData, load_curated
 
 logger = logging.getLogger(__name__)
 
-STEPS = ("load", "cards", "links", "embed")
+STEPS = ("evidence", "load", "cards", "links", "embed")
 BUILD_DIR = Path("data/suttamap/build")
 
 Corpus = dict[str, tuple[int, str]]
+
+
+def _evidence(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    from suttamap.evidence import check_evidence, corpus_sutta_text, review_markdown, source_texts
+
+    cited = {g.source_id for g in data.guidance if g.cited_as}
+    texts = source_texts([s for s in data.sources if s.id in cited], BUILD_DIR / "sources")
+    review = BUILD_DIR / "review.md"
+    review.parent.mkdir(parents=True, exist_ok=True)
+    review.write_text(review_markdown(data, texts))
+    problems = check_evidence(data, texts, corpus_sutta_text)
+    for problem in problems:
+        print(f"FAIL {problem}")
+    if problems:
+        raise SystemExit(1)
+    print(f"evidence: all {len(data.guidance)} guidance entries verified; review copy: {review}")
 
 
 def _load(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
@@ -137,6 +154,7 @@ def _embed(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
 
 
 HANDLERS: dict[str, Callable[[argparse.Namespace, CuratedData, Corpus], None]] = {
+    "evidence": _evidence,
     "load": _load,
     "cards": _cards,
     "links": _links,
@@ -169,11 +187,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.step == "check":
         return 0
 
-    if not args.dry_run:
+    steps = STEPS if args.step == "all" else (args.step,)
+    writing = [s for s in steps if s != "evidence"]
+    if writing and not args.dry_run:
         from db.database import get_database
 
         get_database().require_current_schema()
-    for step in STEPS if args.step == "all" else (args.step,):
+    for step in steps:
         HANDLERS[step](args, data, corpus)
     return 0
 

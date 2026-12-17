@@ -53,6 +53,9 @@ class GuidanceEntry(_Strict):
     role: Role
     source_id: str
     note: str = ""
+    # Evidence (design: "Where the map's content comes from"); one of the two is required.
+    cited_as: Optional[str] = None  # the citation exactly as a teacher source prints it
+    quote: Optional[str] = None  # a short line from this sutta, for the canon's own prescriptions
 
 
 class SequenceDef(_Strict):

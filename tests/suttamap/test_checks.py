@@ -60,6 +60,7 @@ def data(**overrides) -> CuratedData:
                 role="core",
                 source_id="canon",
                 note="what feeds and starves it",
+                quote="the settling of the mind",
             )
         ],
         "sequences": [],
@@ -125,13 +126,21 @@ def test_an_author_on_both_sides_is_refused():
 
 
 def test_guidance_citing_an_eval_source_is_refused():
-    g = GuidanceEntry(need="restlessness", sutta_uid="an9.3", role="core", source_id="dhammatalks")
+    g = GuidanceEntry(
+        need="restlessness",
+        sutta_uid="an9.3",
+        role="core",
+        source_id="dhammatalks",
+        cited_as="AN 9:3",
+    )
     problems = check_curated(data(guidance=[g]))
     assert any("eval-side" in p for p in problems)
 
 
 def test_unknown_need_and_unknown_source_are_refused():
-    g = GuidanceEntry(need="boredom", sutta_uid="an9.3", role="core", source_id="nowhere")
+    g = GuidanceEntry(
+        need="boredom", sutta_uid="an9.3", role="core", source_id="nowhere", quote="x"
+    )
     problems = check_curated(data(guidance=[g]))
     assert any("unknown need 'boredom'" in p for p in problems)
     assert any("unknown source 'nowhere'" in p for p in problems)
@@ -139,16 +148,40 @@ def test_unknown_need_and_unknown_source_are_refused():
 
 def test_refs_only_notes_stay_short():
     g = GuidanceEntry(
-        need="restlessness", sutta_uid="an9.3", role="core", source_id="wheel26", note="x" * 201
+        need="restlessness",
+        sutta_uid="an9.3",
+        role="core",
+        source_id="wheel26",
+        note="x" * 201,
+        cited_as="AN 9:3",
     )
     problems = check_curated(data(guidance=[g]))
     assert any("refs_only" in p for p in problems)
 
 
 def test_duplicate_guidance_is_refused():
-    g = GuidanceEntry(need="restlessness", sutta_uid="sn46.51", role="core", source_id="canon")
+    g = GuidanceEntry(
+        need="restlessness",
+        sutta_uid="sn46.51",
+        role="core",
+        source_id="canon",
+        quote="the settling of the mind",
+    )
     problems = check_curated(data(guidance=[g, g]))
     assert any("twice" in p for p in problems)
+
+
+def test_guidance_needs_evidence():
+    g = GuidanceEntry(need="restlessness", sutta_uid="an9.3", role="core", source_id="canon")
+    problems = check_curated(data(guidance=[g]))
+    assert any("needs evidence" in p for p in problems)
+
+
+def test_quotes_stay_short():
+    g = GuidanceEntry(
+        need="restlessness", sutta_uid="an9.3", role="core", source_id="canon", quote="x" * 301
+    )
+    assert any("quote is 301 characters" in p for p in check_curated(data(guidance=[g])))
 
 
 def test_sequences_must_cite_map_sources():

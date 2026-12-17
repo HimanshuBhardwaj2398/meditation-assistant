@@ -64,13 +64,31 @@ def test_every_step_refuses_a_planted_both_sides_source(tmp_path, capsys):
 
 
 def test_guidance_naming_a_sutta_outside_the_corpus_fails(tmp_path, capsys):
-    g = {"need": "restlessness", "sutta_uid": "sn46.99", "role": "core", "source_id": "canon"}
+    g = {
+        "need": "restlessness",
+        "sutta_uid": "sn46.99",
+        "role": "core",
+        "source_id": "canon",
+        "quote": "q",
+    }
     assert main(["check", *setup(tmp_path, guidance=[g])]) == 1
     assert "sn46.99" in capsys.readouterr().out
 
 
 def test_load_dry_run_prints_counts_without_a_database(tmp_path, capsys):
-    g = {"need": "restlessness", "sutta_uid": "sn46.51", "role": "core", "source_id": "canon"}
+    g = {
+        "need": "restlessness",
+        "sutta_uid": "sn46.51",
+        "role": "core",
+        "source_id": "canon",
+        "quote": "q",
+    }
     assert main(["load", "--dry-run", *setup(tmp_path, guidance=[g])]) == 0
     out = capsys.readouterr().out
     assert "would load 2 sources, 1 needs, 1 guidance entries" in out
+
+
+def test_guidance_without_evidence_fails_the_check(tmp_path, capsys):
+    g = {"need": "restlessness", "sutta_uid": "sn46.51", "role": "core", "source_id": "canon"}
+    assert main(["check", *setup(tmp_path, guidance=[g])]) == 1
+    assert "needs evidence" in capsys.readouterr().out

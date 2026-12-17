@@ -32,7 +32,7 @@ def need(slug):
 
 
 def guide(slug, uid):
-    return GuidanceEntry(need=slug, sutta_uid=uid, role="core", source_id="canon")
+    return GuidanceEntry(need=slug, sutta_uid=uid, role="core", source_id="canon", quote="q")
 
 
 def make_db(tmp_path):

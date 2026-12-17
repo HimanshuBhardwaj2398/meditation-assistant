@@ -25,6 +25,7 @@ from suttamap.curated import CuratedData, Source, load_curated
 
 NEAR_COPY_RATIO = 0.8
 REFS_ONLY_NOTE_LIMIT = 200
+QUOTE_LIMIT = 300
 
 EXCLUDED = {
     "readingfaithfully.org": "the Comprehensive Index of Pali Suttas forbids any AI use",
@@ -96,6 +97,14 @@ def check_curated(data: CuratedData) -> list[str]:
         if entry.need not in slugs:
             problems.append(f"{where}: unknown need {entry.need!r}")
         problems += _cites(where, entry.source_id, sources)
+        if not (entry.cited_as or entry.quote):
+            problems.append(
+                f"{where}: needs evidence, either cited_as (teacher sources) or quote (canon)"
+            )
+        if entry.quote and len(entry.quote) > QUOTE_LIMIT:
+            problems.append(
+                f"{where}: quote is {len(entry.quote)} characters (limit {QUOTE_LIMIT})"
+            )
         cited = sources.get(entry.source_id)
         if cited and cited.storage == "refs_only" and len(entry.note) > REFS_ONLY_NOTE_LIMIT:
             problems.append(
