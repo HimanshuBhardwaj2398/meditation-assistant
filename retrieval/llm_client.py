@@ -78,6 +78,10 @@ class LLMClient:
             self.model_id = model_id
             self.provider = model_id.split("/", 1)[0]
         self.fallback_models = list(fallback_models or [])
+        if settings.groq_only:
+            if self.provider != "groq":
+                raise ValueError("Public deployment requires Groq models")
+            self.fallback_models = [m for m in self.fallback_models if m.startswith("groq/")]
         self._ollama_base_url = settings.ollama_base_url
         self._api_keys = {
             provider: secret.get_secret_value()

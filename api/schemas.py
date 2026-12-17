@@ -121,15 +121,17 @@ class RetrieveRequest(BaseModel):
     # the placeholder "string", which is not a strategy the route accepts.
     question: str = Field(
         min_length=1,
+        max_length=4000,
         description="The user's question, which the engine will try to answer.",
         examples=["How do I deal with restlessness while meditating ?"],
     )
     strategy: str = Field(
         min_length=1,
+        max_length=64,
         description="The retrieval strategy to use: hybrid, mmr, similarity or threshold.",
         examples=["hybrid"],
     )
-    k: int = Field(default=5, gt=0, description="The number of results to return.")
+    k: int = Field(default=5, gt=0, le=20, description="The number of results to return.")
 
 
 class RetrievedChunk(BaseModel):
@@ -159,6 +161,7 @@ class RetrieveResponse(BaseModel):
 
     strategy: str
     items: list[RetrievedChunk]
+    degraded: bool = False
 
 
 class AnswerRequest(BaseModel):
