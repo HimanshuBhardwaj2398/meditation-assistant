@@ -9,10 +9,11 @@ from pydantic import BaseModel, Field, PositiveInt, StringConstraints
 from sqlalchemy import select
 
 from api.deps import RetrieversDep, SessionDep
+from core.exceptions import SemanticUnavailableError
 from db.schema import Document, DocumentStatus
 from retrieval.answering import AnswerResponse, GroundedAnswerService
 from retrieval.base import Retriever
-from retrieval.query import SearchResult, SearchTrace
+from retrieval.query import SearchResult, SearchTrace, degraded
 from retrieval.registry import EngineRetriever
 from retrieval.utils import extract_header_paths
 
@@ -71,6 +72,7 @@ class Passage(BaseModel):
 
 
 class Run(BaseModel):
+    degraded: bool = False
     strategy: str
     score_meaning: str | None = None
     items: list[Passage] = Field(default_factory=list)
@@ -94,6 +96,8 @@ def search(name: str, retriever: Retriever, request: PlaygroundRequest) -> Run:
             results, trace = response.results, response.trace
         else:
             results = retriever.retrieve(request.question, k=request.k)
+    except SemanticUnavailableError:
+        raise
     except Exception:
         logger.exception("Playground retrieval failed for %s", name)
         return Run(strategy=name, error="Search failed. Check the database and embedding provider.")
@@ -101,6 +105,7 @@ def search(name: str, retriever: Retriever, request: PlaygroundRequest) -> Run:
     scope = set(request.document_ids)
     return Run(
         strategy=name,
+        degraded=name == "hybrid" and degraded(),
         score_meaning=getattr(retriever, "score_meaning", None),
         retrieved_count=len(results),
         duration_ms=trace.duration_ms if trace else (perf_counter() - started) * 1000,

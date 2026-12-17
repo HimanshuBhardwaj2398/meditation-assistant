@@ -18,6 +18,7 @@ from fastapi import APIRouter, HTTPException
 
 from api.deps import AnswerServiceDep, RetrieversDep
 from api.schemas import AnswerOut, AnswerRequest, CitationOut, RetrievedChunk
+from retrieval.query import degraded, fallback_wait
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/answer", tags=["answer"])
@@ -39,6 +40,16 @@ def answer(
     results = retrievers[STRATEGY].retrieve(request.question, k=request.k)
     passages = [RetrievedChunk.from_result(result) for result in results]
     if not results:
+        wait = fallback_wait()
+        if wait is not None:
+            # Keyword search alone needs every word of the question, so finding nothing
+            # says nothing about the texts. Ask the visitor to retry rather than claim it.
+            raise HTTPException(
+                503,
+                "Semantic search is busy, and a keyword search found nothing. "
+                f"Try again in {wait} seconds.",
+                headers={"Retry-After": str(wait)},
+            )
         return AnswerOut(question=request.question, answer=NOT_COVERED, citations=[], passages=[])
 
     try:
@@ -68,4 +79,5 @@ def answer(
         answer=generated.answer,
         citations=citations,
         passages=passages,
+        degraded=degraded(),
     )

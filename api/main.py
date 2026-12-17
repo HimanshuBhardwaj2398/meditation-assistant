@@ -11,10 +11,15 @@ from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from api.limits import check_request
 from api.routes import answer, chat, documents, playground, retrieve, strategies
+from config.settings import APISettings
+from core.exceptions import SemanticUnavailableError
+from core.limits import TokenBucket
 from db.database import Database, get_database
 from retrieval.answering import GroundedAnswerService
 from retrieval.base import Retriever
@@ -56,7 +61,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # The API opts in to the query cache, kept in the app's own database so it
         # survives restarts. Scripts and evals build engines without one.
         cache = QueryEmbeddingStore(app.state.database or get_database())
-        app.state.retrievers = default_retrievers(RetrievalEngine(query_cache=cache))
+        bucket = TokenBucket(APISettings().voyage_rpm)
+        app.state.retrievers = default_retrievers(
+            RetrievalEngine(query_cache=cache, voyage_bucket=bucket)
+        )
     if app.state.answer_service is None:
         app.state.answer_service = GroundedAnswerService()
     yield
@@ -69,15 +77,20 @@ def register_corpus_routes(
     answer_service: GroundedAnswerService | None = None,
 ) -> None:
     """Serve the same corpus API and reader assets in either entry point."""
+
+    @app.exception_handler(SemanticUnavailableError)
+    async def busy(request: Request, exc: SemanticUnavailableError) -> JSONResponse:
+        return JSONResponse(
+            {"detail": f"Semantic search is busy. Try again in {exc.retry_after} seconds."},
+            status_code=503,
+            headers={"Retry-After": str(exc.retry_after)},
+        )
+
     app.state.database = database
     app.state.retrievers = retrievers
     app.state.answer_service = answer_service
-    app.include_router(answer.router)
-    app.include_router(chat.router)
-    app.include_router(documents.router)
-    app.include_router(playground.router)
-    app.include_router(retrieve.router)
-    app.include_router(strategies.router)
+    for module in (answer, chat, documents, playground, retrieve, strategies):
+        app.include_router(module.router, dependencies=[Depends(check_request)])
     if (WORKBENCH_DIR / "index.html").is_file():
         app.mount("/workbench", StaticFiles(directory=WORKBENCH_DIR, html=True), name="workbench")
 

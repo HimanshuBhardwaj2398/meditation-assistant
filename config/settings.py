@@ -342,3 +342,10 @@ def get_settings() -> Settings:
     Uses lru_cache to ensure settings are only loaded once.
     """
     return Settings()
+
+
+class APISettings(BaseSettings):
+    """Settings for the public API process."""
+
+    model_config = SettingsConfigDict(env_prefix="API_", env_file=".env", extra="ignore")
+    voyage_rpm: int = Field(default=30, gt=0)

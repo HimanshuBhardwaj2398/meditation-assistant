@@ -223,3 +223,14 @@ class EmbeddingSyncError(CollectionError):
     """
 
     pass
+
+
+class SemanticUnavailableError(MeditationDBError):
+    """Query embedding quota exhausted or provider unavailable.
+
+    ``retry_after`` is how many seconds a client should wait before trying again.
+    """
+
+    def __init__(self, retry_after: int = 60):
+        super().__init__(f"Semantic search unavailable; retry in {retry_after} s")
+        self.retry_after = retry_after

@@ -159,6 +159,7 @@ class RetrieveResponse(BaseModel):
 
     strategy: str
     items: list[RetrievedChunk]
+    degraded: bool = False
 
 
 class AnswerRequest(BaseModel):

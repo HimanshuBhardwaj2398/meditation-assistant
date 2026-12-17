@@ -33,7 +33,7 @@ class AgentTurnResult:
     trace_id: Optional[str]  # future eval integration links scores by trace id
 
 
-def build_default_deps() -> AgentDeps:
+def build_default_deps(retrievers: dict | None = None) -> AgentDeps:
     tracer = get_langfuse_tracer()
     config = AgentConfig()
     answer_client = client_for_role("answerer", tracer=tracer)
@@ -49,7 +49,7 @@ def build_default_deps() -> AgentDeps:
             tracer=tracer,
             max_chunks=config.max_context_chunks,  # align with the agent's context cap
         ),
-        retrievers=default_retrievers(),
+        retrievers=default_retrievers() if retrievers is None else retrievers,
         tracer=tracer,
         config=config,
     )

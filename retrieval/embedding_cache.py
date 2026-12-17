@@ -26,6 +26,8 @@ from langchain_core.embeddings import Embeddings
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from core.exceptions import SemanticUnavailableError
+from core.limits import TokenBucket
 from db.database import Database
 from db.schema import QueryEmbedding
 
@@ -95,7 +97,15 @@ class CachedQueryEmbeddings(Embeddings):
     with their chunks already.
     """
 
-    def __init__(self, inner: Embeddings, store: EmbeddingStore, *, model: str):
+    def __init__(
+        self,
+        inner: Embeddings,
+        store: EmbeddingStore,
+        *,
+        model: str,
+        bucket: TokenBucket | None = None,
+    ):
+        self._bucket = bucket
         self.inner = inner
         self._store = store
         self._model = model
@@ -113,7 +123,16 @@ class CachedQueryEmbeddings(Embeddings):
             logger.debug("Query cache hit")
             return cached
 
-        vector = self.inner.embed_query(text)
+        if self._bucket is not None and (wait := self._bucket.retry_after()):
+            raise SemanticUnavailableError(retry_after=wait)
+        try:
+            vector = self.inner.embed_query(text)
+        except Exception as exc:
+            if self._bucket is None:
+                raise
+            logger.warning("Query embedding failed (%s)", type(exc).__name__)
+            # A provider outage has no known end; a minute is a guess.
+            raise SemanticUnavailableError(retry_after=60) from exc
         try:
             self._store.put(key, model=self._model, input_type=QUERY, text=text, embedding=vector)
         except Exception:

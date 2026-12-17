@@ -4,15 +4,15 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from dataclasses import asdict
-from functools import lru_cache
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from agent.nodes import AgentDeps
 from agent.state import AgentState
+from retrieval.query import degraded
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1", tags=["chat"])
@@ -30,13 +30,15 @@ class ChatRequest(BaseModel):
     history: list[ChatMessage] = Field(default_factory=list, max_length=6)
 
 
-@lru_cache(maxsize=1)
-def get_agent_deps() -> AgentDeps:
+def get_agent_deps(request: Request) -> AgentDeps:
     """Share model clients and retrievers, never conversation state."""
     from agent.service import build_default_deps
 
     try:
-        return build_default_deps()
+        state = request.app.state
+        if not hasattr(state, "agent"):
+            state.agent = build_default_deps(dict(state.retrievers))
+        return state.agent
     except Exception as exc:
         logger.exception("Could not initialize chat")
         raise HTTPException(503, "Chat is unavailable. Check the agent configuration.") from exc
@@ -67,6 +69,7 @@ async def events(request: ChatRequest, deps: AgentDeps) -> AsyncIterator[str]:
             else:
                 event = {
                     "type": "done",
+                    "degraded": degraded(),
                     "text": item.text,
                     "outcome": item.outcome,
                     "citations": [asdict(c) for c in item.citations],
