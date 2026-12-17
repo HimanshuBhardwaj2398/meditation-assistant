@@ -100,8 +100,8 @@ Every strategy, the playground and the agent share one `RetrievalEngine`
    in Postgres so it survives restarts and Render's sleep. Example questions on the home page
    are always hits.
 2. **Token bucket.** A token bucket is a counter that refills at a fixed rate; each call
-   spends one token. This one is set just under Voyage's limit (about 3 calls a minute) and
-   is shared by the whole process.
+   spends one token. Its rate is a setting (starting around 30 calls a minute; see section
+   10 for the measured limit), shared by the whole process.
 3. **When the bucket is empty** (or Voyage returns `429` or an error):
    - **hybrid**, the default, skips the dense half and returns full-text results only, with
      `"degraded": true` on the response;
@@ -284,10 +284,13 @@ fake clock.
 
 ## 10. Risks, and what to verify first
 
-- **Does a card-less Voyage account answer `voyage-3.5` at all?** Voyage's docs suggest
-  free tokens may cover only newer models. If calls fail with a billing error rather than a
-  rate limit, the full-text fallback becomes the normal path, and the embedding decision has
-  to be revisited. **Check this before step 1.**
+- **Does a card-less Voyage account answer `voyage-3.5` at all?** Checked 2026-12-17:
+  **yes.** 25 query embeddings in under a minute all succeeded, evenly spaced at about
+  300 ms each, so no hidden retries were covering for refusals. This account is not held
+  to the documented 3-a-minute trial limit. The gate stays (the cache saves calls, and the
+  fallback covers traffic spikes), but the token bucket's rate is a setting, starting
+  around 30 a minute, instead of a hard-coded 3. The real limit is still unknown; a Voyage
+  `429` takes the fallback path whatever the setting.
 - **Oracle's free terms are unstable.** The ARM allowance was reportedly halved in mid-2026
   (to 2 CPUs and 12 GB) without an announcement. Idle instances (95th-percentile CPU under
   20% for 7 days) may be reclaimed. Signup needs a card for verification, and free ARM
