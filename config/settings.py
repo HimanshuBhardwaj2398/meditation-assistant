@@ -279,6 +279,40 @@ class VectorSettings(BaseSettings):
     )
 
 
+class SuttaMapSettings(BaseSettings):
+    """The sutta map strategy (design: docs/plans/2026-12-17-sutta-map-design.md)."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="SUTTAMAP_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    enabled: bool = Field(
+        default=False,
+        description="Register the sutta_map strategy. Off until its tables and card vectors exist.",
+    )
+    card_collection: str = Field(
+        default="sutta_cards", description="PGVector collection with one vector per sutta card"
+    )
+    classifier_model: Optional[str] = Field(
+        default=None,
+        description="'provider/model' for the need classifier; unset uses the LLM client's default",
+    )
+    candidate_suttas: int = Field(default=20, ge=1, description="Fused suttas to read inside")
+    channel_depth: int = Field(default=30, ge=1, description="Suttas each channel contributes")
+
+    @field_validator("classifier_model")
+    @classmethod
+    def validate_classifier_model(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and "/" not in v.strip():
+            raise ValueError(
+                f"Invalid classifier model id '{v}'. Expected 'provider/model' format."
+            )
+        return v.strip() if v else v
+
+
 class Settings(BaseSettings):
     """
     Root application settings.
@@ -309,6 +343,7 @@ class Settings(BaseSettings):
     langfuse: LangfuseSettings = Field(default_factory=LangfuseSettings)
     vector: VectorSettings = Field(default_factory=VectorSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
+    suttamap: SuttaMapSettings = Field(default_factory=SuttaMapSettings)
 
     @field_validator("debug", mode="before")
     @classmethod
