@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, PositiveInt, StringConstraints
 from sqlalchemy import select
 
 from api.deps import RetrieversDep, SessionDep
+from api.limits import LimitsDep
 from core.exceptions import SemanticUnavailableError
 from db.schema import Document, DocumentStatus
 from retrieval.answering import AnswerResponse, GroundedAnswerService
@@ -125,7 +126,9 @@ class PlaygroundResponse(BaseModel):
 
 
 @router.post("")
-def playground(request: PlaygroundRequest, retrievers: RetrieversDep) -> PlaygroundResponse:
+def playground(
+    request: PlaygroundRequest, retrievers: RetrieversDep, limits: LimitsDep
+) -> PlaygroundResponse:
     """Compare ranked passages. Optionally synthesize one answer from the primary search."""
     names = [request.strategy]
     if request.compare_with is not None:
@@ -135,6 +138,8 @@ def playground(request: PlaygroundRequest, retrievers: RetrieversDep) -> Playgro
     if "mmr" in names and request.fetch_k < request.k:
         raise HTTPException(422, "MMR needs at least as many candidates as requested results.")
 
+    if request.generate_answer:
+        limits.reserve_turn()
     runs = [search(name, retrievers[name], request) for name in names]
     answer = None
     answer_error = None

@@ -17,6 +17,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 
 from api.deps import AnswerServiceDep, RetrieversDep
+from api.limits import LimitsDep
 from api.schemas import AnswerOut, AnswerRequest, CitationOut, RetrievedChunk
 from retrieval.query import degraded, fallback_wait
 
@@ -35,7 +36,7 @@ NOT_COVERED = (
 
 @router.post("", response_model=AnswerOut)
 def answer(
-    request: AnswerRequest, retrievers: RetrieversDep, service: AnswerServiceDep
+    request: AnswerRequest, retrievers: RetrieversDep, service: AnswerServiceDep, limits: LimitsDep
 ) -> AnswerOut:
     results = retrievers[STRATEGY].retrieve(request.question, k=request.k)
     passages = [RetrievedChunk.from_result(result) for result in results]
@@ -52,6 +53,9 @@ def answer(
             )
         return AnswerOut(question=request.question, answer=NOT_COVERED, citations=[], passages=[])
 
+    # Charged here, not on arrival: the daily cap protects model calls, and the two
+    # replies above never make one.
+    limits.reserve_turn()
     try:
         generated = service.answer(request.question, results)
     except Exception:

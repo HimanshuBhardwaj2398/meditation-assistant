@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from api.limits import check_request
+from api.limits import Limits, check_request
 from api.routes import answer, chat, documents, playground, retrieve, strategies
 from config.settings import APISettings
 from core.exceptions import SemanticUnavailableError
@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # The API opts in to the query cache, kept in the app's own database so it
         # survives restarts. Scripts and evals build engines without one.
         cache = QueryEmbeddingStore(app.state.database or get_database())
-        bucket = TokenBucket(APISettings().voyage_rpm)
+        bucket = TokenBucket(app.state.limits.settings.voyage_rpm)
         app.state.retrievers = default_retrievers(
             RetrievalEngine(query_cache=cache, voyage_bucket=bucket)
         )
@@ -77,6 +77,7 @@ def register_corpus_routes(
     answer_service: GroundedAnswerService | None = None,
 ) -> None:
     """Serve the same corpus API and reader assets in either entry point."""
+    app.state.limits = Limits(APISettings())
 
     @app.exception_handler(SemanticUnavailableError)
     async def busy(request: Request, exc: SemanticUnavailableError) -> JSONResponse:

@@ -345,7 +345,11 @@ def get_settings() -> Settings:
 
 
 class APISettings(BaseSettings):
-    """Settings for the public API process."""
+    """One-process public API limits."""
 
     model_config = SettingsConfigDict(env_prefix="API_", env_file=".env", extra="ignore")
+    search_rpm: int = Field(default=10, gt=0)
+    chat_rpm: int = Field(default=3, gt=0)  # chat and answer: each costs a model call
+    read_rpm: int = Field(default=120, gt=0)
     voyage_rpm: int = Field(default=30, gt=0)
+    daily_llm_limit: int = Field(default=100, ge=0)

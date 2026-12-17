@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from agent.nodes import AgentDeps
 from agent.state import AgentState
+from api.limits import LimitsDep
 from retrieval.query import degraded
 
 logger = logging.getLogger(__name__)
@@ -84,8 +85,11 @@ async def events(request: ChatRequest, deps: AgentDeps) -> AsyncIterator[str]:
 
 
 @router.post("/chat", response_class=StreamingResponse)
-def chat(request: ChatRequest, deps: Annotated[AgentDeps, Depends(get_agent_deps)]):
+def chat(
+    request: ChatRequest, limits: LimitsDep, deps: Annotated[AgentDeps, Depends(get_agent_deps)]
+):
     """Send a question and up to six prior messages. Read NDJSON deltas until done or error."""
+    limits.reserve_turn()
     return StreamingResponse(
         events(request, deps),
         media_type="application/x-ndjson",
