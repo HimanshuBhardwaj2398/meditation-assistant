@@ -24,12 +24,14 @@ from typing import Any, Dict, List, Optional
 
 from langchain_community.vectorstores.pgvector import PGVector
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
 from langchain_voyageai import VoyageAIEmbeddings
 from sqlalchemy import text
 
 from config.settings import DatabaseSettings, EmbeddingSettings, VectorSettings
 from db.database import session_scope
 from observability.langfuse import LangfuseTracer, get_langfuse_tracer
+from retrieval.embedding_cache import CachedQueryEmbeddings, EmbeddingStore
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +141,7 @@ class RetrievalEngine:
         db_url: Optional[str] = None,
         embedding_model: Optional[str] = None,
         tracer: Optional[LangfuseTracer] = None,
+        query_cache: Optional[EmbeddingStore] = None,
     ):
         # Unset params resolve from their narrow settings groups (not the
         # composed get_settings()) so constructing an engine only requires
@@ -151,22 +154,29 @@ class RetrievalEngine:
         # load_dotenv() (the API) has no VOYAGE_API_KEY in os.environ to fall back on.
         self._voyage_api_key = embedding_settings.voyage_api_key
         self._tracer = tracer or get_langfuse_tracer()
+        # Optional: when given, query vectors are looked up here before calling Voyage.
+        self.query_cache = query_cache
 
         # Lazily initialized
         self._vector_store: Optional[PGVector] = None
-        self._embeddings: Optional[VoyageAIEmbeddings] = None
+        self._embeddings: Optional[Embeddings] = None
 
     # ------------------------------------------------------------------
     # Lazy initialization
     # ------------------------------------------------------------------
 
     @property
-    def embeddings(self) -> VoyageAIEmbeddings:
+    def embeddings(self) -> Embeddings:
         if self._embeddings is None:
             key_kwargs: Dict[str, Any] = (
                 {"voyage_api_key": self._voyage_api_key} if self._voyage_api_key else {}
             )
-            self._embeddings = VoyageAIEmbeddings(model=self._embedding_model, **key_kwargs)
+            voyage = VoyageAIEmbeddings(model=self._embedding_model, **key_kwargs)
+            self._embeddings = (
+                CachedQueryEmbeddings(voyage, self.query_cache, model=self._embedding_model)
+                if self.query_cache is not None
+                else voyage
+            )
         return self._embeddings
 
     @property

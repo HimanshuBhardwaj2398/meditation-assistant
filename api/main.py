@@ -14,9 +14,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from api.routes import chat, documents, playground, retrieve, strategies
-from db.database import Database
+from api.routes import answer, chat, documents, playground, retrieve, strategies
+from db.database import Database, get_database
+from retrieval.answering import GroundedAnswerService
 from retrieval.base import Retriever
+from retrieval.embedding_cache import QueryEmbeddingStore
+from retrieval.query import RetrievalEngine
 from retrieval.registry import default_retrievers
 
 WORKBENCH_DIR = Path(__file__).resolve().parents[1] / "console" / "dist"
@@ -25,6 +28,7 @@ WORKBENCH_DIR = Path(__file__).resolve().parents[1] / "console" / "dist"
 def create_app(
     database: Database | None = None,
     retrievers: Mapping[str, Retriever] | None = None,
+    answer_service: GroundedAnswerService | None = None,
 ) -> FastAPI:
     """Build the app.
 
@@ -34,9 +38,12 @@ def create_app(
 
     ``retrievers`` is the same kind of seam for search: tests pass fakes keyed by
     strategy name; ``None`` means the real ones from ``retrieval/registry.py``.
+
+    ``answer_service`` is the seam for answer writing: tests pass one around a
+    scripted model; ``None`` means the real service, built at startup.
     """
     app = FastAPI(title="Meditation corpus API", version="0.1.0", lifespan=lifespan)
-    register_corpus_routes(app, database, retrievers)
+    register_corpus_routes(app, database, retrievers, answer_service)
     return app
 
 
@@ -46,7 +53,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     the code after it at shutdown. Requests are served while it sits at ``yield``.
     """
     if app.state.retrievers is None:
-        app.state.retrievers = default_retrievers()
+        # The API opts in to the query cache, kept in the app's own database so it
+        # survives restarts. Scripts and evals build engines without one.
+        cache = QueryEmbeddingStore(app.state.database or get_database())
+        app.state.retrievers = default_retrievers(RetrievalEngine(query_cache=cache))
+    if app.state.answer_service is None:
+        app.state.answer_service = GroundedAnswerService()
     yield
 
 
@@ -54,10 +66,13 @@ def register_corpus_routes(
     app: FastAPI,
     database: Database | None = None,
     retrievers: Mapping[str, Retriever] | None = None,
+    answer_service: GroundedAnswerService | None = None,
 ) -> None:
     """Serve the same corpus API and reader assets in either entry point."""
     app.state.database = database
     app.state.retrievers = retrievers
+    app.state.answer_service = answer_service
+    app.include_router(answer.router)
     app.include_router(chat.router)
     app.include_router(documents.router)
     app.include_router(playground.router)

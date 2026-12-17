@@ -79,12 +79,25 @@ class LLMClient:
             self.provider = model_id.split("/", 1)[0]
         self.fallback_models = list(fallback_models or [])
         self._ollama_base_url = settings.ollama_base_url
+        self._api_keys = {
+            provider: secret.get_secret_value()
+            for provider, secret in (
+                ("groq", settings.groq_api_key),
+                ("openai", settings.openai_api_key),
+            )
+            if secret is not None
+        }
         self._tracer = tracer or get_langfuse_tracer()
 
     def _api_base_for(self, model: str) -> Optional[str]:
         # api_base is per-call: a global litellm.api_base would poison the
         # non-ollama rungs of a mixed fallback chain.
         return self._ollama_base_url if model.startswith("ollama/") else None
+
+    def _api_key_for(self, model: str) -> Optional[str]:
+        # Per-call for the same reason as api_base. None lets litellm fall back to
+        # its own environment lookup, which is how a deployed host supplies keys.
+        return self._api_keys.get(model.split("/", 1)[0])
 
     def complete(
         self,
@@ -112,6 +125,7 @@ class LLMClient:
                         temperature=temperature,
                         max_tokens=max_tokens,
                         api_base=self._api_base_for(model),
+                        api_key=self._api_key_for(model),
                         **({"stream": True} if on_token else {}),
                     )
                     if on_token:

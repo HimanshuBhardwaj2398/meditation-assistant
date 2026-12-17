@@ -157,6 +157,42 @@ class TestLLMClientFallbackChain:
         # the global litellm state must never be touched
         assert litellm.api_base is None
 
+    def test_provider_keys_come_from_settings_and_go_per_call(self, monkeypatch):
+        # uvicorn never copies .env into os.environ, so litellm cannot find keys
+        # there on its own. Settings read .env; each call carries its own key.
+        monkeypatch.delenv("GROQ_API_KEY", raising=False)
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        import litellm
+
+        from config.settings import LLMSettings
+        from retrieval.llm_client import LLMClient
+
+        seen = []
+
+        def record_completion(**kwargs):
+            seen.append((kwargs["model"], kwargs.get("api_key")))
+            if not kwargs["model"].startswith("openai/"):
+                raise RuntimeError("down")
+            return make_mock_response("ok")
+
+        settings = LLMSettings(groq_api_key="gsk_test", openai_api_key="sk-test")
+        with patch.object(litellm, "completion", side_effect=record_completion):
+            client = LLMClient(
+                settings=settings,
+                model_id="groq/x",
+                fallback_models=["ollama/qwen3:8b", "openai/gpt-x"],
+            )
+            client.complete(messages=[{"role": "user", "content": "hi"}])
+
+        # Each rung gets its own provider's key; Ollama needs none.
+        assert seen == [
+            ("groq/x", "gsk_test"),
+            ("ollama/qwen3:8b", None),
+            ("openai/gpt-x", "sk-test"),
+        ]
+        assert litellm.api_key is None
+        assert "gsk_test" not in repr(settings)
+
     def test_explicit_chain_ignores_bogus_env_provider(self, monkeypatch):
         # Ambient LLM_PROVIDER must not poison env-independent explicit chains.
         monkeypatch.setenv("LLM_PROVIDER", "bogus")

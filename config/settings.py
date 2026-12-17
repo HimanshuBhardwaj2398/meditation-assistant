@@ -6,7 +6,7 @@ All environment variables are loaded and validated here.
 from functools import lru_cache
 from typing import Optional
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -220,6 +220,18 @@ class LLMSettings(BaseSettings):
         default="http://localhost:11434",
         validation_alias=AliasChoices("LLM_OLLAMA_BASE_URL", "OLLAMA_BASE_URL"),
         description="Base URL for a local Ollama server",
+    )
+    # Read here because uvicorn never copies .env into os.environ, where litellm
+    # would otherwise look. SecretStr keeps the values out of reprs and logs.
+    groq_api_key: Optional[SecretStr] = Field(
+        default=None,
+        validation_alias=AliasChoices("groq_api_key", "LLM_GROQ_API_KEY", "GROQ_API_KEY"),
+        description="Groq API key, passed on each Groq call",
+    )
+    openai_api_key: Optional[SecretStr] = Field(
+        default=None,
+        validation_alias=AliasChoices("openai_api_key", "LLM_OPENAI_API_KEY", "OPENAI_API_KEY"),
+        description="OpenAI API key, passed on each OpenAI call",
     )
 
     # Agent role→model routing (design: 2026-07-16-agentic-rag-v1). Format
