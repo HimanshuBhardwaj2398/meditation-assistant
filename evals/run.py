@@ -14,6 +14,9 @@ The results JSON is written either way and stays the source of truth.
 CLI (requires DATABASE_URL + VOYAGE_API_KEY; Langfuse keys optional):
     poetry run python -m evals.run --dataset data/evals/retrieval_v1.jsonl \
         --manifest data/evals/corpus_manifest_v1.json
+
+    # only some arms, with a paired comparison against a control:
+    poetry run python -m evals.run --strategies hybrid hybrid_one_per_sutta --control hybrid
 """
 
 from __future__ import annotations
@@ -25,10 +28,13 @@ import subprocess
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Any, Mapping, Optional
 
 from evals.dataset import EvalRow
 from evals.metrics import hit_rate_at_k, mrr, ndcg_at_k, recall_at_k
+
+if TYPE_CHECKING:
+    from evals.corpus import CorpusManifest
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +273,31 @@ def resolve_sutta_anchors(rows: list[EvalRow], uid_to_doc_ids: dict[str, list[in
                 logger.warning("row %s: no documents found for suttas %s", row.id, row.sutta_uids)
 
 
+def select_arms(
+    retrievers: Mapping[str, Any], names: Optional[list[str]]
+) -> list[tuple[str, Any, Any]]:
+    """The arms to run: every registered strategy, or only those named, in that order."""
+    if not names:
+        return [(name, retriever, None) for name, retriever in retrievers.items()]
+    unknown = [n for n in names if n not in retrievers]
+    if unknown:
+        raise ValueError(f"unknown strategies {unknown}; registered: {sorted(retrievers)}")
+    return [(name, retrievers[name], None) for name in names]
+
+
+def run_stamp(manifest: "CorpusManifest", arms: list[tuple[str, Any, Any]]) -> dict:
+    """What a reader needs to reproduce a run: the corpus, and each arm's own settings."""
+    return {
+        "manifest_version": manifest.version,
+        "manifest_total_chunks": manifest.total_chunks,
+        "arm_settings": {
+            name: retriever.describe()
+            for name, retriever, _ in arms
+            if hasattr(retriever, "describe")
+        },
+    }
+
+
 def main() -> None:  # pragma: no cover - thin CLI; components tested above
     import argparse
 
@@ -297,7 +328,18 @@ def main() -> None:  # pragma: no cover - thin CLI; components tested above
         default="hybrid",
         help="Strategy pinned for every interpreter arm, so only the rewrite varies.",
     )
+    parser.add_argument(
+        "--strategies", nargs="+", help="run only these registered strategies, in this order"
+    )
+    parser.add_argument(
+        "--control",
+        nargs="+",
+        default=[],
+        help="print a paired comparison against each of these arms",
+    )
     args = parser.parse_args()
+    if args.interpreter_model and args.strategies:
+        parser.error("--strategies does not combine with --interpreter-model")
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -320,7 +362,7 @@ def main() -> None:  # pragma: no cover - thin CLI; components tested above
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     tracer = None if args.no_langfuse else get_langfuse_tracer()
 
-    results = {
+    results: dict[str, Any] = {
         "git_sha": git_sha,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "dataset": args.dataset,
@@ -349,7 +391,15 @@ def main() -> None:  # pragma: no cover - thin CLI; components tested above
         ]
         results["interpreter_model"] = args.interpreter_model
     else:
-        arms = [(name, retriever, None) for name, retriever in retrievers.items()]
+        try:
+            arms = select_arms(retrievers, args.strategies)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+    results.update(run_stamp(manifest, arms))
+    missing = [c for c in args.control if c not in {a[0] for a in arms}]
+    if missing:
+        parser.error(f"--control names arms that are not running: {missing}")
 
     for name, retriever, producer in arms:
         logger.info("evaluating arm: %s", name)
@@ -387,6 +437,13 @@ def main() -> None:  # pragma: no cover - thin CLI; components tested above
                 results,
                 control=f"{args.interpreter_strategy}+raw",
                 metrics=["mrr", *[f"recall@{k}" for k in args.k]],
+            )
+        )
+    for control in args.control:
+        print()
+        print(
+            render_comparison(
+                results, control=control, metrics=["mrr", *[f"recall@{k}" for k in args.k]]
             )
         )
     print(f"\nresults written to {out_path}")

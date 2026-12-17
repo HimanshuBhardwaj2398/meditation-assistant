@@ -1,8 +1,17 @@
 """Runner scores strategies against a dataset using fake retrievers."""
 
+import pytest
+
+from evals.corpus import CorpusManifest
 from evals.dataset import Dimensions, EvalRow, Persona, QuestionType, Register
 from evals.producers import Production
-from evals.run import evaluate_strategy, merge_multi_query, run_strategy_with_langfuse
+from evals.run import (
+    evaluate_strategy,
+    merge_multi_query,
+    run_stamp,
+    run_strategy_with_langfuse,
+    select_arms,
+)
 from retrieval.query import SearchResult
 
 
@@ -284,3 +293,40 @@ def test_merged_results_are_capped_at_the_metric_budget():
         evaluate_strategy.__globals__["score_output"] = original_score
 
     assert seen_lengths == [3]
+
+
+class Named:
+    def __init__(self, name, described=None):
+        self.name = name
+        if described is not None:
+            self.describe = lambda: described
+
+    def retrieve(self, query, k=5):
+        return []
+
+
+def test_select_arms_defaults_to_every_registered_strategy():
+    retrievers = {"a": Named("a"), "b": Named("b")}
+    assert [name for name, _, _ in select_arms(retrievers, None)] == ["a", "b"]
+
+
+def test_select_arms_keeps_the_order_asked_for():
+    retrievers = {"a": Named("a"), "b": Named("b"), "c": Named("c")}
+    assert [name for name, _, _ in select_arms(retrievers, ["c", "a"])] == ["c", "a"]
+
+
+def test_select_arms_refuses_unknown_names():
+    with pytest.raises(ValueError, match="unknown strategies \\['nope'\\]"):
+        select_arms({"a": Named("a")}, ["nope"])
+
+
+def test_run_stamp_records_the_corpus_and_each_arms_settings():
+    manifest = CorpusManifest(version="v2", created_at="t", total_chunks=7144, documents=[])
+    arms = select_arms(
+        {"plain": Named("plain"), "map": Named("map", {"classifier_model": "m"})}, None
+    )
+    assert run_stamp(manifest, arms) == {
+        "manifest_version": "v2",
+        "manifest_total_chunks": 7144,
+        "arm_settings": {"map": {"classifier_model": "m"}},
+    }
