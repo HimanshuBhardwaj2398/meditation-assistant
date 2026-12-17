@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
-# Only publish a public build after the deployed API passes browser-origin checks.
+# Publish the public app to Cloudflare Pages, but only after the deployed API passes
+# the checks a browser on the Pages origin would make. Run from the repository root.
 set -euo pipefail
-: "${API_IP:?Set API_IP to the Oracle instance public IPv4 address}"
-export VITE_API_URL="https://$API_IP"
-python3 - "$API_IP" <<'PY'
-import ipaddress
+: "${API_URL:?Set API_URL to the API origin, e.g. https://meditation-api-e2m6.onrender.com}"
+export VITE_API_URL="${API_URL%/}"
+python3 - "$VITE_API_URL" <<'PY'
 import json
 import sys
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-ip = ipaddress.IPv4Address(sys.argv[1])
-assert ip.is_global
+url = sys.argv[1]
+parts = urlsplit(url)
+assert parts.scheme == "https" and parts.hostname and not parts.path.strip("/"), (
+    "API_URL must be an HTTPS origin with no path"
+)
 origin = "https://meditation-assistant.pages.dev"
 for path in ["/healthz", "/v1/stats", "/v1/documents?limit=1"]:
-    with urlopen(Request(f"https://{ip}{path}", headers={"Origin":origin}), timeout=30) as r:
-        assert r.headers["Access-Control-Allow-Origin"] == origin
+    # The first call may wake a sleeping free instance: 72 s measured on 2026-12-18.
+    with urlopen(Request(url + path, headers={"Origin": origin}), timeout=150) as r:
+        assert r.headers["Access-Control-Allow-Origin"] == origin, path
         result = json.load(r)
-        assert result.get("status") == "ok" or result.get("by_status") or result.get("items")
+        assert result.get("status") == "ok" or result.get("by_status") or result.get("items"), path
+print("API checks passed for", origin)
 PY
 cd console
 npm test

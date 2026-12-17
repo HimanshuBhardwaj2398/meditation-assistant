@@ -1,13 +1,49 @@
 # Public deployment
 
-The Cloudflare Pages project is `meditation-assistant` with production branch `main`.
-Its production origin is `https://meditation-assistant.pages.dev`. Creating a Pages
-project reserves a name. Only a successful deployment publishes a site.
+| Part | Where | How |
+|---|---|---|
+| API | Render free web service `meditation-api`, Virginia, next to Neon: https://meditation-api-e2m6.onrender.com | `render.yaml` Blueprint |
+| Site | Cloudflare Pages project `meditation-assistant`: https://meditation-assistant.pages.dev | `deploy/pages.sh` |
+| Reader | Cloudflare Pages project `meditation-reader`, a static snapshot that needs no API | `deploy/reader.sh` |
 
-The Oracle host runs the read-only FastAPI entry point behind Caddy. Streamlit,
+Oracle Always Free was tried first. Hyderabad returned "Out of host capacity" twice on
+2026-12-18, so the stack below has its network but no VM. The Oracle files stay for a retry.
+
+## Render (live)
+
+The Blueprint was created from the public repository URL, so Render has no GitHub access:
+pushes don't redeploy. Use **Manual Deploy** on the service, and **Manual sync** on the
+Blueprint after changing `render.yaml`. `DB_URL`, `VOYAGE_API_KEY` and `GROQ_API_KEY` were
+entered once in the dashboard (`sync: false`).
+
+- **Cold start.** The free service sleeps after 15 minutes without traffic. The first request
+  after that took 72 s (measured 2026-12-18), then the first search about 10 s. The site's
+  banner waits up to 150 s and says why.
+- **Client IP.** Requests pass Cloudflare, a Render load balancer (10.x) and a local proxy
+  (127.0.0.1). `FORWARDED_ALLOW_IPS` trusts all three, so rate limits see the visitor. Never
+  set it to `*`: uvicorn then takes the leftmost `X-Forwarded-For` entry, which the client
+  writes. If Cloudflare's ranges change, update the list from https://www.cloudflare.com/ips/.
+- **Daily cap.** The model-call counter is in memory, so it resets each time the service wakes.
+
+## Site and reader (Cloudflare Pages)
+
+Run from the repository root with Node and a Wrangler sign-in (`npx wrangler login`):
+
+```sh
+API_URL=https://meditation-api-e2m6.onrender.com deploy/pages.sh
+deploy/reader.sh   # after `poetry run python scripts/export_reader.py`
+```
+
+`pages.sh` checks HTTPS, CORS, statistics and a library read against the live API before it
+builds. The API allows only `https://meditation-assistant.pages.dev` (`API_WEB_ORIGIN`), so
+preview hostnames get no CORS permission by design. Check `/reader`, `/statistics`, `/ask`,
+`/retrieval` and `/chat` by direct navigation on the production hostname. Never expose a
+secret as a `VITE_` variable: everything in the build is public.
+
+# Oracle (not running)
+
+The Oracle host would run the read-only FastAPI entry point behind Caddy. Streamlit,
 ingestion, notebooks and the local workspace are excluded from the public image.
-Vite builds the separate Pages site into `console/dist-pages`. The local build
-still uses `console/dist` and `/workbench/`.
 
 ## Provisioning
 
@@ -36,14 +72,12 @@ still uses `console/dist` and `/workbench/`.
 
 ## Release
 
-Run from the repository root with Docker, Poetry, Node and a Cloudflare Pages
-sign-in. The example IP below is reserved for documentation and the scripts
+Run from the repository root with Docker and Poetry. The example IP below is reserved for documentation and the scripts
 reject it. Replace it with the verified instance address.
 
 ```sh
 export API_IP=192.0.2.10
 deploy/release.sh
-deploy/pages.sh
 ```
 
 The release script sends the built Linux ARM image directly over SSH. Docker
@@ -55,16 +89,12 @@ Groq as needed. Public cache entries store a hash and vector without plaintext.
 The cache stops accepting entries at roughly 1,000 rows and never evicts prior rows.
 
 Caddy requests a [short-lived IP certificate](https://letsencrypt.org/docs/profiles/)
-and renews it automatically. Verify TLS from a second network. The Pages script
-checks HTTPS, CORS, statistics and a real library read before building and
-uploading. Check `/reader`, `/statistics`, `/ask`, `/retrieval` and `/chat` by
-direct navigation on the production hostname. Test a cited answer and streaming
-chat. A preview hostname has no CORS permission by design. Measure the first
-search and a repeated search from Hyderabad and record both timings.
-Neon remains in US East (Virginia). Measure database round trips separately
-before deciding whether to move any data. No database migration is part of this release.
+and renews it automatically. Verify TLS from a second network. If the API moves here,
+set `API_WEB_ORIGIN` as on Render, rerun `deploy/pages.sh` with the new `API_URL`, and
+measure a repeated search from Hyderabad: Neon stays in Virginia, and one hybrid search
+makes about 26 database round trips.
 
-## Limits and recovery
+## Limits and recovery (both hosts)
 
 - Use one Uvicorn worker. Per-IP token buckets refill at 120 reads, 10 searches
   or answer requests, and 3 chat turns each minute. The shared Voyage bucket
@@ -74,11 +104,11 @@ before deciding whether to move any data. No database migration is part of this 
   playground. It includes failed requests. A chat turn can make several model
   calls. Counters reset at UTC midnight or on process restart. These are usage
   controls, not a guarantee of a provider's pricing or account limits.
-- Check `sudo docker compose ps` and `sudo docker compose logs --tail 80` inside
+- On Render, read the service's Logs and Events pages. On Oracle, check `sudo docker compose ps` and `sudo docker compose logs --tail 80` inside
   the active release directory on the VM. The liveness probe never wakes Neon.
 - To roll back the API, enter the previous `~/meditation/<release>` directory and
   run `sudo docker compose up -d --wait`. The Compose project name and TLS volume
   persist between releases. The secret files are shared and need separate
-  rotation if changed. Roll back the site in Pages by selecting its prior
-  production deployment. If the VM is reclaimed or the IP changes, take down
+  rotation if changed. On Render, roll back from the service's Events page. Roll back the
+  site in Pages by selecting its prior production deployment. If the VM is reclaimed or the IP changes, take down
   stale API links and redeploy the site with the new verified address.
