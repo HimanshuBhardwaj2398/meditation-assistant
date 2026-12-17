@@ -17,6 +17,9 @@ CLI (requires DATABASE_URL + VOYAGE_API_KEY; Langfuse keys optional):
 
     # only some arms, with a paired comparison against a control:
     poetry run python -m evals.run --strategies hybrid hybrid_one_per_sutta --control hybrid
+
+    # score every row by its suttas (the sutta map's non-regression check):
+    poetry run python -m evals.run --dataset data/evals/retrieval_v1.jsonl --score-by sutta ...
 """
 
 from __future__ import annotations
@@ -263,6 +266,19 @@ def run_strategy_with_langfuse(
     return _finalize(report)
 
 
+def score_by_sutta(rows: list[EvalRow]) -> list[EvalRow]:
+    """Copies of the rows with passage-level truth set aside, so they score by sutta.
+
+    For arms that return one passage per sutta: chunk-level truth would mark them
+    wrong for picking a different passage of the right sutta. Pair with
+    resolve_sutta_anchors, which turns the sutta uids into documents.
+    """
+    missing = [row.id for row in rows if not row.sutta_uids]
+    if missing:
+        raise ValueError(f"rows without sutta_uids cannot be scored by sutta: {missing}")
+    return [row.model_copy(update={"chunk_uuids": [], "source_document_ids": []}) for row in rows]
+
+
 def resolve_sutta_anchors(rows: list[EvalRow], uid_to_doc_ids: dict[str, list[int]]) -> None:
     """Fill source_document_ids for rows anchored only by sutta uid (mutates rows)."""
     for row in rows:
@@ -332,6 +348,13 @@ def main() -> None:  # pragma: no cover - thin CLI; components tested above
         "--strategies", nargs="+", help="run only these registered strategies, in this order"
     )
     parser.add_argument(
+        "--score-by",
+        choices=["auto", "sutta"],
+        default="auto",
+        help="auto: each row's most specific truth (chunks, else suttas); "
+        "sutta: score every row by its suttas, for one-passage-per-sutta arms",
+    )
+    parser.add_argument(
         "--control",
         nargs="+",
         default=[],
@@ -353,6 +376,11 @@ def main() -> None:  # pragma: no cover - thin CLI; components tested above
             raise SystemExit("corpus drifted from manifest; regenerate dataset or --allow-drift")
 
     rows = load_dataset(args.dataset)
+    if args.score_by == "sutta":
+        try:
+            rows = score_by_sutta(rows)
+        except ValueError as exc:
+            parser.error(str(exc))
     resolve_sutta_anchors(rows, manifest.uid_to_document_ids())
     rows = [r for r in rows if r.chunk_uuids or r.source_document_ids]
 
@@ -367,6 +395,7 @@ def main() -> None:  # pragma: no cover - thin CLI; components tested above
         "created_at": datetime.now(timezone.utc).isoformat(),
         "dataset": args.dataset,
         "dataset_size": len(rows),
+        "score_by": args.score_by,
         "k_values": args.k,
         "strategies": {},
     }

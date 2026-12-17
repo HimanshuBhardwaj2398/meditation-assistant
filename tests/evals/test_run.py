@@ -8,8 +8,10 @@ from evals.producers import Production
 from evals.run import (
     evaluate_strategy,
     merge_multi_query,
+    resolve_sutta_anchors,
     run_stamp,
     run_strategy_with_langfuse,
+    score_by_sutta,
     select_arms,
 )
 from retrieval.query import SearchResult
@@ -330,3 +332,25 @@ def test_run_stamp_records_the_corpus_and_each_arms_settings():
         "manifest_total_chunks": 7144,
         "arm_settings": {"map": {"classifier_model": "m"}},
     }
+
+
+def test_score_by_sutta_sets_aside_passage_truth():
+    rows = [_row("a", chunk_uuids=["c1"]), _row("b", doc_ids=[7])]
+    scored = score_by_sutta(rows)
+    assert [(r.chunk_uuids, r.source_document_ids) for r in scored] == [([], []), ([], [])]
+    assert rows[0].chunk_uuids == ["c1"]  # the caller's rows are untouched
+
+
+def test_score_by_sutta_then_resolves_to_the_suttas_documents():
+    scored = score_by_sutta([_row("a", chunk_uuids=["c1"])])
+    resolve_sutta_anchors(scored, {"mn10": [4]})
+    results = [_res("other-chunk", 4, 1)]
+    report = evaluate_strategy(FakeRetriever(results), scored, k_values=[5])
+    assert report.overall["recall@5"] == 1.0  # a different chunk of the right sutta counts
+
+
+def test_score_by_sutta_refuses_rows_without_suttas():
+    row = _row("a", chunk_uuids=["c1"])
+    row.sutta_uids = []
+    with pytest.raises(ValueError, match="a"):
+        score_by_sutta([row])
