@@ -115,3 +115,23 @@ jobs:
           image-ref: meditation-api:ci
           severity: HIGH,CRITICAL
           format: table
+
+  public-console:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:pages
+        env:
+          VITE_API_URL: https://api.example.com

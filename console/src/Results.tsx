@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { isPublic } from "./http";
 import { Link } from "react-router";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { CitedText, SourcePassage } from "./Answer";
@@ -48,7 +49,8 @@ function Synthesis({
       <h3>Answer from {strategyName(strategy)}</h3>
       <p className="run-note">
         {trace.model_id} · {trace.context_chunk_count} context{" "}
-        {trace.context_chunk_count === 1 ? "passage" : "passages"} · {Math.round(trace.duration_ms)} ms
+        {trace.context_chunk_count === 1 ? "passage" : "passages"} · {Math.round(trace.duration_ms)}{" "}
+        ms
       </p>
       <CitedText text={answer.answer} citations={answer.citations} open={setSource} />
       {!used.length && (
@@ -65,7 +67,8 @@ function Synthesis({
             </strong>
             <span>{c.excerpt}</span>
             <small>
-              Document {c.document_id ?? "unknown"} · Index {c.chunk_index ?? "unknown"} · {c.chunk_uuid}
+              Document {c.document_id ?? "unknown"} · Index {c.chunk_index ?? "unknown"} ·{" "}
+              {c.chunk_uuid}
             </small>
           </button>
         ))}
@@ -99,6 +102,9 @@ function Ranking({
   return (
     <section className="ranking" aria-label={strategyName(run.strategy) + " results"}>
       <h3>{strategyName(run.strategy)}</h3>
+      {run.degraded && (
+        <p className="line-note">Semantic search is busy. These are keyword matches.</p>
+      )}
       {run.error ? (
         <p role="alert" className="line-note is-error">
           {run.error}
@@ -108,7 +114,8 @@ function Ranking({
           <p className="run-note">
             {visible.length}
             {visible.length !== run.retrieved_count && " of " + run.retrieved_count}{" "}
-            {run.retrieved_count === 1 ? "passage" : "passages"} · {Math.round(run.duration_ms ?? 0)} ms
+            {run.retrieved_count === 1 ? "passage" : "passages"} ·{" "}
+            {Math.round(run.duration_ms ?? 0)} ms
             {run.trace?.fts_query_used && " · Full-text search"}
           </p>
           {run.score_meaning && <p className="score-note">{run.score_meaning}</p>}
@@ -154,7 +161,10 @@ function Ranking({
                   {result.document_id ?? "unknown"}
                 </p>
                 {result.document_id !== null && (
-                  <Link to="/library" state={{ documentId: result.document_id }}>
+                  <Link
+                    to={isPublic ? `/reader?document=${result.document_id}` : "/library"}
+                    state={{ documentId: result.document_id }}
+                  >
                     Open document <ArrowUpRight size={15} />
                   </Link>
                 )}

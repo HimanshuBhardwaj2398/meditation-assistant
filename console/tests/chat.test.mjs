@@ -29,9 +29,17 @@ test("handles split UTF-8, split lines and multiple events per read", async (t) 
 });
 
 test("only three completed exchanges precede the current question", async (t) => {
-  const prior = [1, 2, 3, 4].map((n) => ({ question: "q" + n, text: "a" + n, reply: { type: "done" } }));
+  const prior = [1, 2, 3, 4].map((n) => ({
+    question: "q" + n,
+    text: "a" + n,
+    reply: { type: "done" },
+  }));
   prior.push({ question: "failed", text: "partial", error: "stopped" });
-  const fetch = t.mock.method(globalThis, "fetch", () => new Response('{"type":"done","text":"ok"}\n'));
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    () => new Response('{"type":"done","text":"ok"}\n'),
+  );
   await askAgent("new", prior, new AbortController().signal, () => {});
   assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body), {
     message: "new",
@@ -43,16 +51,49 @@ test("only three completed exchanges precede the current question", async (t) =>
 });
 
 for (const terminal of ["", '{"type":"error"}\n']) {
-  test("rejects a partial response on " + (terminal ? "agent failure" : "disconnect"), async (t) => {
-    t.mock.method(
-      globalThis,
-      "fetch",
-      () => new Response('{"type":"delta","text":"incomplete"}\n' + terminal),
-    );
-    const updates = [];
-    await assert.rejects(
-      askAgent("question", [], new AbortController().signal, (text) => updates.push(text)),
-    );
-    assert.deepEqual(updates, ["incomplete"]);
-  });
+  test(
+    "rejects a partial response on " + (terminal ? "agent failure" : "disconnect"),
+    async (t) => {
+      t.mock.method(
+        globalThis,
+        "fetch",
+        () => new Response('{"type":"delta","text":"incomplete"}\n' + terminal),
+      );
+      const updates = [];
+      await assert.rejects(
+        askAgent("question", [], new AbortController().signal, (text) => updates.push(text)),
+      );
+      assert.deepEqual(updates, ["incomplete"]);
+    },
+  );
 }
+
+test("long histories keep the newest complete exchanges within public limits", async (t) => {
+  const prior = [1, 2, 3].map((n) => ({
+    question: String(n).repeat(2300),
+    text: "☀".repeat(2200),
+    reply: {},
+  }));
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    () => new Response('{"type":"done","text":"ok"}\n'),
+  );
+  await askAgent("new", prior, new AbortController().signal, () => {});
+  const { history } = JSON.parse(fetch.mock.calls[0].arguments[1].body);
+  assert.equal(history.length, 4);
+  assert.equal(history[0].content, "2".repeat(2000));
+  assert(history.every((m) => m.content.length === 2000));
+});
+
+test("reports the server retry time", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    () => new Response(null, { status: 429, headers: { "Retry-After": "17" } }),
+  );
+  await assert.rejects(
+    askAgent("new", [], new AbortController().signal, () => {}),
+    /17 seconds/,
+  );
+});

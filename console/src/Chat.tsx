@@ -10,7 +10,8 @@ import {
   Square,
 } from "lucide-react";
 import { Answer, SourcePassage } from "./Answer";
-import { askAgent, ChatUnavailable, type Citation, type Turn } from "./chatApi";
+import { BusyError } from "./http";
+import { askAgent, type Citation, type Turn } from "./chatApi";
 import "./chat.css";
 
 const starters = [
@@ -66,8 +67,8 @@ export default function Chat({ active }: { active: boolean }) {
       update({
         error: controller.signal.aborted
           ? "Response stopped."
-          : error instanceof ChatUnavailable
-            ? "Chat is unavailable. Check the agent configuration."
+          : error instanceof BusyError
+            ? error.message
             : "The answer couldn’t be completed. Please try again.",
       });
     } finally {
@@ -184,6 +185,11 @@ export default function Chat({ active }: { active: boolean }) {
                     <span className="archive-mark" aria-hidden="true" />
                     Assistant
                   </div>
+                  {turn.reply?.degraded && (
+                    <p className="line-note">
+                      Semantic search is busy. This answer used keyword matches.
+                    </p>
+                  )}
                   {turn.reply ? (
                     <Answer reply={turn.reply} open={setSource} />
                   ) : turn.text ? (

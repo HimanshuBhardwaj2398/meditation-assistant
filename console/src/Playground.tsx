@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Library, Search, X } from "lucide-react";
+import { BusyError } from "./http";
 import { getJson } from "./api";
 import { search, strategyName, type Strategy, type ScopeDocument } from "./playgroundApi";
 import { Results } from "./Results";
@@ -58,8 +59,8 @@ function DocumentScope({
         </button>
       </header>
       <p>
-        Only passages from the selected documents are kept after retrieval. Leave the list unchecked to
-        include all documents.
+        Only passages from the selected documents are kept after retrieval. Leave the list unchecked
+        to include all documents.
       </p>
       <input
         type="search"
@@ -150,7 +151,9 @@ export default function Playground({ active }: { active: boolean }) {
   const [picking, setPicking] = useState(false);
   const queryField = useRef<HTMLTextAreaElement>(null);
   const experiment = useMutation({ mutationFn: search, retry: false, gcTime: 0 });
-  const strategy = choices.some((item) => item.name === primary) ? primary : (choices[0]?.name ?? "");
+  const strategy = choices.some((item) => item.name === primary)
+    ? primary
+    : (choices[0]?.name ?? "");
   const second = choices.find((c) => c.name === compare && c.name !== strategy)?.name ?? "";
   const methods = [strategy, second];
   const options = (except?: string) =>
@@ -288,10 +291,17 @@ export default function Playground({ active }: { active: boolean }) {
         )}
         <div className="query-actions">
           <label>
-            <input type="checkbox" checked={generate} onChange={(e) => setGenerate(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={generate}
+              onChange={(e) => setGenerate(e.target.checked)}
+            />
             Generate an answer{second && " from " + strategyName(strategy)}
           </label>
-          <button className="run-query" disabled={!question.trim() || !strategy || experiment.isPending}>
+          <button
+            className="run-query"
+            disabled={!question.trim() || !strategy || experiment.isPending}
+          >
             <Search size={17} />
             {experiment.isPending ? "Searching…" : second ? "Compare strategies" : "Run search"}
           </button>
@@ -340,7 +350,9 @@ export default function Playground({ active }: { active: boolean }) {
       )}
       {experiment.isError && (
         <p className="line-note is-error" role="alert">
-          Search couldn’t finish. Check the connection and try again.
+          {experiment.error instanceof BusyError
+            ? experiment.error.message
+            : "Search couldn’t finish. Check the connection and try again."}
         </p>
       )}
       {experiment.isSuccess && (

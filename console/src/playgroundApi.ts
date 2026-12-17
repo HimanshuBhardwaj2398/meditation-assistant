@@ -1,3 +1,4 @@
+import { apiFetch } from "./http.ts";
 import type { Citation } from "./chatApi";
 
 export interface Strategy {
@@ -36,6 +37,7 @@ interface Trace {
   duration_ms: number;
 }
 export interface Run {
+  degraded?: boolean;
   strategy: string;
   items: Passage[];
   score_meaning: string | null;
@@ -92,7 +94,7 @@ export function matches(item: Passage, filter: string) {
 }
 
 export async function search(options: SearchOptions): Promise<PlaygroundResponse> {
-  const response = await fetch("/v1/playground", {
+  const response = await apiFetch("/v1/playground", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(options),

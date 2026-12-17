@@ -65,3 +65,16 @@ data/atlas/*
 
 # React workspace
 console/node_modules/
+
+# Cloudflare Pages build output and local Wrangler state
+console/dist-pages/
+.wrangler/
+
+# Local Terraform state and input values
+.terraform/
+*.tfstate*
+*.tfvars
+
+# Public reader generated from Neon
+console/.generated/
+console/dist-reader/

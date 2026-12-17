@@ -1,0 +1,54 @@
+name: meditation
+services:
+  api:
+    image: meditation-api:${RELEASE:?set RELEASE}
+    restart: unless-stopped
+    mem_limit: 1500m
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ENVIRONMENT: production
+      API_WEB_ORIGIN: https://meditation-assistant.pages.dev
+      FORWARDED_ALLOW_IPS: 172.29.77.2
+      LLM_GROQ_ONLY: "true"
+      LLM_ROLE_INTERPRETER: groq/openai/gpt-oss-20b
+      LLM_ROLE_GRADER: groq/openai/gpt-oss-20b
+      LLM_ROLE_ANSWERER: groq/openai/gpt-oss-120b
+      LANGFUSE_TRACING_ENABLED: "false"
+      DB_POOL_SIZE: "4"
+      DB_MAX_OVERFLOW: "4"
+    secrets: [DB_URL, GROQ_API_KEY, VOYAGE_API_KEY]
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      default:
+        ipv4_address: 172.29.77.2
+    ports: ["80:80", "443:443"]
+    environment:
+      API_IP: ${API_IP:?set API_IP}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - config:/config
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.77.0/28
+volumes:
+  tls:
+  config:
+secrets:
+  DB_URL:
+    file: /etc/meditation/DB_URL
+  GROQ_API_KEY:
+    file: /etc/meditation/GROQ_API_KEY
+  VOYAGE_API_KEY:
+    file: /etc/meditation/VOYAGE_API_KEY
