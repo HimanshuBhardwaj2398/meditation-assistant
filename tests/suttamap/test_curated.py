@@ -46,7 +46,12 @@ def test_a_file_must_hold_its_own_key(tmp_path):
 
 def test_guidance_role_must_be_known(tmp_path):
     write(tmp_path, "sources", {"sources": [SOURCE]})
-    bad = {"need": "restlessness", "sutta_uid": "sn46.51", "role": "must-read", "source_id": "canon"}
+    bad = {
+        "need": "restlessness",
+        "sutta_uid": "sn46.51",
+        "role": "must-read",
+        "source_id": "canon",
+    }
     write(tmp_path, "guidance", {"guidance": [bad]})
     with pytest.raises(SuttaMapError, match="invalid"):
         load_curated(tmp_path)
