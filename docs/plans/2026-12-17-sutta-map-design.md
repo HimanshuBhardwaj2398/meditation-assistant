@@ -119,7 +119,7 @@ rule as the eval JSONL.
 ## Cards
 
 - **v0, for all ~4,050 suttas, with no LLM cost.** Title, SuttaCentral blurb (human-written, CC0),
-  parallels and pericope-family membership. `card_text` is the title plus the blurb. Blurbs are
+  SuttaCentral's `difficulty` value as the card's `level`, parallels and pericope-family membership. `card_text` is the title plus the blurb. Blurbs are
   fetched one collection at a time with the existing `ingestion/suttacentral.py` client, pausing
   between requests.
 - **v1 deep cards, for the slice only (~60–120 suttas), and only after the first eval verdict.**
@@ -138,11 +138,12 @@ Only cheap, trustworthy kinds:
 | `next_step` | `sequences.yaml` |
 | `expands` | Curated by hand |
 
-## At question time: `SuttaMapRetriever`
+## At question time: `SuttaMapService` behind `SuttaMapRetriever`
 
-`retrieval/sutta_map.py` implements the `Retriever` port (`retrieval/base.py`) and registers as
-`sutta_map` in `retrieval/registry.py`. The eval harness, `POST /v1/retrieve` and the playground
-then get it for free. Inside `retrieve(question, k)`:
+`suttamap/service.py` holds the logic. `retrieval/sutta_map.py` is the first adapter over it: it
+implements the `Retriever` port (`retrieval/base.py`) and registers as `sutta_map` in
+`retrieval/registry.py`. The eval harness, `POST /v1/retrieve` and the playground then get it for
+free. Inside `retrieve(question, k)`:
 
 1. **Classify needs.** `NeedClassifier` uses `LLMClient` and `parse_structured_with_retry` at
    temperature 0. Its output is validated against the slugs in `needs`, and it returns `needs[]`
@@ -165,6 +166,29 @@ then get it for free. Inside `retrieve(question, k)`:
 chunk per sutta. Hybrid often returns several chunks of one sutta, and the eval removes the
 duplicates. If `sutta_map` beats hybrid only because it shows more *different* suttas, this control
 will show that.
+
+## How the map is exposed: one core, several doors
+
+Decided 2026-12-17. The map's logic lives once, in a plain library, `suttamap/service.py`:
+- `find_suttas(question)` returns ranked suttas, each with its *why*;
+- `card(uid)`;
+- `related(uid)`;
+- `read_inside(uids, question)`.
+
+Each way of using the map is a thin adapter over that service, added in this order:
+
+| Door | When | Why this order |
+|---|---|---|
+| 1. The `sutta_map` retrieval strategy (`retrieval/sutta_map.py`) | Now | The eval gate is defined on the `Retriever` port. If the map can't beat hybrid at picking suttas, no wrapper will rescue it |
+| 2. A fixed step in the agent's graph, which puts the chosen cards' notes and cautions into the answer prompt | After a winning verdict | Cautions (SN 54.9) must be applied by code every time, not only when a model chooses to call a tool |
+| 3. Tools for follow-ups (`get_card`, `related`) through the registry-as-tool-catalog seam from the agentic RAG design | When the model ladder calls tools reliably, measured first | Follow-ups ("tell me more about MN 20", "what if that doesn't work?") are browsing, where tool calling fits. Small open models are weak at it, and tool paths can't be scored with IR metrics |
+| 4. A read-only MCP server (find_suttas, get_card, related_suttas; the needs list and cards as resources) | Only if outside apps (Claude Desktop, other agents) should use the map | MCP is a transport, not a brain. The internal agent calling its own MCP server would add a hop for nothing. Expose only CC0 blurbs, our own notes, and references |
+
+**Not a separate agent.** The map's job is to select suttas and supply context, and both are
+deterministic. A second agent loop would add latency and a second thing to evaluate, for no gain
+we can measure. Revisit this if the map must carry a practice across conversations (MN 20's "if
+this method fails, try the next" over days). That is memory and state, and belongs with the
+personal-memory layer in [enrichment-layer-design.md](enrichment-layer-design.md).
 
 ## Interpretation and safety
 
