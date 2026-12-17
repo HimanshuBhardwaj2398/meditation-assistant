@@ -77,7 +77,9 @@ def test_label_source_round_trips(tmp_path):
         id="sm-001",
         question="my mind won't settle when I sit",
         sutta_uids=["sn46.51"],
-        dimensions=Dimensions(question_type="practical", persona="new_meditator", register="colloquial"),
+        dimensions=Dimensions(
+            question_type="practical", persona="new_meditator", register="colloquial"
+        ),
         origin="manual",
         label_source="dhammatalks",
     )
