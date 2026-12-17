@@ -13,7 +13,9 @@
 | Whose interpretation | Many teachers. Every note is attributed, and disagreements are kept side by side |
 | First slice | The hindrances and hard states in meditation |
 | Where the eval's right answers come from | Split sources: each source sits on exactly one side, map or eval. Thanissaro Bhikkhu's material is held out for the eval |
-| How it is built | Delegated, test-first. The maintainer does the curation (needs, guidance, eval rows, card review) |
+| How it is built | Delegated, test-first. The maintainer writes the eval rows and the needs' everyday phrasings, and reviews everything else that is curated |
+| Where the map's content comes from | Guidance is extracted from map-side sources with evidence a check verifies, then reviewed by the maintainer. Never written from a model's memory (see [Where the map's content comes from](#where-the-maps-content-comes-from)) |
+| Whose voices in the first version | The canon itself, Nyanaponika (Wheel 26) and the Visuddhimagga. More teachers later, each after a licence check, once the first eval shows whether the map helps |
 
 ## Why
 
@@ -90,18 +92,78 @@ measures agreement with itself. `suttamap/checks.py` fails the build when:
    ratio ≥ 0.8), so the classifier can't win by recognising wording it was given;
 4. a `refs_only` source carries more than a short note.
 
+## Where the map's content comes from
+
+Each part of the map has its own kind of source, and none of it is written from a model's memory.
+
+| Part | What it says | Source | Made by |
+|---|---|---|---|
+| Card, v0 | What is in the sutta | SuttaCentral's title, Pāli title and blurb (CC0) | The build, automatically |
+| Card, v1 (Phase 3) | Who it was taught to, why, how to practise it, when not to | The sutta's own text; every claim quotes it | An LLM drafts, the maintainer reviews |
+| Needs | What people bring | The canon's names for problems (the five hindrances and the hard states around them), taken from the map-side sources' own headings | Claude drafts the skeleton; the maintainer adds everyday example phrasings and reviews |
+| Guidance | Which sutta helps with which need | Map-side sources only (below) | Claude extracts, a check verifies, the maintainer reviews |
+| Links | Which suttas belong together | SuttaCentral parallels; passages repeated across suttas, found by our own embeddings; the canon's own sequences | The build, plus a small hand-written file |
+
+**Map-side sources for the first slice:**
+- **The suttas that match a remedy to a problem themselves:** Ud 4.1 / AN 9.3, MN 20, SN 46.51,
+  AN 6.13 and MN 62, with SN 54.9 as a caution.
+- **Nyanaponika Thera, *The Five Mental Hindrances and Their Conquest* (Wheel 26):** arranged
+  hindrance by hindrance. It cites about 22 distinct suttas; checked 2026-12-17, these include
+  SN 46:51, SN 46:53, SN 46:55, AN 5:23, AN 5:51, MN 10 and MN 62. Refs only.
+- **Visuddhimagga III §74–102:** which meditation subject suits which temperament. It names
+  practices, not suttas, so it shapes the needs list rather than the guidance. Refs only.
+
+More teachers come later, one at a time, each after a licence check. The first version measures
+whether the map helps at all before widening whose voices it carries.
+
+**Guidance is extracted with evidence, not written from memory.** Claude's training includes
+Thanissaro Bhikkhu's writing, which supplies the eval's right answers, so guidance written from
+memory could leak those answers into the map. Instead:
+
+1. The build fetches each map-side source's text into a local cache that is never committed
+   (`data/suttamap/build/sources/`).
+2. Claude copies out each need → sutta pair the source itself cites and writes a short note in
+   its own words. Each entry records its evidence:
+   - teacher sources: `cited_as`, the citation exactly as the source prints it ("SN 46:51");
+   - the canon's own prescriptions: `quote`, a short line from the sutta.
+3. A check confirms the evidence. `cited_as` must appear in the cached source text and resolve to
+   the entry's sutta. `quote` must appear in that sutta's text in the corpus. An entry that fails
+   is dropped.
+4. The maintainer reviews the file and keeps, edits or deletes each entry. The review copy shows
+   the source's sentence around each citation. It stays in the uncommitted cache, because
+   refs-only text may not be stored in git.
+
+One risk remains: memory can still sway *which* of the cited pairs get picked out. The check makes
+every pair traceable to a document, and the maintainer's review and the held-out eval guard the
+selection.
+
+**How much the free base layer covers.** These are SuttaCentral blurbs, measured 2026-12-17:
+
+| Collection | Suttas with a blurb |
+|---|---|
+| DN | 34 of 34 |
+| MN | 152 of 152 |
+| AN 4 | 271 of 278 |
+| SN 35 | 171 of 201 |
+| SN 46 | 57 of 87 |
+| AN 9 | 47 of 82 |
+
+A sutta without a blurb gets a card with only its title. SuttaCentral's `difficulty` is set for DN
+and MN only and is null for SN and AN, so many cards have no `level`.
+
 ## Data
 
 YAML in git is the source of truth. The tables are a cache that can be rebuilt from it, the same
 rule as the eval JSONL.
 
-**Curated files** (maintainer-written):
+**Curated files** (made as [described above](#where-the-maps-content-comes-from), all reviewed by
+the maintainer):
 - `data/suttamap/needs.yaml`: about 20 needs for the first slice. Each has a `slug`, a `label`, a
-  plain description, example phrasings, canonical terms (e.g. *uddhacca-kukkucca*) and a `parent`
-  (e.g. `hindrance`).
+  plain description, example phrasings (the maintainer's own words), canonical terms (e.g.
+  *uddhacca-kukkucca*) and a `parent` (e.g. `hindrance`).
 - `data/suttamap/guidance.yaml`: need → sutta entries. Each has a `role`
-  (`core | supporting | advanced | caution`), a map-side `source_id` and a short note in the
-  curator's own words.
+  (`core | supporting | advanced | caution`), a map-side `source_id`, a short note in our own words,
+  and its evidence (`cited_as` or `quote`).
 - `data/suttamap/sequences.yaml`: the canon's own orderings, such as the graduated talk and the
   gradual training in MN 27 and MN 107.
 
@@ -109,17 +171,21 @@ rule as the eval JSONL.
 
 | Table | What a row is |
 |---|---|
-| `guidance_sources` | One source, with its side, licence and tradition |
-| `needs` | One need |
-| `need_suttas` | "For this need, this source recommends this sutta, in this role" |
-| `sutta_cards` | One sutta: `uid`, `document_id`, titles, `blurb`, `summary`, `audience`, `occasion`, `level`, `practice_instructions`, `use_when`, `cautions`, `reading_notes`, `card_text`, `card_level` (v0 or v1), `model_version`, `reviewed`, plus a generated tsvector on `card_text` |
-| `card_claims` | One claim on a card, with its evidence quote and source, so you can always see who said it |
-| `sutta_links` | `parallel`, `same_formula`, `next_step` or `expands`, with a source |
+| `suttamap_sources` | One source, with its side, licence and tradition |
+| `suttamap_needs` | One need |
+| `suttamap_need_suttas` | "For this need, this source recommends this sutta, in this role" |
+| `suttamap_cards` | One sutta: `uid`, `document_id`, titles, `blurb`, `level`, `card_text`, `card_level` (v0 or v1), plus a generated tsvector on `card_text`. Phase 3 adds the deep-card fields (`summary`, `audience`, `occasion`, `practice_instructions`, `use_when`, `cautions`, `reading_notes`, `model_version`, `reviewed`) |
+| `suttamap_card_claims` (Phase 3) | One claim on a card, with its evidence quote and source, so you can always see who said it |
+| `suttamap_links` | `parallel`, `same_formula` or `next_step`, with a source |
+
+The tables carry a `suttamap_` prefix because names like `needs` are too generic for a shared schema.
 
 ## Cards
 
 - **v0, for all ~4,050 suttas, with no LLM cost.** Title, SuttaCentral blurb (human-written, CC0),
-  SuttaCentral's `difficulty` value as the card's `level`, parallels and pericope-family membership. `card_text` is the title plus the blurb. Blurbs are
+  SuttaCentral's `difficulty` value as the card's `level` where it exists (DN and MN only),
+  parallels and pericope-family membership. `card_text` is the title plus the blurb, or the title
+  alone where SuttaCentral has no blurb. Blurbs are
   fetched one collection at a time with the existing `ingestion/suttacentral.py` client, pausing
   between requests.
 - **v1 deep cards, for the slice only (~60–120 suttas), and only after the first eval verdict.**
@@ -136,7 +202,7 @@ Only cheap, trustworthy kinds:
 | `parallel` | SuttaCentral parallels data |
 | `same_formula` | `atlas/pericopes.py` families, rolled up from chunks to sutta pairs |
 | `next_step` | `sequences.yaml` |
-| `expands` | Curated by hand |
+| `expands` | Curated by hand; deferred until a need for it shows |
 
 ## At question time: `SuttaMapService` behind `SuttaMapRetriever`
 
@@ -148,11 +214,13 @@ free. Inside `retrieve(question, k)`:
 1. **Classify needs.** `NeedClassifier` uses `LLMClient` and `parse_structured_with_retry` at
    temperature 0. Its output is validated against the slugs in `needs`, and it returns `needs[]`
    (possibly empty) plus a canonical-terms query.
-2. **Gather candidate suttas from three channels:**
-   - the `need_suttas` lookup;
-   - card search: Voyage vector search over `card_text` in its own PGVector collection, plus keyword
-     search over the card tsvector, run with the canonical-terms query rather than the raw question;
-   - one hop of `sutta_links`.
+2. **Gather candidate suttas from five channels:**
+   - the guidance lookup in `suttamap_need_suttas`, leaving out `caution` entries;
+   - card vector search: Voyage vector search over `card_text` in its own PGVector collection;
+   - card keyword search over the card tsvector, run with the canonical terms (any term may match)
+     rather than the raw question;
+   - hybrid chunk search, with each chunk mapped to its sutta;
+   - one hop of `suttamap_links` from the top five suttas so far.
 3. **Fuse** the channels with reciprocal rank fusion (RRF): each list's rank becomes a score, and
    the scores are added. Keep the *why* for each sutta: the channel, the need and the source.
 4. **Read inside the chosen suttas.** One scoped pgvector query over chunks
@@ -193,7 +261,7 @@ personal-memory layer in [enrichment-layer-design.md](enrichment-layer-design.md
 ## Interpretation and safety
 
 - **Attribution.** Every `use_when` and reading note names its source, and
-  `guidance_sources.tradition` records the lineage. Where teachers disagree, the views sit side by
+  `suttamap_sources.tradition` records the lineage. Where teachers disagree, the views sit side by
   side. The answer prompt says "X recommends…, Y reads it as…" and never states an interpretation
   without naming its source.
 - **Cautions.** A card's `cautions` field and the `caution` role carry "not for this person, not
@@ -235,7 +303,9 @@ Nothing becomes the default without passing it.
   1. The migration and ORM models.
   2. The v0 card fetch.
   3. The links.
-  4. *Maintainer:* `needs.yaml` and `guidance.yaml`.
+  4. The evidence check, then the extraction: Claude drafts `needs.yaml` and `guidance.yaml`
+     from the map-side sources. *Maintainer:* review the drafts and add the everyday example
+     phrasings.
   5. The `suttamap.build` CLI: YAML to tables, idempotent. It runs the checks first, and
      `--dry-run` prints counts.
   6. Card embeddings: about 0.6M Voyage tokens, batched and resumable.
