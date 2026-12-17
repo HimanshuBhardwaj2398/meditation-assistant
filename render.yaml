@@ -1,0 +1,55 @@
+# Render Blueprint: the public read-only API on Render's free plan, the fallback
+# chosen in docs/plans/2026-12-17-public-deployment-design.md when Oracle has no
+# A1 capacity. Same image as deploy/compose.yaml; Render terminates TLS.
+services:
+  - type: web
+    name: meditation-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # Neon is in AWS us-east-1 (Virginia). Render cannot move a service later.
+    region: virginia
+    branch: main
+    healthCheckPath: /healthz
+    # Rebuild only when something in the image changes (free plan: 500 build minutes a month).
+    buildFilter:
+      paths:
+        - Dockerfile
+        - pyproject.toml
+        - poetry.lock
+        - agent/**
+        - api/**
+        - config/**
+        - core/**
+        - db/**
+        - observability/**
+        - retrieval/**
+    envVars:
+      # The image's uvicorn listens on 8000; Render routes to $PORT.
+      - key: PORT
+        value: "8000"
+      - key: ENVIRONMENT
+        value: production
+      - key: API_WEB_ORIGIN
+        value: https://meditation-assistant.pages.dev
+      - key: LLM_GROQ_ONLY
+        value: "true"
+      - key: LLM_ROLE_INTERPRETER
+        value: groq/openai/gpt-oss-20b
+      - key: LLM_ROLE_GRADER
+        value: groq/openai/gpt-oss-20b
+      - key: LLM_ROLE_ANSWERER
+        value: groq/openai/gpt-oss-120b
+      - key: LANGFUSE_TRACING_ENABLED
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "4"
+      - key: DB_MAX_OVERFLOW
+        value: "4"
+      # Secrets: Render asks for these once, when the Blueprint is created.
+      - key: DB_URL
+        sync: false
+      - key: VOYAGE_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
