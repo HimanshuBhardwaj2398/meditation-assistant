@@ -68,3 +68,26 @@ def test_load_rejects_duplicate_ids(tmp_path):
     save_dataset(rows, path)
     with pytest.raises(ValueError, match="duplicate"):
         load_dataset(path)
+
+
+def test_label_source_round_trips(tmp_path):
+    from evals.dataset import Dimensions, EvalRow, load_dataset, save_dataset
+
+    row = EvalRow(
+        id="sm-001",
+        question="my mind won't settle when I sit",
+        sutta_uids=["sn46.51"],
+        dimensions=Dimensions(question_type="practical", persona="new_meditator", register="colloquial"),
+        origin="manual",
+        label_source="dhammatalks",
+    )
+    path = tmp_path / "rows.jsonl"
+    save_dataset([row], path)
+    assert load_dataset(path)[0].label_source == "dhammatalks"
+
+
+def test_rows_without_label_source_still_load():
+    from evals.dataset import load_dataset
+
+    rows = load_dataset("data/evals/retrieval_v1.jsonl")
+    assert rows and all(r.label_source is None for r in rows)
