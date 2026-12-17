@@ -76,6 +76,22 @@ def test_a_citation_naming_another_sutta_fails():
     assert any("names 'sn46.51'" in p for p in problems)
 
 
+def test_a_renumbered_citation_passes_with_a_quote_from_the_mapped_sutta():
+    # Older editions number some suttas differently from SuttaCentral: a teacher's
+    # "SN 46:51" can be our sn46.52. The quote proves which sutta is meant.
+    entry = g("sn46.52", cited_as="SN 46:51")
+    entry.quote = "calm of mind starves it"
+    texts = {"sn46.52": "Here calm of mind starves it, the Buddha said."}
+    assert check_evidence(data(entry), {"wheel26": WHEEL_TEXT}, texts.get) == []
+
+
+def test_a_renumbered_citation_still_needs_the_quote_to_be_in_that_sutta():
+    entry = g("sn46.52", cited_as="SN 46:51")
+    entry.quote = "calm of mind starves it"
+    problems = check_evidence(data(entry), {"wheel26": WHEEL_TEXT}, {"sn46.52": "other"}.get)
+    assert any("quote not found in sn46.52" in p for p in problems)
+
+
 def test_a_quote_must_be_in_the_suttas_own_text():
     texts = {"sn46.51": "And what starves restlessness?  There is the  settling of the mind."}
     ok = check_evidence(

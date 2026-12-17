@@ -1,7 +1,10 @@
 """Guidance evidence: every need -> sutta pair traces back to a document.
 
 cited_as must appear in the source's fetched text and name the entry's sutta.
-quote must appear in the sutta's own text in the corpus. Fetched source texts
+Older editions number some suttas differently from SuttaCentral (a teacher's
+"AN 7:58" is our an7.61), so a cited_as that names another number passes only
+with a quote that proves the content. quote must appear in the sutta's own text
+in the corpus. Fetched source texts
 are cached in data/suttamap/build/sources/ (gitignored: refs-only sources may
 not be stored in git).
 """
@@ -93,9 +96,12 @@ def check_evidence(
         where = f"guidance #{i} ({entry.need} -> {entry.sutta_uid})"
         if entry.cited_as:
             named = citation_to_uid(entry.cited_as)
-            if named != entry.sutta_uid:
+            # A renumbering is allowed only when a quote (checked below) proves it.
+            if named != entry.sutta_uid and not entry.quote:
                 problems.append(
-                    f"{where}: cited_as {entry.cited_as!r} names {named!r}, not {entry.sutta_uid!r}"
+                    f"{where}: cited_as {entry.cited_as!r} names {named!r}, not "
+                    f"{entry.sutta_uid!r}; if the source numbers it differently, add a quote "
+                    f"from {entry.sutta_uid} that proves it"
                 )
             source_text = texts.get(entry.source_id)
             if source_text is None:
