@@ -1,5 +1,6 @@
 """Serve the React workspace, FastAPI endpoints, and remaining Streamlit tools."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -8,12 +9,21 @@ from fastapi.responses import FileResponse, RedirectResponse
 from streamlit.starlette import App
 
 from api.main import WORKBENCH_DIR, register_corpus_routes
+from api.main import lifespan as corpus_lifespan
 
 # LiteLLM reads provider keys from the environment, including on a direct /chat visit.
 load_dotenv()
 
 tools = App(Path(__file__).with_name("workspace_ui.py"))
-app = FastAPI(title="Meditation corpus API", version="0.1.0", lifespan=tools.lifespan())
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with corpus_lifespan(app), tools.lifespan()(app) as state:
+        yield state
+
+
+app = FastAPI(title="Meditation corpus API", version="0.1.0", lifespan=lifespan)
 
 
 @app.get("/workbench", include_in_schema=False)

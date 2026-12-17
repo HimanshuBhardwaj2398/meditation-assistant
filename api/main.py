@@ -7,7 +7,8 @@ Run against the database in ``.env`` (``DB_URL``)::
 Open /docs for Swagger. The React build in console/dist is served at /workbench/ when present.
 """
 
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -16,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from api.routes import chat, documents, playground, retrieve, strategies
 from db.database import Database
 from retrieval.base import Retriever
+from retrieval.registry import default_retrievers
 
 WORKBENCH_DIR = Path(__file__).resolve().parents[1] / "console" / "dist"
 
@@ -33,9 +35,19 @@ def create_app(
     ``retrievers`` is the same kind of seam for search: tests pass fakes keyed by
     strategy name; ``None`` means the real ones from ``retrieval/registry.py``.
     """
-    app = FastAPI(title="Meditation corpus API", version="0.1.0")
+    app = FastAPI(title="Meditation corpus API", version="0.1.0", lifespan=lifespan)
     register_corpus_routes(app, database, retrievers)
     return app
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Runs once around the app's whole life: the code before ``yield`` at startup,
+    the code after it at shutdown. Requests are served while it sits at ``yield``.
+    """
+    if app.state.retrievers is None:
+        app.state.retrievers = default_retrievers()
+    yield
 
 
 def register_corpus_routes(
