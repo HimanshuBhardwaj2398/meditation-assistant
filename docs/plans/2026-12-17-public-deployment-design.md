@@ -253,8 +253,11 @@ use it. README, `docs/ARCHITECTURE.md` and `CLAUDE.md` are updated to match.
    Cloudflare domain. Move the PyTorch chunker and Streamlit into optional Poetry groups so
    the API image installs neither.
 2. **Deploy.** Write the Dockerfile. Try to create an Oracle ARM instance (Docker Compose,
-   Caddy for HTTPS). If signup or capacity fails, use Render. Build React on Cloudflare Pages
-   with `VITE_API_URL`, and add the cold-start banner.
+   Caddy for HTTPS). If signup or capacity fails, use Render. **Either way, the API runs in
+   the same region as Neon, US East (Virginia):** Oracle's home region US East (Ashburn),
+   since Always Free resources exist only in the home region chosen at signup, or Render's
+   Virginia region. See section 10 for why. Build React on Cloudflare Pages with
+   `VITE_API_URL`, and add the cold-start banner.
 3. **Admin login and ingestion.** Add `require_admin`, the ingest and retry routes, the
    drain worker, the GitHub Actions workflow, and the React Ingest page.
 4. **Retire Streamlit.** Add admin actions to the Reader, port Statistics, delete the
@@ -295,6 +298,15 @@ fake clock.
   (to 2 CPUs and 12 GB) without an announcement. Idle instances (95th-percentile CPU under
   20% for 7 days) may be reclaimed. Signup needs a card for verification, and free ARM
   capacity is often unavailable. Render is the planned fallback.
+- **Latency is round trips times distance (measured 2026-12-17, step 2 of the build).**
+  From a laptop in India, one round trip to Neon (us-east-1) took 266 ms, and one hybrid
+  search made about 26 of them: 6.9 s, of which Voyage was only 0.3 s. The query cache's
+  lookup (about 5 round trips) took 1.35 s, slower than the Voyage call it replaces. Within
+  one region a round trip is around a millisecond (an estimate, to be measured once
+  deployed), so the same search should take tens of milliseconds and a cache hit becomes far
+  cheaper than Voyage. So the API must be deployed next to Neon. Cutting round trips per
+  search (the pre-ping on every checkout, and four separate sessions) is a later,
+  measured improvement.
 - **Render's free tier** has 512 MB of memory, sleeps after 15 idle minutes, and takes
   about a minute to wake. The measured 258 MB peak fits, with limited headroom.
 - **Neon's free compute allowance.** Confirm the current monthly limit. Constant traffic or
