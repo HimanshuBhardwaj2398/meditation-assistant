@@ -1,0 +1,183 @@
+"""Build the sutta map: curated YAML -> tables, v0 cards, links, card vectors.
+
+    poetry run python -m suttamap.build check [--eval data/evals/suttamap_slice_v1.jsonl]
+    poetry run python -m suttamap.build load  [--dry-run]
+    poetry run python -m suttamap.build cards [--dry-run] [--refetch]
+    poetry run python -m suttamap.build links [--dry-run]
+    poetry run python -m suttamap.build embed [--dry-run]
+    poetry run python -m suttamap.build all   [--dry-run]
+
+Every step runs the checks first and stops on any problem. Writes go to the
+database in DB_URL, which must be at the Alembic head. Each step commits on its
+own; embed commits per batch, so a stopped run resumes where it left off.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+from collections.abc import Callable
+from pathlib import Path
+from typing import Optional
+
+from evals.corpus import CorpusManifest
+from evals.dataset import load_dataset
+from suttamap.cards import corpus_suttas
+from suttamap.checks import check_corpus_uids, check_curated, check_eval_rows
+from suttamap.curated import CuratedData, load_curated
+
+logger = logging.getLogger(__name__)
+
+STEPS = ("load", "cards", "links", "embed")
+BUILD_DIR = Path("data/suttamap/build")
+
+Corpus = dict[str, tuple[int, str]]
+
+
+def _load(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    if args.dry_run:
+        print(
+            f"load: would load {len(data.sources)} sources, {len(data.needs)} needs, "
+            f"{len(data.guidance)} guidance entries"
+        )
+        return
+    from db.database import session_scope
+    from suttamap.tables import load_curated_tables
+
+    with session_scope() as session:
+        print(f"load: {load_curated_tables(session, data)}")
+
+
+def _cards(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    from suttamap.cards import build_v0_cards, fetch_blurbs, load_blurbs, save_blurbs
+
+    snapshot = BUILD_DIR / "blurbs.json"
+    if snapshot.exists() and not args.refetch:
+        blurbs = load_blurbs(snapshot)
+    else:
+        blurbs = fetch_blurbs(corpus)
+        save_blurbs(blurbs, snapshot)
+    cards = build_v0_cards(corpus, blurbs)
+    with_blurb = sum(1 for c in cards if c.blurb)
+    with_level = sum(1 for c in cards if c.level)
+    print(f"cards: {len(cards)} cards, {with_blurb} with a blurb, {with_level} with a level")
+    if args.dry_run:
+        return
+    from db.database import session_scope
+    from suttamap.cards import upsert_v0_cards
+
+    with session_scope() as session:
+        print(f"cards: {upsert_v0_cards(session, cards)}")
+
+
+def _links(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    from atlas.explore import FAMILY_THRESHOLD
+    from atlas.loader import load as load_atlas
+    from atlas.pericopes import families
+    from ingestion.suttacentral import _default_fetch_json
+    from suttamap.links import (
+        PARALLELS_URL,
+        formula_pairs,
+        parallel_pairs,
+        sequence_links,
+    )
+
+    uids = set(corpus)
+    parallels = parallel_pairs(_default_fetch_json(PARALLELS_URL), uids)  # type: ignore[arg-type]
+    vectors, frame = load_atlas()
+    labels, _ = families(vectors, frame, FAMILY_THRESHOLD)
+    formulas = formula_pairs(labels.tolist(), list(frame["sutta_uid"]), uids)
+    sequences = sequence_links(data.sequences)
+    print(
+        f"links: {len(parallels)} parallel, {len(formulas)} same_formula, "
+        f"{len(sequences)} next_step"
+    )
+    if args.dry_run:
+        return
+    from db.database import session_scope
+    from suttamap.links import write_links
+
+    with session_scope() as session:
+        write_links(session, "parallel", ((a, b, "suttacentral") for a, b in parallels))
+        write_links(session, "same_formula", ((a, b, None) for a, b in formulas))
+        write_links(session, "next_step", sequences)
+
+
+def _embed(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    from sqlalchemy import select
+
+    from config.settings import SuttaMapSettings
+    from db.database import session_scope
+    from db.schema import SuttaCard
+    from ingestion.embed import VectorStoreConfig, VectorStoreManager
+    from suttamap.embed import CardText, embed_batch, existing_hashes, stale_cards
+
+    collection = SuttaMapSettings().card_collection
+    manager = VectorStoreManager(VectorStoreConfig(collection_name=collection))
+    if not args.dry_run:
+        manager.vector_store  # creates the collection if it is new; a dry run must not
+    with session_scope() as session:
+        cards = [
+            CardText(uid, card_text)
+            for uid, card_text in session.execute(
+                select(SuttaCard.uid, SuttaCard.card_text).order_by(SuttaCard.uid)
+            )
+        ]
+        # A collection that does not exist yet simply has no rows to report.
+        stale = stale_cards(cards, existing_hashes(session, collection))
+    tokens = sum(len(c.text) for c in stale) // 4
+    print(f"embed: {len(stale)} of {len(cards)} cards need vectors (~{tokens:,} tokens)")
+    if args.dry_run:
+        return
+    size = manager.config.batch_size
+    for start in range(0, len(stale), size):
+        with session_scope() as session:
+            embed_batch(session, manager, stale[start : start + size], collection)
+        print(f"embed: {min(start + size, len(stale))}/{len(stale)}")
+
+
+HANDLERS: dict[str, Callable[[argparse.Namespace, CuratedData, Corpus], None]] = {
+    "load": _load,
+    "cards": _cards,
+    "links": _links,
+    "embed": _embed,
+}
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Build the sutta map")
+    parser.add_argument("step", choices=["check", *STEPS, "all"])
+    parser.add_argument("--data-dir", default="data/suttamap")
+    parser.add_argument("--manifest", default="data/evals/corpus_manifest_v2.json")
+    parser.add_argument("--eval", nargs="*", default=[], help="eval JSONL files to check too")
+    parser.add_argument("--dry-run", action="store_true", help="report what would change")
+    parser.add_argument("--refetch", action="store_true", help="refetch SuttaCentral blurbs")
+    args = parser.parse_args(argv)
+
+    data = load_curated(args.data_dir)
+    corpus = corpus_suttas(CorpusManifest.load(args.manifest))
+    problems = check_curated(data) + check_corpus_uids(data, set(corpus))
+    for path in args.eval:
+        problems += check_eval_rows(load_dataset(path), data)
+    if problems:
+        for problem in problems:
+            print(f"FAIL {problem}")
+        return 1
+    print(
+        f"checks: OK ({len(data.needs)} needs, {len(data.guidance)} guidance, {len(corpus)} suttas)"
+    )
+    if args.step == "check":
+        return 0
+
+    if not args.dry_run:
+        from db.database import get_database
+
+        get_database().require_current_schema()
+    for step in STEPS if args.step == "all" else (args.step,):
+        HANDLERS[step](args, data, corpus)
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    raise SystemExit(main())
