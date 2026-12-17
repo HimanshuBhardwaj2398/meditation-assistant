@@ -24,3 +24,14 @@ def test_all_public_exceptions_importable_from_core():
         VectorStoreError,
     ):
         assert issubclass(exc, MeditationDBError)
+
+
+def test_sutta_map_errors_importable_from_core():
+    from core import MeditationDBError, SuttaMapCheckError, SuttaMapError
+
+    assert issubclass(SuttaMapError, MeditationDBError)
+    assert issubclass(SuttaMapCheckError, SuttaMapError)
+
+    error = SuttaMapCheckError(["source 'x' is listed twice", "need 'y' is defined twice"])
+    assert error.problems == ["source 'x' is listed twice", "need 'y' is defined twice"]
+    assert "source 'x' is listed twice" in str(error)
