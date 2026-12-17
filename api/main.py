@@ -15,9 +15,11 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from api.routes import answer, chat, documents, playground, retrieve, strategies
-from db.database import Database
+from db.database import Database, get_database
 from retrieval.answering import GroundedAnswerService
 from retrieval.base import Retriever
+from retrieval.embedding_cache import QueryEmbeddingStore
+from retrieval.query import RetrievalEngine
 from retrieval.registry import default_retrievers
 
 WORKBENCH_DIR = Path(__file__).resolve().parents[1] / "console" / "dist"
@@ -51,7 +53,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     the code after it at shutdown. Requests are served while it sits at ``yield``.
     """
     if app.state.retrievers is None:
-        app.state.retrievers = default_retrievers()
+        # The API opts in to the query cache, kept in the app's own database so it
+        # survives restarts. Scripts and evals build engines without one.
+        cache = QueryEmbeddingStore(app.state.database or get_database())
+        app.state.retrievers = default_retrievers(RetrievalEngine(query_cache=cache))
     if app.state.answer_service is None:
         app.state.answer_service = GroundedAnswerService()
     yield
