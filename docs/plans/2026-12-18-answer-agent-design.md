@@ -107,6 +107,8 @@ Keep the whole, resolved question as the anchor. Give each additional search a r
 
 **Rank for what the passage does.** Combine rankings from the different searches, then prefer passages that actually answer the need. Check nearby sentences for who speaks, to whom, under what conditions and with which exceptions. A simile needs its explanation. Collapse repetitions of the same stock passage unless differences are the point. Preserve the best support for every essential request when new results arrive. The [research comparison](2026-12-18-answer-agent-research.md) explains when expansion, reranking and broader searches are worth testing.
 
+**Hand forward a short, varied list.** Keep at most two passages from any one discourse unless the question is about that discourse, so one long sutta cannot take most of the places. Start with about ten passages in total when a small model assesses them. [OpenScholar](https://www.nature.com/articles/s41586-025-10072-4) capped each paper at three passages, and an untrained 8B model there answered worse with more than ten. Treat both numbers as starting points for the retrieval comparison.
+
 ### Source boundaries
 
 Source authority follows the claim. A publisher’s web page can host a primary translation or a modern talk. The medium alone says little about its role.
@@ -189,6 +191,12 @@ These examples continue the Soṇa exchange at the start.
 
 **Final review before showing the answer.** Check that each essential request is answered or explicitly bounded. Match each factual claim to its passage, including the speaker, translator and limiting conditions. Check that citations point to the supporting lines. Remove unsupported details or narrow the claim. If that removes the main answer, acknowledge the gap. Check tone, safety, exclusions and links separately.
 
+**Narrow the claim instead of citing late.** In [OpenScholar](https://www.nature.com/articles/s41586-025-10072-4), removing the final citation check lowered both citation accuracy and correctness. That check inserts citations after writing. A late citation can point to a passage that fits only loosely, so this design narrows or removes the claim. Measure how often cited sentences are supported before deciding whether every reply needs a model to check them.
+
+**Allow one revision.** Keep the earlier draft if the revision fails more checks. In OpenScholar’s own data, the first draft beat the final one about 20% of the time, because later rounds over-edited or repeated material.
+
+**Show each part only after it passes review.** Today the [chat service](../../agent/service.py) streams the answer to the person as the model writes it, so a review after writing would come too late. [Ai2 Scholar QA](https://arxiv.org/abs/2504.10861) writes one section at a time and displays each as soon as it is ready. Here, hold each part of the reply until it ends, review it, then show it. In a three-part reply the acknowledgment arrives first, and no unreviewed sentence reaches the screen. Checks that need the whole reply, such as whether every essential request was answered, run once at the end and can add a closing line about any gap.
+
 ## 6. What would convince us this is better?
 
 Compare the proposal with both plain hybrid retrieval plus a writer and the [current agent](2026-07-16-agentic-rag-v1-design.md). Use the same eligible editions and questions. Separate retrieval quality from answer quality. The [saved benchmark](../RETRIEVAL_EVALS.md) is small and covers retrieval only.
@@ -204,6 +212,8 @@ Compare the proposal with both plain hybrid retrieval plus a writer and the [cur
 
 Have a reader familiar with the texts check attribution, a practitioner judge whether the response feels specific and usable, and qualified reviewers assess sensitive cases. Record which essential requests were covered, which factual claims were supported, and whether questions or abstentions were appropriate. Count answerable questions left unanswered alongside mistakes. Compare delay and search effort by question type.
 
-**Decision rule.** Prefer the simplest approach that improves useful, supported answers on the same cases without sacrificing reference accuracy or care. Treat invented quotes and unsafe escalation as failures to investigate individually. Compare zero, one and two follow-up rounds to see whether additional searches actually change answers.
+**Score each answer against its own checklist.** Before reading any answers, reviewers write the must-have points for each test question. For the restlessness question, the reply acknowledges the experience without naming a cause, ties any explanation to a supporting passage and offers one practice with permission to stop. Count the points each answer covers. [OpenScholar](https://www.nature.com/articles/s41586-025-10072-4) uses this kind of count as its main measure of correctness. Its authors warn that rubric writers often ask for extras such as background, and models tend to supply them, which can inflate the count. Report length separately.
+
+**Decision rule.** Prefer the simplest approach that improves useful, supported answers on the same cases without sacrificing reference accuracy or care. Treat invented quotes and unsafe escalation as failures to investigate individually. Compare zero, one and two follow-up rounds to see whether additional searches actually change answers. Compare a reply with and without one revision in the same way.
 
 **Decisions still open** include which editions are suitable for automated use, which teachers and traditions to draw from for practical guidance, and whether web discovery should extend beyond a reviewed collection. The proposed default is early Buddhist texts, clearly attributed contemporary guidance and a curated starting set of resources. This document makes no implementation or deployment decisions.
