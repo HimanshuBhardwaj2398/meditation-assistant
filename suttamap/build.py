@@ -7,6 +7,8 @@
     poetry run python -m suttamap.build links [--dry-run]
     poetry run python -m suttamap.build embed [--dry-run]
     poetry run python -m suttamap.build all   [--dry-run]
+    poetry run python -m suttamap.build descriptions [--dry-run]       # round 2, not in all
+    poetry run python -m suttamap.build embed-descriptions [--dry-run]
 
 Every step runs the checks first and stops on any problem. Writes go to the
 database in DB_URL, which must be at the Alembic head. Each step commits on its
@@ -19,7 +21,7 @@ import argparse
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from evals.corpus import CorpusManifest
 from evals.dataset import load_dataset
@@ -30,6 +32,8 @@ from suttamap.curated import CuratedData, load_curated
 logger = logging.getLogger(__name__)
 
 STEPS = ("evidence", "load", "cards", "links", "embed")
+# Round 2 steps, run by name only: they need the descriptions written first.
+DESCRIPTION_STEPS = ("descriptions", "embed-descriptions")
 BUILD_DIR = Path("data/suttamap/build")
 
 Corpus = dict[str, tuple[int, str]]
@@ -121,15 +125,54 @@ def _links(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
 
 
 def _embed(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    from config.settings import SuttaMapSettings
+    from db.schema import SuttaCard
+
+    _embed_texts(args, SuttaCard, SuttaMapSettings().card_collection, "cards")
+
+
+def _descriptions(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    from suttamap.describe import (
+        check_descriptions,
+        eval_questions,
+        load_batch_texts,
+        load_descriptions,
+    )
+
+    texts, _ = load_batch_texts()
+    descriptions, problems = load_descriptions()
+    problems += check_descriptions(descriptions, texts, eval_questions())
+    if problems:
+        for problem in problems:
+            print(f"FAIL {problem}")
+        raise SystemExit(1)
+    print(
+        f"descriptions: {len(descriptions)} checked clean, {len(texts) - len(descriptions)} missing"
+    )
+    if args.dry_run:
+        return
+    from db.database import session_scope
+    from suttamap.describe import upsert_descriptions
+
+    with session_scope() as session:
+        print(f"descriptions: {upsert_descriptions(session, descriptions)}")
+
+
+def _embed_descriptions(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
+    from config.settings import SuttaMapSettings
+    from db.schema import SuttaDescription
+
+    _embed_texts(args, SuttaDescription, SuttaMapSettings().description_collection, "descriptions")
+
+
+def _embed_texts(args: argparse.Namespace, model: Any, collection: str, label: str) -> None:
+    """One vector per row of model (uid, card_text), resumable by text hash."""
     from sqlalchemy import select
 
-    from config.settings import SuttaMapSettings
     from db.database import session_scope
-    from db.schema import SuttaCard
     from ingestion.embed import VectorStoreConfig, VectorStoreManager
     from suttamap.embed import CardText, embed_batch, existing_hashes, stale_cards
 
-    collection = SuttaMapSettings().card_collection
     manager = VectorStoreManager(VectorStoreConfig(collection_name=collection))
     if not args.dry_run:
         manager.vector_store  # creates the collection if it is new; a dry run must not
@@ -137,13 +180,13 @@ def _embed(args: argparse.Namespace, data: CuratedData, corpus: Corpus) -> None:
         cards = [
             CardText(uid, card_text)
             for uid, card_text in session.execute(
-                select(SuttaCard.uid, SuttaCard.card_text).order_by(SuttaCard.uid)
+                select(model.uid, model.card_text).order_by(model.uid)
             )
         ]
         # A collection that does not exist yet simply has no rows to report.
         stale = stale_cards(cards, existing_hashes(session, collection))
     tokens = sum(len(c.text) for c in stale) // 4
-    print(f"embed: {len(stale)} of {len(cards)} cards need vectors (~{tokens:,} tokens)")
+    print(f"embed: {len(stale)} of {len(cards)} {label} need vectors (~{tokens:,} tokens)")
     if args.dry_run:
         return
     size = manager.config.batch_size
@@ -159,12 +202,14 @@ HANDLERS: dict[str, Callable[[argparse.Namespace, CuratedData, Corpus], None]] =
     "cards": _cards,
     "links": _links,
     "embed": _embed,
+    "descriptions": _descriptions,
+    "embed-descriptions": _embed_descriptions,
 }
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Build the sutta map")
-    parser.add_argument("step", choices=["check", *STEPS, "all"])
+    parser.add_argument("step", choices=["check", *STEPS, *DESCRIPTION_STEPS, "all"])
     parser.add_argument("--data-dir", default="data/suttamap")
     parser.add_argument("--manifest", default="data/evals/corpus_manifest_v2.json")
     parser.add_argument("--eval", nargs="*", default=[], help="eval JSONL files to check too")

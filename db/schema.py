@@ -4,6 +4,7 @@ import enum
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     Computed,
     DateTime,
@@ -245,6 +246,36 @@ class SuttaCard(Base):
 
     __table_args__ = (
         Index("ix_suttamap_cards_card_text_tsv", "card_text_tsv", postgresql_using="gin"),
+    )
+
+
+class SuttaDescription(Base):
+    """What one sutta holds and what it is for, written from its own text (round 2).
+
+    A cache of data/suttamap/descriptions/*.jsonl, loaded by `python -m suttamap.build
+    descriptions`. card_text is what the sutta_cards arm searches, by keyword here and
+    by vector in the sutta_cards_v1 collection.
+    """
+
+    __tablename__ = "suttamap_descriptions"
+
+    uid = Column(Text, ForeignKey("suttamap_cards.uid", ondelete="CASCADE"), primary_key=True)
+    fields = Column(JSONB, nullable=False, comment="The description as written, every field")
+    card_text = Column(Text, nullable=False, comment="Names, blurb and description, for search")
+    card_text_tsv = Column(
+        TSVECTOR,
+        Computed("to_tsvector('english', card_text)", persisted=True),
+        nullable=True,
+        comment="Generated tsvector for keyword search over descriptions",
+    )
+    model_version = Column(Text, nullable=False, comment="Which model and prompt wrote it")
+    reviewed = Column(Boolean, nullable=False, default=False, server_default="false")
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_suttamap_descriptions_card_text_tsv", "card_text_tsv", postgresql_using="gin"),
     )
 
 

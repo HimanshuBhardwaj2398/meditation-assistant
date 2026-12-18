@@ -316,6 +316,17 @@ class SuttaMapSettings(BaseSettings):
     card_collection: str = Field(
         default="sutta_cards", description="PGVector collection with one vector per sutta card"
     )
+    cards_enabled: bool = Field(
+        default=False,
+        description=(
+            "Register sutta_cards (search the sutta descriptions, no classifier) and its "
+            "ablation sutta_cards_v0. Off until the descriptions and their vectors exist."
+        ),
+    )
+    description_collection: str = Field(
+        default="sutta_cards_v1",
+        description="PGVector collection with one vector per sutta description",
+    )
     classifier_model: Optional[str] = Field(
         default=None,
         description="'provider/model' for the need classifier; unset uses the LLM client's default",
