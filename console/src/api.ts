@@ -1,3 +1,4 @@
+import { apiFetch } from "./http.ts";
 export interface DocumentSummary {
   id: number;
   title: string;
@@ -39,7 +40,7 @@ export class ApiError extends Error {
 }
 
 export async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal });
+  const response = await apiFetch(path, { signal });
   if (!response.ok) throw new ApiError(response.status);
   return response.json();
 }

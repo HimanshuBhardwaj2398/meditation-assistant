@@ -4,10 +4,14 @@ All environment variables are loaded and validated here.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Docker Compose mounts only the three API credentials here.
+_SECRETS = "/run/secrets" if Path("/run/secrets").is_dir() else None
 
 
 class DatabaseSettings(BaseSettings):
@@ -15,6 +19,7 @@ class DatabaseSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="DB_",
+        secrets_dir=_SECRETS,
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -72,6 +77,7 @@ class EmbeddingSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="EMBEDDING_",
+        secrets_dir=_SECRETS,
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -202,6 +208,7 @@ class LLMSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="LLM_",
+        secrets_dir=_SECRETS,
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -221,9 +228,22 @@ class LLMSettings(BaseSettings):
         validation_alias=AliasChoices("LLM_OLLAMA_BASE_URL", "OLLAMA_BASE_URL"),
         description="Base URL for a local Ollama server",
     )
+    # Read here because uvicorn never copies .env into os.environ, where litellm
+    # would otherwise look. SecretStr keeps the values out of reprs and logs.
+    groq_api_key: Optional[SecretStr] = Field(
+        default=None,
+        validation_alias=AliasChoices("groq_api_key", "LLM_GROQ_API_KEY", "GROQ_API_KEY"),
+        description="Groq API key, passed on each Groq call",
+    )
+    openai_api_key: Optional[SecretStr] = Field(
+        default=None,
+        validation_alias=AliasChoices("openai_api_key", "LLM_OPENAI_API_KEY", "OPENAI_API_KEY"),
+        description="OpenAI API key, passed on each OpenAI call",
+    )
 
     # Agent role→model routing (design: 2026-07-16-agentic-rag-v1). Format
     # "provider/model", e.g. LLM_ROLE_GRADER=groq/openai/gpt-oss-20b.
+    groq_only: bool = False
     role_interpreter: Optional[str] = Field(
         default=None, description="Model id for the query-interpreter role"
     )
@@ -365,3 +385,15 @@ def get_settings() -> Settings:
     Uses lru_cache to ensure settings are only loaded once.
     """
     return Settings()
+
+
+class APISettings(BaseSettings):
+    """One-process public API limits. An empty origin keeps local use same-origin."""
+
+    model_config = SettingsConfigDict(env_prefix="API_", env_file=".env", extra="ignore")
+    web_origin: str = Field(default="", pattern=r"^(?:https://[a-zA-Z0-9.-]+)?$")
+    search_rpm: int = Field(default=10, gt=0)
+    chat_rpm: int = Field(default=3, gt=0)  # chat and answer: each costs a model call
+    read_rpm: int = Field(default=120, gt=0)
+    voyage_rpm: int = Field(default=30, gt=0)
+    daily_llm_limit: int = Field(default=100, ge=0)

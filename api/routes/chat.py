@@ -4,15 +4,16 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from dataclasses import asdict
-from functools import lru_cache
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from agent.nodes import AgentDeps
 from agent.state import AgentState
+from api.limits import LimitsDep
+from retrieval.query import degraded
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1", tags=["chat"])
@@ -20,23 +21,30 @@ router = APIRouter(prefix="/v1", tags=["chat"])
 
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
-    content: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16000)
-    ]
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
 class ChatRequest(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
     history: list[ChatMessage] = Field(default_factory=list, max_length=6)
 
+    @field_validator("history")
+    @classmethod
+    def bound_history(cls, history: list[ChatMessage]) -> list[ChatMessage]:
+        if sum(len(m.content) for m in history) > 8000:
+            raise ValueError("History exceeds 8000 characters")
+        return history
 
-@lru_cache(maxsize=1)
-def get_agent_deps() -> AgentDeps:
+
+def get_agent_deps(request: Request) -> AgentDeps:
     """Share model clients and retrievers, never conversation state."""
     from agent.service import build_default_deps
 
     try:
-        return build_default_deps()
+        state = request.app.state
+        if not hasattr(state, "agent"):
+            state.agent = build_default_deps(dict(state.retrievers))
+        return state.agent
     except Exception as exc:
         logger.exception("Could not initialize chat")
         raise HTTPException(503, "Chat is unavailable. Check the agent configuration.") from exc
@@ -67,6 +75,7 @@ async def events(request: ChatRequest, deps: AgentDeps) -> AsyncIterator[str]:
             else:
                 event = {
                     "type": "done",
+                    "degraded": degraded(),
                     "text": item.text,
                     "outcome": item.outcome,
                     "citations": [asdict(c) for c in item.citations],
@@ -81,8 +90,11 @@ async def events(request: ChatRequest, deps: AgentDeps) -> AsyncIterator[str]:
 
 
 @router.post("/chat", response_class=StreamingResponse)
-def chat(request: ChatRequest, deps: Annotated[AgentDeps, Depends(get_agent_deps)]):
+def chat(
+    request: ChatRequest, limits: LimitsDep, deps: Annotated[AgentDeps, Depends(get_agent_deps)]
+):
     """Send a question and up to six prior messages. Read NDJSON deltas until done or error."""
+    limits.reserve_turn()
     return StreamingResponse(
         events(request, deps),
         media_type="application/x-ndjson",

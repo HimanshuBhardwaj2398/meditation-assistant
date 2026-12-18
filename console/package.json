@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:reader": "tsc --noEmit && vite build --mode reader",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"

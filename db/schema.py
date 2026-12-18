@@ -258,3 +258,28 @@ class SuttaLink(Base):
     source_id = Column(Text, ForeignKey("suttamap_sources.id"), nullable=True)
 
     __table_args__ = (UniqueConstraint("src_uid", "dst_uid", "kind", name="uq_suttamap_links"),)
+
+
+class QueryEmbedding(Base):
+    """A cached query vector, so asking the same question again skips the embedding API.
+
+    A row is only valid for exactly what it was made from: the model, the input type
+    (Voyage embeds queries and documents differently) and the tidied text. All three
+    go into ``key``; see ``retrieval/embedding_cache.py``.
+    """
+
+    __tablename__ = "query_embedding_cache"
+
+    key = Column(
+        Text,
+        primary_key=True,
+        comment="SHA-256 hex of model, input type and text: one fixed-size lookup key",
+    )
+    model = Column(Text, nullable=False, comment="Embedding model that made the vector")
+    input_type = Column(Text, nullable=False, comment="'query' or 'document'")
+    text = Column(Text, nullable=False, comment="The tidied text that was embedded")
+    embedding = Column(JSONB, nullable=False, comment="The vector, as a JSON array of floats")
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    def __repr__(self):
+        return f"<QueryEmbedding(model={self.model}, text={self.text[:40]!r})>"

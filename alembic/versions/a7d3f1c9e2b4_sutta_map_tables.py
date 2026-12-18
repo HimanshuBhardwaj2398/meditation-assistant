@@ -4,7 +4,7 @@ A rebuildable cache of data/suttamap/*.yaml plus derived cards and links
 (docs/plans/2026-12-17-sutta-map-design.md). `python -m suttamap.build` fills them.
 
 Revision ID: a7d3f1c9e2b4
-Revises: e3b8a1f04c27
+Revises: a9d3c7e15b20
 Create Date: 2026-12-17
 """
 
@@ -16,7 +16,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "a7d3f1c9e2b4"
-down_revision: Union[str, Sequence[str], None] = "e3b8a1f04c27"
+down_revision: Union[str, Sequence[str], None] = "a9d3c7e15b20"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

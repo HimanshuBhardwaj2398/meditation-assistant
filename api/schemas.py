@@ -6,9 +6,9 @@ nothing lazy-loads after the session has closed.
 """
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
-from pydantic import AnyHttpUrl, BaseModel, Field, ValidationError
+from pydantic import AnyHttpUrl, BaseModel, Field, StringConstraints, ValidationError
 
 from db.schema import Chunk, Document, DocumentStatus
 from retrieval.utils import extract_header_paths
@@ -121,15 +121,17 @@ class RetrieveRequest(BaseModel):
     # the placeholder "string", which is not a strategy the route accepts.
     question: str = Field(
         min_length=1,
+        max_length=4000,
         description="The user's question, which the engine will try to answer.",
         examples=["How do I deal with restlessness while meditating ?"],
     )
     strategy: str = Field(
         min_length=1,
+        max_length=64,
         description="The retrieval strategy to use: hybrid, mmr, similarity or threshold.",
         examples=["hybrid"],
     )
-    k: int = Field(default=5, gt=0, description="The number of results to return.")
+    k: int = Field(default=5, gt=0, le=20, description="The number of results to return.")
 
 
 class RetrievedChunk(BaseModel):
@@ -159,6 +161,44 @@ class RetrieveResponse(BaseModel):
 
     strategy: str
     items: list[RetrievedChunk]
+    degraded: bool = False
+
+
+class AnswerRequest(BaseModel):
+    """A question for plain RAG. The search method is fixed (hybrid); only depth varies."""
+
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
+        max_length=1000,
+        description="The question to answer from the texts.",
+        examples=["What is the simile of the saw?"],
+    )
+    k: int = Field(default=5, ge=1, le=10, description="How many passages to search for.")
+
+
+class CitationOut(BaseModel):
+    """One passage the model was shown. ``number`` n is the ``[n]`` in the answer."""
+
+    number: int
+    chunk_uuid: str | None
+    document_id: int | None
+    uid: str | None
+    title: str | None
+    header_path: str | None
+    excerpt: str
+
+
+class AnswerOut(BaseModel):
+    """A grounded answer, the passages it cites, and everything search found."""
+
+    question: str
+    answer: str
+    citations: list[CitationOut]
+    passages: list[RetrievedChunk]
+    degraded: bool = Field(
+        default=False,
+        description="True when semantic search was unavailable and passages came from "
+        "keyword search alone.",
+    )
 
 
 class StrategyOut(BaseModel):

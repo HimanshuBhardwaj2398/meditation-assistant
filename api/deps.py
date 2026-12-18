@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from db.database import Database, get_database
+from retrieval.answering import GroundedAnswerService
 from retrieval.base import Retriever
 
 
@@ -32,3 +33,14 @@ def get_retrievers(request: Request) -> Mapping[str, Retriever]:
 
 
 RetrieversDep = Annotated[Mapping[str, Retriever], Depends(get_retrievers)]
+
+
+def get_answer_service(request: Request) -> GroundedAnswerService:
+    """Return the answer service built at startup (or injected by a test)."""
+    service: GroundedAnswerService | None = getattr(request.app.state, "answer_service", None)
+    if service is None:
+        raise RuntimeError("The application lifespan must initialize the answer service.")
+    return service
+
+
+AnswerServiceDep = Annotated[GroundedAnswerService, Depends(get_answer_service)]

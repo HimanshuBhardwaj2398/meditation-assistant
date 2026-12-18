@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 
 from api.deps import RetrieversDep
 from api.schemas import RetrievedChunk, RetrieveRequest, RetrieveResponse
+from retrieval.query import degraded
 
 router = APIRouter(prefix="/v1/retrieve", tags=["retrieval"])
 
@@ -29,5 +30,6 @@ def retrieve(request: RetrieveRequest, retrievers: RetrieversDep) -> RetrieveRes
     results = retriever.retrieve(request.question, k=request.k)
     return RetrieveResponse(
         strategy=request.strategy,
+        degraded=degraded(),
         items=[RetrievedChunk.from_result(result) for result in results],
     )

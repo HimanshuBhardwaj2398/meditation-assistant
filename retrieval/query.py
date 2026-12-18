@@ -18,20 +18,49 @@ import enum
 import hashlib
 import logging
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from langchain_community.vectorstores.pgvector import PGVector
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
 from langchain_voyageai import VoyageAIEmbeddings
 from sqlalchemy import text
 
 from config.settings import DatabaseSettings, EmbeddingSettings, VectorSettings
+from core.exceptions import SemanticUnavailableError
+from core.limits import TokenBucket
 from db.database import session_scope
 from observability.langfuse import LangfuseTracer, get_langfuse_tracer
+from retrieval.embedding_cache import CachedQueryEmbeddings, EmbeddingStore
 
 logger = logging.getLogger(__name__)
+
+
+class KeywordFallback:
+    """One per request: set when hybrid search answered from keywords alone.
+
+    A mutable object, not a bool, so that a search in a worker thread can set it. The
+    thread runs in a copy of the request's context, but the copy points at this object.
+    """
+
+    def __init__(self) -> None:
+        self.retry_after: int | None = None
+
+
+keyword_fallback: ContextVar[KeywordFallback | None] = ContextVar("keyword_fallback", default=None)
+
+
+def fallback_wait() -> int | None:
+    """Seconds until semantic search should work again, if this request fell back."""
+    flag = keyword_fallback.get()
+    return None if flag is None else flag.retry_after
+
+
+def degraded() -> bool:
+    return fallback_wait() is not None
 
 
 class RetrievalStrategy(enum.Enum):
@@ -139,6 +168,8 @@ class RetrievalEngine:
         db_url: Optional[str] = None,
         embedding_model: Optional[str] = None,
         tracer: Optional[LangfuseTracer] = None,
+        query_cache: Optional[EmbeddingStore] = None,
+        voyage_bucket: TokenBucket | None = None,
     ):
         # Unset params resolve from their narrow settings groups (not the
         # composed get_settings()) so constructing an engine only requires
@@ -151,22 +182,32 @@ class RetrievalEngine:
         # load_dotenv() (the API) has no VOYAGE_API_KEY in os.environ to fall back on.
         self._voyage_api_key = embedding_settings.voyage_api_key
         self._tracer = tracer or get_langfuse_tracer()
+        # Optional: when given, query vectors are looked up here before calling Voyage.
+        self.query_cache = query_cache
+        self.voyage_bucket = voyage_bucket
 
         # Lazily initialized
         self._vector_store: Optional[PGVector] = None
-        self._embeddings: Optional[VoyageAIEmbeddings] = None
+        self._embeddings: Optional[Embeddings] = None
 
     # ------------------------------------------------------------------
     # Lazy initialization
     # ------------------------------------------------------------------
 
     @property
-    def embeddings(self) -> VoyageAIEmbeddings:
+    def embeddings(self) -> Embeddings:
         if self._embeddings is None:
             key_kwargs: Dict[str, Any] = (
                 {"voyage_api_key": self._voyage_api_key} if self._voyage_api_key else {}
             )
-            self._embeddings = VoyageAIEmbeddings(model=self._embedding_model, **key_kwargs)
+            voyage = VoyageAIEmbeddings(model=self._embedding_model, **key_kwargs)
+            self._embeddings = (
+                CachedQueryEmbeddings(
+                    voyage, self.query_cache, model=self._embedding_model, bucket=self.voyage_bucket
+                )
+                if self.query_cache is not None
+                else voyage
+            )
         return self._embeddings
 
     @property
@@ -389,7 +430,18 @@ class RetrievalEngine:
         """Hybrid FTS + semantic search with reciprocal rank fusion."""
         with self._tracer.observe(name="retrieval.semantic", input={"k": k}) as stage:
             semantic_retriever = self.vector_store.as_retriever(search_kwargs={"k": k})
-            semantic_results = semantic_retriever.invoke(query)
+            try:
+                semantic_results = semantic_retriever.invoke(query)
+            except SemanticUnavailableError as exc:
+                semantic_results = []
+                logger.warning(
+                    "Semantic search unavailable; hybrid is using keyword matches only "
+                    "(retry in %s s)",
+                    exc.retry_after,
+                )
+                flag = keyword_fallback.get()
+                if flag is not None:
+                    flag.retry_after = exc.retry_after
             stage.update(output={"candidates": len(semantic_results)})
 
         with self._tracer.observe(name="retrieval.fts", input={"k": k}) as stage:

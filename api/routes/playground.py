@@ -9,10 +9,12 @@ from pydantic import BaseModel, Field, PositiveInt, StringConstraints
 from sqlalchemy import select
 
 from api.deps import RetrieversDep, SessionDep
+from api.limits import LimitsDep
+from core.exceptions import SemanticUnavailableError
 from db.schema import Document, DocumentStatus
 from retrieval.answering import AnswerResponse, GroundedAnswerService
 from retrieval.base import Retriever
-from retrieval.query import SearchResult, SearchTrace
+from retrieval.query import SearchResult, SearchTrace, degraded
 from retrieval.registry import EngineRetriever
 from retrieval.utils import extract_header_paths
 
@@ -61,7 +63,7 @@ class PlaygroundRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=12)
     fetch_k: int = Field(default=20, ge=5, le=40)
     score_threshold: float = Field(default=0.5, ge=0, le=1)
-    document_ids: list[PositiveInt] = Field(default_factory=list)
+    document_ids: list[PositiveInt] = Field(default_factory=list, max_length=100)
     generate_answer: bool = False
 
 
@@ -71,6 +73,7 @@ class Passage(BaseModel):
 
 
 class Run(BaseModel):
+    degraded: bool = False
     strategy: str
     score_meaning: str | None = None
     items: list[Passage] = Field(default_factory=list)
@@ -94,6 +97,8 @@ def search(name: str, retriever: Retriever, request: PlaygroundRequest) -> Run:
             results, trace = response.results, response.trace
         else:
             results = retriever.retrieve(request.question, k=request.k)
+    except SemanticUnavailableError:
+        raise
     except Exception:
         logger.exception("Playground retrieval failed for %s", name)
         return Run(strategy=name, error="Search failed. Check the database and embedding provider.")
@@ -101,6 +106,7 @@ def search(name: str, retriever: Retriever, request: PlaygroundRequest) -> Run:
     scope = set(request.document_ids)
     return Run(
         strategy=name,
+        degraded=name == "hybrid" and degraded(),
         score_meaning=getattr(retriever, "score_meaning", None),
         retrieved_count=len(results),
         duration_ms=trace.duration_ms if trace else (perf_counter() - started) * 1000,
@@ -120,7 +126,9 @@ class PlaygroundResponse(BaseModel):
 
 
 @router.post("")
-def playground(request: PlaygroundRequest, retrievers: RetrieversDep) -> PlaygroundResponse:
+def playground(
+    request: PlaygroundRequest, retrievers: RetrieversDep, limits: LimitsDep
+) -> PlaygroundResponse:
     """Compare ranked passages. Optionally synthesize one answer from the primary search."""
     names = [request.strategy]
     if request.compare_with is not None:
@@ -130,6 +138,8 @@ def playground(request: PlaygroundRequest, retrievers: RetrieversDep) -> Playgro
     if "mmr" in names and request.fetch_k < request.k:
         raise HTTPException(422, "MMR needs at least as many candidates as requested results.")
 
+    if request.generate_answer:
+        limits.reserve_turn()
     runs = [search(name, retrievers[name], request) for name in names]
     answer = None
     answer_error = None

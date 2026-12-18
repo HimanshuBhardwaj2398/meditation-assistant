@@ -1,0 +1,8 @@
+#cloud-config
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+runcmd:
+  - [systemctl, enable, --now, docker]
+  - [install, -d, -m, '0700', /etc/meditation]

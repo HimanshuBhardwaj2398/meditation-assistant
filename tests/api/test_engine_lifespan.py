@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 import api.main
 from api.main import create_app
+from retrieval.embedding_cache import QueryEmbeddingStore
 from tests.api.test_retrieve import QUESTION, FakeRetriever, _result
 
 
@@ -18,7 +19,7 @@ def build_count(monkeypatch) -> list[int]:
     """Counts calls to ``default_retrievers`` made through ``api.main``."""
     calls: list[int] = []
 
-    def counting_default_retrievers():
+    def counting_default_retrievers(engine=None):
         calls.append(1)
         return {"hybrid": FakeRetriever("hybrid", [_result(1, "mn10", "Mindfulness", 0.03)])}
 
@@ -56,3 +57,20 @@ def test_injected_retrievers_win_over_the_real_ones(database, build_count):
     assert response.status_code == 200
     assert fakes["mmr"].calls == [(QUESTION, 1)]
     assert build_count == [], "a test's fakes must not be replaced by the real engine"
+
+
+def test_the_api_engine_caches_query_embeddings_in_the_apps_database(database, monkeypatch):
+    # The cache is opt-in on the engine; the API is the caller that opts in.
+    engines = []
+
+    def capture(engine=None):
+        engines.append(engine)
+        return {"hybrid": FakeRetriever("hybrid", [])}
+
+    monkeypatch.setattr(api.main, "default_retrievers", capture)
+    with TestClient(create_app(database)):
+        pass
+
+    (engine,) = engines
+    assert isinstance(engine.query_cache, QueryEmbeddingStore)
+    assert engine.query_cache._database is database
