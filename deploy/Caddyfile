@@ -1,0 +1,23 @@
+{
+	default_sni {$API_IP}
+}
+
+https://{$API_IP} {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
+	request_body {
+		max_size 128KB
+	}
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	reverse_proxy api:8000 {
+		flush_interval -1
+	}
+}

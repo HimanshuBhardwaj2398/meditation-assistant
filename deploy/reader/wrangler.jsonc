@@ -1,0 +1,16 @@
+// The static Sutta Reader, served by a Worker with static assets only (no script).
+// New Cloudflare Pages projects are now created as Workers; this is that form, kept
+// here and not in console/ so Wrangler never auto-configures the app's build.
+// Requests for static assets are free and unlimited (Cloudflare Workers pricing).
+{
+  "$schema": "../../console/node_modules/wrangler/config-schema.json",
+  "name": "meditation-reader",
+  "compatibility_date": "2026-10-12",
+  "workers_dev": true,
+  "assets": {
+    // Paths are relative to this file. Build it with `npm run build:reader` in console/.
+    "directory": "../../console/dist-reader",
+    // Client-side routes get index.html with 200 instead of a 404.
+    "not_found_handling": "single-page-application"
+  }
+}

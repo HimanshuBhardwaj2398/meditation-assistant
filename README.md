@@ -147,6 +147,7 @@ also accepts arbitrary PDFs and web pages for other contemplative literature.
 | [Architecture](docs/ARCHITECTURE.md) | System design, module map, design decisions |
 | [Docs index](docs/README.md) | Guides, design docs, engineering journal |
 | [UI guide](docs/UI_GUIDE.md) | Workspace walkthrough |
+| [Public deployment](deploy/README.md) | Oracle ARM API, Cloudflare Pages, usage limits and rollback |
 | [Changelog](docs/CHANGELOG.md) | Release history |
 | [Roadmap](docs/ROADMAP.md) | What's next |
 

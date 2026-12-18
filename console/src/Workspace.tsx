@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router";
+import { apiOrigin, isPublic } from "./http";
+import { Navigate, NavLink, useLocation, useNavigate } from "react-router";
 import {
   ArrowUpRight,
   BookOpen,
@@ -16,33 +17,53 @@ import {
 import { Workbench } from "./Workbench";
 
 const Playground = lazy(() => import("./Playground"));
+const Ask = lazy(() => import("./Ask"));
+const Statistics = lazy(() => import("./Statistics"));
 const Chat = lazy(() => import("./Chat"));
 
-const sections = [
-  {
-    label: "Library",
-    links: [
-      { path: "/reader", label: "Corpus Workbench", Icon: BookOpen },
-      { path: "/library", label: "Document library", Icon: Library },
-      { path: "/", label: "Add a document", Icon: FilePlus2 },
-      { path: "/queue", label: "Processing queue", Icon: ListChecks },
-    ],
-  },
-  {
-    label: "Research",
-    links: [
-      { path: "/retrieval", label: "RAG Playground", Icon: Search },
-      { path: "/chat", label: "Agent Playground", Icon: MessageSquare },
-    ],
-  },
-  {
-    label: "Corpus tools",
-    links: [
-      { path: "/statistics", label: "Statistics", Icon: ChartColumn },
-      { path: "/validation", label: "Validation", Icon: ClipboardCheck },
-    ],
-  },
-];
+const sections = isPublic
+  ? [
+      {
+        label: "Library",
+        links: [
+          { path: "/reader", label: "Corpus Workbench", Icon: BookOpen },
+          { path: "/statistics", label: "Statistics", Icon: ChartColumn },
+        ],
+      },
+      {
+        label: "Research",
+        links: [
+          { path: "/ask", label: "Ask the texts", Icon: Library },
+          { path: "/chat", label: "Agent chat", Icon: MessageSquare },
+          { path: "/retrieval", label: "RAG Playground", Icon: Search },
+        ],
+      },
+    ]
+  : [
+      {
+        label: "Library",
+        links: [
+          { path: "/reader", label: "Corpus Workbench", Icon: BookOpen },
+          { path: "/library", label: "Document library", Icon: Library },
+          { path: "/", label: "Add a document", Icon: FilePlus2 },
+          { path: "/queue", label: "Processing queue", Icon: ListChecks },
+        ],
+      },
+      {
+        label: "Research",
+        links: [
+          { path: "/retrieval", label: "RAG Playground", Icon: Search },
+          { path: "/chat", label: "Agent Playground", Icon: MessageSquare },
+        ],
+      },
+      {
+        label: "Corpus tools",
+        links: [
+          { path: "/statistics", label: "Statistics", Icon: ChartColumn },
+          { path: "/validation", label: "Validation", Icon: ClipboardCheck },
+        ],
+      },
+    ];
 
 function Brand() {
   return (
@@ -67,7 +88,7 @@ function Navigation({ readerUrl, close }: { readerUrl: string; close?: () => voi
           ))}
         </section>
       ))}
-      <a href="/docs" target="_blank" rel="noopener" className="api-link">
+      <a href={apiOrigin + "/docs"} target="_blank" rel="noopener" className="api-link">
         API docs <ArrowUpRight size={16} aria-hidden="true" />
       </a>
     </nav>
@@ -93,7 +114,8 @@ function Tools({ view }: { view: string }) {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow)
         return;
       if (event.data?.type !== "workspace-ready") return;
-      if (documentId && event.data.documentId === documentId) navigate("/library", { replace: true });
+      if (documentId && event.data.documentId === documentId)
+        navigate("/library", { replace: true });
       else sendView();
     }
     window.addEventListener("message", receive);
@@ -152,12 +174,16 @@ export function Workspace() {
   const drawer = useRef<HTMLDialogElement>(null);
   const standalone = pathname.startsWith("/workbench");
   const reading = standalone || pathname === "/reader";
-  const active = sections.flatMap((section) => section.links).find((link) => link.path === pathname);
+  const active = sections
+    .flatMap((section) => section.links)
+    .find((link) => link.path === pathname);
   useEffect(() => {
     document.title = (active?.label ?? "Corpus Workbench") + " · Meditation Database";
     window.scrollTo(0, 0);
     drawer.current?.close();
   }, [pathname, active]);
+
+  if (isPublic && !active) return <Navigate replace to={"/reader" + search} />;
 
   if (standalone)
     return (
@@ -165,7 +191,7 @@ export function Workspace() {
         <header className="topbar">
           <div className="container masthead">
             <Brand />
-            <a className="docs-link" href="/docs">
+            <a className="docs-link" href={apiOrigin + "/docs"}>
               API docs <ArrowUpRight size={16} />
             </a>
           </div>
@@ -181,7 +207,11 @@ export function Workspace() {
         <Navigation readerUrl={readerUrl} />
       </aside>
       <header className="mobile-bar">
-        <button type="button" aria-label="Open navigation" onClick={() => drawer.current?.showModal()}>
+        <button
+          type="button"
+          aria-label="Open navigation"
+          onClick={() => drawer.current?.showModal()}
+        >
           <Menu />
         </button>
         <Brand />
@@ -199,7 +229,18 @@ export function Workspace() {
         {reading && <Workbench />}
         <ResearchTool active={chatting} component={Chat} />
         <ResearchTool active={retrieving} component={Playground} />
-        <Tools view={reading || chatting || retrieving ? "" : pathname.slice(1) || "ingest"} />
+        {isPublic ? (
+          <>
+            <ResearchTool active={pathname === "/ask"} component={Ask} />
+            {pathname === "/statistics" && (
+              <Suspense fallback={<p role="status">Loading statistics…</p>}>
+                <Statistics />
+              </Suspense>
+            )}
+          </>
+        ) : (
+          <Tools view={reading || chatting || retrieving ? "" : pathname.slice(1) || "ingest"} />
+        )}
       </div>
     </div>
   );

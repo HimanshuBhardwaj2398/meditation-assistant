@@ -222,13 +222,22 @@ export function Workbench() {
   const nikaya = collections.has(requested) ? requested : "";
   const rawOffset = Number(params.get("offset"));
   const offset =
-    Number.isSafeInteger(rawOffset) && rawOffset > 0 ? Math.floor(rawOffset / pageSize) * pageSize : 0;
+    Number.isSafeInteger(rawOffset) && rawOffset > 0
+      ? Math.floor(rawOffset / pageSize) * pageSize
+      : 0;
   const preferred = Number(params.get("document"));
   const { data, error, refetch } = useQuery({
     queryKey: ["documents", nikaya, offset],
     queryFn: ({ signal }) => listDocuments(nikaya, offset, signal),
   });
-  const selected = data?.items.find((doc) => doc.id === preferred) ?? data?.items[0];
+  const onPage = data?.items.find((doc) => doc.id === preferred);
+  // A direct link from a search result may point outside the current index page.
+  const linked = useQuery({
+    queryKey: ["document", preferred],
+    queryFn: ({ signal }) => getDocument(preferred, signal),
+    enabled: !!data && !onPage && Number.isSafeInteger(preferred) && preferred > 0,
+  });
+  const selected = onPage ?? linked.data ?? data?.items[0];
 
   function selectPage(collection: string, start: number, id?: number) {
     const next = new URLSearchParams();
@@ -239,10 +248,10 @@ export function Workbench() {
   }
 
   useEffect(() => {
-    if (!data) return;
+    if (!data || linked.isFetching) return;
     const lastPage = Math.max(0, Math.ceil(data.total / pageSize) - 1) * pageSize;
     selectPage(nikaya, Math.min(offset, lastPage), offset > lastPage ? preferred : selected?.id);
-  }, [data, params]);
+  }, [data, params, linked.isFetching, selected?.id]);
 
   // Reveal a bookmarked document in the index without moving the reading pane.
   useEffect(() => {
@@ -273,7 +282,11 @@ export function Workbench() {
             Document index
           </h2>
           <label htmlFor="nikaya">Nikāya</label>
-          <select id="nikaya" value={nikaya} onChange={(event) => selectPage(event.target.value, 0)}>
+          <select
+            id="nikaya"
+            value={nikaya}
+            onChange={(event) => selectPage(event.target.value, 0)}
+          >
             {[...collections].map(([code, name]) => (
               <option key={code} value={code}>
                 {name}
@@ -298,7 +311,11 @@ export function Workbench() {
               <p className="line-note" role="status">
                 {offset + 1}–{offset + data.items.length} of {data.total} documents
               </p>
-              <ul className="document-list" key={nikaya + offset} aria-label="Documents on this page">
+              <ul
+                className="document-list"
+                key={nikaya + offset}
+                aria-label="Documents on this page"
+              >
                 {data.items.map((doc) => (
                   <li key={doc.id}>
                     <button
