@@ -22,8 +22,15 @@ from suttamap.store import SuttaMapStore
 
 # Set once, before the first eval run; never tuned on the slice set. Forty rows would
 # overfit any tuning: changing these needs its own dev split.
+#
+# With rrf_k = 60 a rank barely moves a score (1/61 vs 1/70), so weights act like votes.
+# guidance is 1.5 (decided 2026-12-18, from intent, before any eval run): a sutta the map
+# recommends, at any of its first ten ranks (>= 1.5/70 = 0.0214), beats a sutta two other
+# channels agree on at their top ((0.6 + 0.5)/61 = 0.0180), but a sutta three other
+# channels agree on ((0.6 + 0.5 + 0.5)/61 = 0.0262) still beats the map's first pick
+# (1.5/61 = 0.0246). The map leads; strong outside agreement still counts.
 CHANNEL_WEIGHTS = {
-    "guidance": 1.0,
+    "guidance": 1.5,
     "card_keyword": 0.5,
     "card_vector": 0.5,
     "chunk_hybrid": 0.6,

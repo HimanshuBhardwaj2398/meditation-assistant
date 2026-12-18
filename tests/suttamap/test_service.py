@@ -80,6 +80,17 @@ def test_fuse_counts_a_repeat_within_one_channel_once_and_breaks_ties_by_uid():
     assert fused == [("x", 1 / 61), ("y", 1 / 61)]
 
 
+def test_the_map_leads_but_three_other_channels_agreeing_still_win():
+    def place(channels):
+        return [uid for uid, _ in fuse(channels, CHANNEL_WEIGHTS)]
+
+    guided = [f"g{i}" for i in range(1, 11)]  # the map's first ten picks, found nowhere else
+    two_agree = {"guidance": guided, "chunk_hybrid": ["x"], "card_vector": ["x"]}
+    assert place(two_agree).index("x") == 10  # below every guided sutta
+    three_agree = {**two_agree, "card_keyword": ["x"]}
+    assert place(three_agree)[0] == "x"  # above the map's first pick
+
+
 def test_find_suttas_puts_guided_suttas_first_and_explains_why():
     found = service().find_suttas("my mind won't settle")
     assert found.hits[0].uid == "sn46.51"
