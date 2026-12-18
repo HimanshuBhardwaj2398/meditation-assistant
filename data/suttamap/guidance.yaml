@@ -1,0 +1,470 @@
+# need -> sutta guidance for the first slice. Every entry carries evidence:
+#   cited_as - exactly as Nyanaponika's Wheel 26 prints it (found in its text)
+#   quote    - a line from the sutta's own text in our corpus (Sujato, CC0)
+# Wheel 26 uses older numbering in places; where its number is not ours, the
+# entry also carries a quote from the sutta we map it to (AN 7:58 -> an7.61,
+# AN 7:46 -> an7.49). Notes are our own words. Order within a need is its rank.
+guidance:
+  # --- hindrances in general -------------------------------------------------
+  - need: hindrances_in_general
+    sutta_uid: mn10
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 10"
+    note: Know when each hindrance is present or absent, and how it arises and is given up; simply noting it puts a brake on it.
+  - need: hindrances_in_general
+    sutta_uid: sn46.2
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:2"
+    note: The hindrances live on nourishment, like the body does; take away what feeds them.
+  - need: hindrances_in_general
+    sutta_uid: an5.51
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "AN 5:51"
+    note: The five are obstacles that overgrow the mind and weaken insight; clearing them makes real understanding possible.
+  - need: hindrances_in_general
+    sutta_uid: an5.23
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "AN 5:23"
+    note: Like gold freed of impurities, a mind freed of the five becomes workable, bright and able to concentrate.
+  - need: hindrances_in_general
+    sutta_uid: an4.61
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "AN 4:61"
+    note: Seeing the five as defilements of the mind is itself wisdom, and leads to giving them up.
+  - need: hindrances_in_general
+    sutta_uid: sn46.55
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:55"
+    note: A water-bowl simile for each hindrance; while one possesses the mind you cannot see clearly or find the way out.
+
+  # --- sensual desire -----------------------------------------------------------
+  - need: sensual_desire
+    sutta_uid: sn46.51
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:51"
+    note: Unwise attention to beautiful things feeds sensual desire; wise attention to the unattractive starves it.
+  - need: sensual_desire
+    sutta_uid: sn46.51
+    role: core
+    source_id: canon
+    quote: "There is the feature of ugliness. Frequent rational application of mind to that starves the arising of sensual desire"
+    note: The Buddha names what starves sensual desire.
+  - need: sensual_desire
+    sutta_uid: an9.3
+    role: core
+    source_id: canon
+    quote: "They should develop the perception of ugliness to give up greed, love to give up hate, mindfulness of breathing to cut off thinking"
+    note: The Buddha to Meghiya matches a practice to each problem; the perception of ugliness for greed.
+  - need: sensual_desire
+    sutta_uid: mn62
+    role: supporting
+    source_id: canon
+    quote: "Meditate on ugliness. For when you meditate on ugliness any lust will be given up."
+    note: In advice to Rāhula, the meditation on ugliness as the remedy for lust.
+  - need: sensual_desire
+    sutta_uid: mn10
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 10"
+    note: Reviewing the body part by part, so its attractiveness stops taking over.
+  - need: sensual_desire
+    sutta_uid: mn14
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 14"
+    note: Sense pleasures give little enjoyment and much pain; seeing the danger in them.
+  - need: sensual_desire
+    sutta_uid: sn35.120
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 35:120"
+    note: Guarding the sense doors so desire does not flow in through what you see and hear.
+  - need: sensual_desire
+    sutta_uid: sn35.63
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 35:63"
+    note: Not welcoming or clinging to appealing things, so relishing ends and with it the bond.
+  - need: sensual_desire
+    sutta_uid: mn2
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 2"
+    note: Moderation in eating, taking food for sustenance rather than enjoyment.
+  - need: sensual_desire
+    sutta_uid: mn39
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 39"
+    note: Moderation in eating, as part of the training.
+  - need: sensual_desire
+    sutta_uid: sn45.2
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 45:2"
+    note: Good friends who model the practice; noble friendship is the whole of the holy life.
+  - need: sensual_desire
+    sutta_uid: mn122
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 122"
+    note: Choosing talk that leads to letting go over talk that stirs up wanting.
+  - need: sensual_desire
+    sutta_uid: sn46.55
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:55"
+    note: Desire is like dyed water in a bowl; you cannot see your own face, or the way out.
+  - need: sensual_desire
+    sutta_uid: sn54.9
+    role: caution
+    source_id: canon
+    quote: "Becoming horrified, repelled, and disgusted with this body, they looked for a suicide weapon."
+    note: Ugliness meditation taken up without guidance turned into self-disgust; the Buddha then taught breath meditation. Not for someone who is low.
+
+  # --- ill will -----------------------------------------------------------------
+  - need: ill_will
+    sutta_uid: sn46.51
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:51"
+    note: Unwise attention to irritating things feeds ill will; wise attention to loving-kindness starves it.
+  - need: ill_will
+    sutta_uid: sn46.51
+    role: core
+    source_id: canon
+    quote: "There is the heart’s release by love. Frequent rational application of mind to that starves the arising of ill will"
+    note: The Buddha names what starves ill will.
+  - need: ill_will
+    sutta_uid: mn62
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 62"
+    note: Meditation on loving-kindness makes ill will disappear, and compassion removes cruelty.
+  - need: ill_will
+    sutta_uid: mn62
+    role: core
+    source_id: canon
+    quote: "Meditate on love. For when you meditate on love any ill will will be given up. Meditate on compassion. For when you meditate on compassion any cruelty will be given up."
+    note: Love for ill will, compassion for cruelty, in the Buddha's advice to Rāhula.
+  - need: ill_will
+    sutta_uid: an6.13
+    role: core
+    source_id: canon
+    quote: "For it is the heart’s release by love that is the escape from ill will."
+    note: Love developed well is the way out of ill will; compassion, the way out of wanting to harm.
+  - need: ill_will
+    sutta_uid: an9.3
+    role: core
+    source_id: canon
+    quote: "They should develop the perception of ugliness to give up greed, love to give up hate, mindfulness of breathing to cut off thinking"
+    note: The Buddha to Meghiya; love for hate.
+  - need: ill_will
+    sutta_uid: sn46.55
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:55"
+    note: Ill will is like boiling water; it hides your own good and the way out.
+
+  # --- sloth and torpor -----------------------------------------------------------
+  - need: sloth_and_torpor
+    sutta_uid: an7.61
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "AN 7:58"
+    quote: "Then walk mindfully, focusing on the perception of before and behind, your faculties directed inwards and your mind not scattered outside."
+    note: Step-by-step remedies for drowsiness given to Moggallāna, from leaving the drowsy thought and shaking the ears to light, walking and mindful rest.
+  - need: sloth_and_torpor
+    sutta_uid: sn46.51
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:51"
+    note: Dwelling on lethargy feeds it; giving attention to effort and exertion starves it.
+  - need: sloth_and_torpor
+    sutta_uid: sn46.51
+    role: core
+    source_id: canon
+    quote: "There are the elements of initiative, persistence, and exertion. Frequent rational application of mind to them starves the arising of dullness and drowsiness"
+    note: The Buddha names what starves dullness and drowsiness.
+  - need: sloth_and_torpor
+    sutta_uid: sn46.53
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:53"
+    note: When the mind is sluggish, develop investigation, energy and joy rather than calm, which cannot rouse it.
+  - need: sloth_and_torpor
+    sutta_uid: mn70
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 70"
+    note: A resolve not to let energy slacken until the goal is reached.
+  - need: sloth_and_torpor
+    sutta_uid: mn131
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 131"
+    note: Recollecting death; the effort is for today, since tomorrow is not promised.
+  - need: sloth_and_torpor
+    sutta_uid: an7.49
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "AN 7:46"
+    quote: "they establish a keen perception of the danger of sloth, laziness, slackness, negligence, lack of commitment, and failure to review, like a killer with a drawn sword"
+    note: Seeing the suffering in impermanence makes laziness feel as urgent a danger as an armed attacker.
+  - need: sloth_and_torpor
+    sutta_uid: an5.78
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "AN 5:78"
+    note: Five future dangers (age, sickness, famine, unrest, schism) as reasons to make the effort now.
+  - need: sloth_and_torpor
+    sutta_uid: mn62
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "MN 62"
+    note: Rejoicing in others' good dispels listlessness.
+  - need: sloth_and_torpor
+    sutta_uid: sn46.55
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:55"
+    note: Dullness is like water covered in moss; you cannot see clearly into it.
+
+  # --- restlessness and remorse ---------------------------------------------------
+  - need: restlessness_and_remorse
+    sutta_uid: sn46.51
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:51"
+    note: Dwelling on unrest feeds restlessness; wise attention to a quiet mind starves it.
+  - need: restlessness_and_remorse
+    sutta_uid: sn46.51
+    role: core
+    source_id: canon
+    quote: "There is the settled mind. Frequent rational application of mind to that starves the arising of restlessness and remorse"
+    note: The Buddha names what starves restlessness and remorse.
+  - need: restlessness_and_remorse
+    sutta_uid: sn46.53
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:53"
+    note: When the mind is restless, develop tranquillity, concentration and equanimity, not more energy.
+  - need: restlessness_and_remorse
+    sutta_uid: sn46.55
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:55"
+    note: Restlessness is like wind-stirred water; the image of yourself breaks up.
+
+  # --- doubt ----------------------------------------------------------------------
+  - need: doubt
+    sutta_uid: sn46.51
+    role: core
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:51"
+    note: Unwise attention to what causes doubt feeds it; sorting skillful from unskillful starves it.
+  - need: doubt
+    sutta_uid: sn46.51
+    role: core
+    source_id: canon
+    quote: "There are qualities that are skillful and unskillful, blameworthy and blameless, inferior and superior, and those with a portion of dark or bright. Frequent rational application of mind to them starves the arising of doubt"
+    note: The Buddha names what starves doubt.
+  - need: doubt
+    sutta_uid: an6.13
+    role: advanced
+    source_id: canon
+    quote: "For it is the uprooting of the conceit “I am” that is the escape from the dart of doubt and indecision."
+    note: The final way out of doubt is uprooting the conceit "I am"; a deep-practice answer, not a first step.
+  - need: doubt
+    sutta_uid: sn46.55
+    role: supporting
+    source_id: nyanaponika_wheel26
+    cited_as: "SN 46:55"
+    note: Doubt is like muddy water in a dark place; nothing can be seen in it.
+
+  # --- unwanted thoughts that keep coming back ------------------------------------
+  - need: recurring_unwholesome_thoughts
+    sutta_uid: mn20
+    role: core
+    source_id: canon
+    quote: "Take a mendicant who is focusing on some subject that gives rise to bad, unskillful thoughts connected with desire, hate, and delusion. That mendicant should focus on some other subject connected with the skillful."
+    note: Methods in order, from switching to a skillful subject and seeing the thought's drawbacks to ignoring it and, as a last resort, suppressing it.
+
+  # --- a busy mind full of thinking -----------------------------------------------
+  - need: scattered_thinking
+    sutta_uid: an9.3
+    role: core
+    source_id: canon
+    quote: "They should develop the perception of ugliness to give up greed, love to give up hate, mindfulness of breathing to cut off thinking"
+    note: The Buddha to Meghiya; mindfulness of breathing to cut off thinking.
+  - need: scattered_thinking
+    sutta_uid: mn62
+    role: supporting
+    source_id: canon
+    quote: "Develop mindfulness of breathing. When mindfulness of breathing is developed and cultivated it’s very fruitful and beneficial."
+    note: The Buddha teaches Rāhula breath meditation step by step.
+
+  # --- discontent -----------------------------------------------------------------
+  - need: discontent
+    sutta_uid: an6.13
+    role: core
+    source_id: canon
+    quote: "For it is the heart’s release by rejoicing that is the escape from discontent."
+    note: Rejoicing in others' good fortune is the way out of discontent.
+  - need: discontent
+    sutta_uid: mn62
+    role: core
+    source_id: canon
+    quote: "Meditate on rejoicing. For when you meditate on rejoicing any discontent will be given up."
+    note: Rejoicing as the remedy for discontent, in the Buddha's advice to Rāhula.
+
+  # --- Anālayo, Mindfully Facing Disease and Death (refs_only; notes in our words) ---
+  # Each chapter translates an Āgama discourse and names its Pāli parallel; the
+  # entries below are those Pāli parallels, numbered as in SuttaCentral.
+
+  # physical pain
+  - need: physical_pain
+    sutta_uid: sn36.6
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "SN 36.6"
+    note: The two arrows; bodily pain is the first, and the aversion it sets off is a second arrow you need not add.
+  - need: physical_pain
+    sutta_uid: sn52.10
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "SN 52.10"
+    note: Anuruddha faces his own pain by being established in the four establishments of mindfulness.
+  - need: physical_pain
+    sutta_uid: sn1.38
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 1.38"
+    note: The Buddha, his foot injured, bears strong pain mindfully; devas praise the exemplary way he faces it.
+  - need: physical_pain
+    sutta_uid: sn47.30
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 47.30"
+    note: A sick lay disciple meets painful feelings by practising the four establishments of mindfulness.
+  - need: physical_pain
+    sutta_uid: sn36.7
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 36.7"
+    note: The Buddha visits the sick ward to teach mindful dying; experiencing feeling without reacting to it.
+
+  # illness
+  - need: illness
+    sutta_uid: sn22.1
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "SN 22.1"
+    note: The body may be sick, but the mind need not be.
+  - need: illness
+    sutta_uid: an10.60
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "AN 10.60"
+    note: Ten perceptions the Buddha sends to sick Girimānanda as a curative meditation programme; he recovers on hearing them.
+  - need: illness
+    sutta_uid: sn46.14
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 46.14"
+    note: The seven awakening factors recited to sick Mahākassapa, and he recovers; the Dharma as medicine.
+  - need: illness
+    sutta_uid: sn22.88
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 22.88"
+    note: Facing sickness with insight; a warning against relying on concentration experiences alone when ill.
+  - need: illness
+    sutta_uid: sn47.30
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 47.30"
+    note: Facing disease by keeping up the four establishments of mindfulness, as a lay practitioner.
+  - need: illness
+    sutta_uid: an5.123
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "AN 5.123"
+    note: Qualities that make a patient easy to care for.
+  - need: illness
+    sutta_uid: an5.124
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "AN 5.124"
+    note: Qualities of a good nurse, ending with encouraging the patient with a talk on the Dharma.
+  - need: illness
+    sutta_uid: sn55.3
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 55.3"
+    note: The Buddha visits terminally ill Dīghāvu; stream-entry and insight, and his father's proper attitude to a son about to die.
+
+  # fear of dying and death
+  - need: fear_of_death
+    sutta_uid: sn55.27
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "SN 55.27"
+    note: Sick Anāthapiṇḍika's fear is met by recalling the qualities of stream-entry.
+  - need: fear_of_death
+    sutta_uid: an6.19
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "AN 6.19"
+    note: Recollection of death, and how diligently to practise it.
+  - need: fear_of_death
+    sutta_uid: an8.73
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "AN 8.73"
+    note: A parallel teaching on practising recollection of death diligently.
+  - need: fear_of_death
+    sutta_uid: sn3.22
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 3.22"
+    note: All beings must die; the inevitability of death, taught to a grieving king.
+  - need: fear_of_death
+    sutta_uid: an6.56
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "AN 6.56"
+    note: Teaching given at the time of death can turn dying into a moment of liberation.
+  - need: fear_of_death
+    sutta_uid: mn143
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "MN 143"
+    note: Deathbed instructions given to the dying Anāthapiṇḍika.
+  - need: fear_of_death
+    sutta_uid: sn55.3
+    role: supporting
+    source_id: analayo_disease_death
+    cited_as: "SN 55.3"
+    note: Facing terminal illness with non-attachment, through stream-entry and insight.
+
+  # grief
+  - need: grief
+    sutta_uid: sn47.13
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "SN 47.13"
+    note: Ānanda is shaken by Sāriputta's death; the Buddha tells him to make himself and the Dharma his island through the four establishments of mindfulness.
+  - need: grief
+    sutta_uid: sn3.22
+    role: core
+    source_id: analayo_disease_death
+    cited_as: "SN 3.22"
+    note: King Pasenadi grieves for his grandmother; the Buddha reminds him that all beings must die.

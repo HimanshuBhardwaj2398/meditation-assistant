@@ -36,6 +36,14 @@ sources:
     tradition: Theravada (Sri Lanka)
     side: map
     storage: refs_only
+  - id: analayo_disease_death
+    name: "Bhikkhu Anālayo, Mindfully Facing Disease and Death: Compassionate Advice from Early Buddhist Texts (Windhorse, 2016)"
+    url: https://www.buddhismuskunde.uni-hamburg.de/pdf/5-personen/analayo/mindfullyfacingdiseasedeath.pdf
+    licence: "(c) Anālayo 2016; royalties waived as Dhammadāna; the author hosts it free; no open licence"
+    author: Bhikkhu Anālayo
+    tradition: Early Buddhist Texts (comparative Pāli and Āgama)
+    side: map
+    storage: refs_only
   - id: visuddhimagga
     name: Buddhaghosa, Visuddhimagga III 74-102 (temperaments and meditation subjects), trans. Nanamoli
     url: https://www.wisdomlib.org/buddhism/book/visuddhimagga-the-pah-of-purification/d/doc1085024.html
