@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from config.settings import SuttaMapSettings
 from retrieval.base import Retriever
 from retrieval.one_per_sutta import OnePerSuttaRetriever
 from retrieval.query import RetrievalEngine, RetrievalStrategy, SearchResponse, SearchResult
@@ -47,8 +48,15 @@ class EngineRetriever:
         return self._engine.search(query, strategy=self._strategy, k=k).results
 
 
-def default_retrievers(engine: Optional[RetrievalEngine] = None) -> dict[str, Retriever]:
-    """All registered strategies, sharing a single engine (one vector-store connection)."""
+def default_retrievers(
+    engine: Optional[RetrievalEngine] = None, suttamap: Optional[SuttaMapSettings] = None
+) -> dict[str, Retriever]:
+    """All registered strategies, sharing a single engine (one vector-store connection).
+
+    sutta_map joins only when SUTTAMAP_ENABLED is set: it needs the map's tables and
+    card vectors (python -m suttamap.build all) in the database first. Registering it
+    connects to nothing; its store and classifier are first used on the first question.
+    """
     engine = engine or RetrievalEngine()
     retrievers: dict[str, Retriever] = {
         s.value: EngineRetriever(s.value, engine, s) for s in RetrievalStrategy
@@ -56,4 +64,9 @@ def default_retrievers(engine: Optional[RetrievalEngine] = None) -> dict[str, Re
     retrievers["hybrid_one_per_sutta"] = OnePerSuttaRetriever(
         "hybrid_one_per_sutta", retrievers["hybrid"]
     )
+    suttamap = suttamap or SuttaMapSettings()
+    if suttamap.enabled:
+        from retrieval.sutta_map import build_sutta_map_retriever
+
+        retrievers["sutta_map"] = build_sutta_map_retriever(engine, retrievers["hybrid"], suttamap)
     return retrievers
