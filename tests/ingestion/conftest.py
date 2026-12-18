@@ -206,7 +206,9 @@ def postgres_database(monkeypatch):
     isolated_url = make_url(url).update_query_dict({"options": f"-csearch_path={schema},public"})
     db = Database(DatabaseSettings(url=isolated_url.render_as_string(hide_password=False)))
     try:
-        Base.metadata.create_all(db.engine)
+        # checkfirst=False: a same-named table in public must not stop these being made
+        # here, or the test would share (and write into) public's tables instead.
+        Base.metadata.create_all(db.engine, checkfirst=False)
         monkeypatch.setattr(database_module, "_default_database", db)
         yield db
     finally:
