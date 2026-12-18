@@ -14,9 +14,10 @@ from db.schema import (
     MapSource,
     NeedSutta,
     SuttaCard,
+    SuttaDescription,
     SuttaLink,
 )
-from suttamap.store import PgSuttaMapStore, _or_query
+from suttamap.store import CARD_TABLES, PgSuttaMapStore, _or_query
 from tests import sqlite_compat
 
 sqlite_compat.install()
@@ -108,6 +109,20 @@ def test_uid_and_document_lookups_skip_unknown_and_uningested_suttas(tmp_path):
     assert store.documents_for([]) == {} and store.uids_for_documents([]) == {}
 
 
+def test_the_store_searches_only_known_card_tables():
+    assert set(CARD_TABLES) == {"suttamap_cards", "suttamap_descriptions"}
+    try:
+        PgSuttaMapStore("sutta_cards", "buddhist_texts", card_table="users; DROP TABLE x")
+    except ValueError as exc:
+        assert "card table" in str(exc)
+    else:
+        raise AssertionError("an unknown card table must be refused")
+
+
+def test_the_store_names_its_card_collection():
+    assert PgSuttaMapStore("sutta_cards_v1", "buddhist_texts").card_collection == "sutta_cards_v1"
+
+
 def test_the_keyword_query_ors_terms_and_strips_search_syntax():
     assert _or_query(["sloth and torpor", '"drowsy"', "-lazy", " "]) == (
         "sloth and torpor OR drowsy OR lazy"
@@ -163,3 +178,27 @@ def test_card_searches_and_best_chunks_on_postgres(pg):
     ]
     assert best[0].score is not None and best[0].score < best[1].score
     assert store.best_chunks([1, 0, 0], [], per_document=1) == []
+
+
+def test_description_keyword_search_on_postgres(pg):
+    with pg.session_scope() as s:
+        s.add(Document(id=1, title="sn46.51", status=DocumentStatus.COMPLETED))
+        s.flush()
+        s.add(SuttaCard(uid="sn46.51", document_id=1, card_text="Food"))
+        s.add(SuttaCard(uid="mn10", document_id=None, card_text="Satipatthana"))
+        s.flush()
+        s.add(
+            SuttaDescription(
+                uid="sn46.51",
+                fields={"gist": "g"},
+                card_text="Food. Helps with: my mind keeps jumping around when I sit",
+                model_version="t",
+            )
+        )
+    cards = PgSuttaMapStore("sutta_cards", "buddhist_texts")
+    described = PgSuttaMapStore(
+        "sutta_cards_v1", "buddhist_texts", card_table="suttamap_descriptions"
+    )
+    words = ["my", "mind", "keeps", "jumping"]
+    assert cards.card_keyword_search(words, k=5) == []
+    assert described.card_keyword_search(words, k=5) == ["sn46.51"]

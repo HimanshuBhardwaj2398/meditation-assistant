@@ -50,3 +50,22 @@ def test_the_environment_switches_sutta_map_on_without_code_changes(monkeypatch)
     assert "sutta_map" not in default_retrievers(engine=StubEngine())
     monkeypatch.setenv("SUTTAMAP_ENABLED", "true")
     assert "sutta_map" in default_retrievers(engine=StubEngine())
+
+
+def test_the_cards_arms_are_registered_only_when_enabled():
+    from config.settings import SuttaMapSettings
+
+    off = default_retrievers(engine=StubEngine(), suttamap=SuttaMapSettings(cards_enabled=False))
+    on = default_retrievers(engine=StubEngine(), suttamap=SuttaMapSettings(cards_enabled=True))
+    assert not {"sutta_cards", "sutta_cards_v0"} & set(off)
+    cards, v0 = on["sutta_cards"], on["sutta_cards_v0"]
+    assert cards.name == "sutta_cards" and v0.name == "sutta_cards_v0"
+    assert "sutta_map" not in on  # each arm has its own switch
+    for arm in (cards, v0):
+        described = arm.describe()
+        assert described["classifier_model"] is None
+        assert set(described["channel_weights"]) == {"card_keyword", "card_vector", "chunk_hybrid"}
+    assert cards.describe()["card_collection"] == "sutta_cards_v1"
+    assert cards.describe()["card_table"] == "suttamap_descriptions"
+    assert v0.describe()["card_collection"] == "sutta_cards"
+    assert v0.describe()["card_table"] == "suttamap_cards"

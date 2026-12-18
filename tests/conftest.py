@@ -34,3 +34,4 @@ def _sutta_map_off_unless_asked(monkeypatch):
     Tests that want the sutta map pass SuttaMapSettings(enabled=True) or set the variable.
     """
     monkeypatch.setenv("SUTTAMAP_ENABLED", "false")
+    monkeypatch.setenv("SUTTAMAP_CARDS_ENABLED", "false")

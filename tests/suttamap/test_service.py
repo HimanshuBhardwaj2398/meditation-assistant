@@ -6,7 +6,7 @@ from retrieval.query import SearchResult
 from retrieval.sutta_map import SuttaMapRetriever
 from suttamap.classifier import NeedClassifier
 from suttamap.curated import Need
-from suttamap.service import CHANNEL_WEIGHTS, SuttaMapService, fuse
+from suttamap.service import CARDS_WEIGHTS, CHANNEL_WEIGHTS, SuttaMapService, fuse
 from suttamap.store import GuidanceHit, Link
 from tests.agent.fakes import FakeLLMClient
 
@@ -149,3 +149,62 @@ def test_the_adapter_is_a_retriever_and_describes_its_settings():
     described = retriever.describe()
     assert described["candidate_suttas"] == 10
     assert described["channel_weights"] == CHANNEL_WEIGHTS
+
+
+# --- the sutta_cards arm: descriptions, no classifier ---------------------------
+
+
+class RecordingStore(FakeStore):
+    def __init__(self):
+        super().__init__()
+        self.calls = []
+
+    def guidance_for(self, needs):
+        self.calls.append("guidance")
+        return super().guidance_for(needs)
+
+    def linked(self, uids):
+        self.calls.append("linked")
+        return super().linked(uids)
+
+    def card_keyword_search(self, terms, k):
+        self.calls.append(("keyword", list(terms)))
+        return ["an9.3"] if "restless" in terms else []
+
+
+def cards_service(store):
+    return SuttaMapService(
+        store=store,
+        classifier_factory=None,
+        embed_query=lambda q: [0.0, 1.0],
+        chunk_retriever=ChunkRetriever(),
+        settings=SuttaMapSettings(enabled=True, candidate_suttas=10, channel_depth=10),
+        weights=CARDS_WEIGHTS,
+    )
+
+
+def test_the_cards_arm_never_classifies_and_skips_guidance_and_links():
+    store = RecordingStore()
+    found = cards_service(store).find_suttas("Why am I so restless?")
+    assert "guidance" not in store.calls and "linked" not in store.calls
+    assert found.classification.needs == [] and not found.classification.fell_back
+    assert set(found.hits[0].why.channels) <= {"card_vector", "card_keyword", "chunk_hybrid"}
+
+
+def test_the_cards_arm_searches_card_keywords_with_the_question_words():
+    store = RecordingStore()
+    found = cards_service(store).find_suttas("Why am I so restless?")
+    ((_, terms),) = [c for c in store.calls if isinstance(c, tuple)]
+    assert terms == ["Why", "am", "I", "so", "restless"]
+    assert found.hits[0].uid == "an9.3"  # card vector and card keyword agree
+
+
+def test_the_cards_weights_are_the_frozen_map_weights_without_guidance_or_links():
+    assert CARDS_WEIGHTS == {"card_keyword": 0.5, "card_vector": 0.5, "chunk_hybrid": 0.6}
+    assert all(CARDS_WEIGHTS[k] == CHANNEL_WEIGHTS[k] for k in CARDS_WEIGHTS)
+
+
+def test_describe_reports_the_arms_own_weights_and_no_classifier():
+    described = cards_service(RecordingStore()).describe()
+    assert described["channel_weights"] == CARDS_WEIGHTS
+    assert described["classifier_model"] is None

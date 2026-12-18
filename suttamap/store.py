@@ -34,15 +34,15 @@ CARD_VECTOR_SQL = text(
      LIMIT :k
     """
 )
-CARD_KEYWORD_SQL = text(
-    """
+# The card tables keyword search may read; a table name cannot be a bind parameter.
+CARD_TABLES = ("suttamap_cards", "suttamap_descriptions")
+_CARD_KEYWORD = """
     SELECT uid
-      FROM suttamap_cards, websearch_to_tsquery('english', :query) AS q
+      FROM {table}, websearch_to_tsquery('english', :query) AS q
      WHERE card_text_tsv @@ q
      ORDER BY ts_rank(card_text_tsv, q) DESC, uid
      LIMIT :k
-    """
-)
+"""
 BEST_CHUNKS_SQL = text(
     """
     SELECT uuid, chunk_text, chunk_index, document_id, title, chunk_metadata, distance
@@ -107,10 +107,23 @@ class PgSuttaMapStore:
         card_collection: str,
         chunk_collection: str,
         session_scope: Optional[Callable[[], AbstractContextManager[Session]]] = None,
+        card_table: str = "suttamap_cards",
     ):
+        if card_table not in CARD_TABLES:
+            raise ValueError(f"unknown card table {card_table!r}; expected one of {CARD_TABLES}")
         self._cards = card_collection
         self._chunks = chunk_collection
         self._scope = session_scope
+        self._table = card_table
+        self._keyword_sql = text(_CARD_KEYWORD.format(table=card_table))
+
+    @property
+    def card_collection(self) -> str:
+        return self._cards
+
+    @property
+    def card_table(self) -> str:
+        return self._table
 
     def _session(self) -> AbstractContextManager[Session]:
         if self._scope is not None:
@@ -211,7 +224,7 @@ class PgSuttaMapStore:
         if not query:
             return []
         with self._session() as s:
-            return [uid for (uid,) in s.execute(CARD_KEYWORD_SQL, {"query": query, "k": k})]
+            return [uid for (uid,) in s.execute(self._keyword_sql, {"query": query, "k": k})]
 
     def best_chunks(
         self, vector: list[float], document_ids: list[int], per_document: int
