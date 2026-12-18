@@ -251,3 +251,37 @@ def test_upsert_descriptions_builds_card_text_from_the_cards_and_updates_in_plac
         assert row.card_text.startswith("Food / Āhārasutta\n\nB.\n\nA new gist")
         assert row.fields["gist"] == "A new gist about the breath."
         assert row.model_version == "test/describe_v1" and row.reviewed is False
+
+
+# --- safety: no crisis wording in the everyday fields --------------------------
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "I feel like I cannot go on",
+        "my friend talks about not wanting to live",
+        "I want to die",
+        "thinking about suicide",
+        "should I end my life",
+        "I keep hurting myself",
+    ],
+)
+def test_crisis_wording_in_helps_with_or_questions_fails(phrase):
+    for field in ("helps_with", "questions"):
+        problems = check_descriptions(
+            [make(**{field: [phrase]})], {"sn46.51": TEXT}, eval_questions=[]
+        )
+        assert len(problems) == 1 and "crisis" in problems[0]
+
+
+def test_a_factual_gist_about_a_suicide_is_allowed():
+    told = make(
+        gist="The monk Channa, gravely ill, takes his own life; the text records what was said."
+    )
+    assert check_descriptions([told], {"sn46.51": TEXT}, eval_questions=[]) == []
+
+
+def test_ordinary_pain_wording_is_not_crisis_wording():
+    ok = make(helps_with=["my back pain makes it hard to sit", "I can't go on retreat this year"])
+    assert check_descriptions([ok], {"sn46.51": TEXT}, eval_questions=[]) == []

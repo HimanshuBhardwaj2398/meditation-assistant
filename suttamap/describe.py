@@ -26,6 +26,7 @@ import difflib
 import hashlib
 import json
 import random
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from pathlib import Path
@@ -40,6 +41,18 @@ from suttamap.evidence import _normal
 WORD_BUDGET = 25_000
 MAX_SUTTAS = 60
 MIN_QUOTE_WORDS = 4
+# Crisis wording must never sit in the everyday fields (helps_with, questions): they are
+# what an everyday question matches, and some suttas tell of monks who took their own
+# lives (MN 144, SN 22.87, SN 54.9). Someone at risk must not be matched to those. A
+# factual gist may still say what happened. Prompt rule 7 (describe_v3).
+CRISIS = re.compile(
+    r"\b(?:suicid\w*|kill(?:ing)? myself|(?:end|take|ending|taking) (?:my|one'?s) (?:own )?life"
+    r"|want(?:s|ing)? to die|wish(?:ing)? (?:i|I) (?:was|were) dead|no reason to live"
+    r"|(?:not|don'?t|doesn'?t) want(?:ing)? to (?:live|be alive|go on)|not wanting to (?:live|go on)"
+    r"|self[- ]harm\w*|(?:hurt|harm)(?:ing)? myself)\b"
+    r"|\bcan(?:no|')?t go on(?: anymore| living| like this)?\s*[.!?]*$",
+    re.IGNORECASE,
+)
 MANIFEST = Path("data/evals/corpus_manifest_v2.json")
 IN_DIR = Path("data/suttamap/build/describe_in")
 OUT_DIR = Path("data/suttamap/descriptions")
@@ -267,6 +280,11 @@ def check_descriptions(
         for quote in d.quotes:
             if _normal(quote) not in haystack:
                 problems.append(f"{d.uid}: quote not found in the sutta: {quote!r}")
+        if any(CRISIS.search(phrase) for phrase in d.helps_with + d.questions):
+            problems.append(
+                f"{d.uid}: crisis wording in helps_with or questions; describe what happens "
+                "in the text instead (prompt rule 7)"
+            )
         if _near_copy(d.questions + d.helps_with, eval_questions):
             problems.append(
                 f"{d.uid}: a question or problem nearly copies an eval question; rewrite it"
