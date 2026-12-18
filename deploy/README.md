@@ -4,7 +4,7 @@
 |---|---|---|
 | API | Render free web service `meditation-api`, Virginia, next to Neon: https://meditation-api-e2m6.onrender.com | `render.yaml` Blueprint |
 | Site | Cloudflare Pages project `meditation-assistant`: https://meditation-assistant.pages.dev | `deploy/pages.sh` |
-| Reader | Cloudflare Pages project `meditation-reader`, a static snapshot that needs no API | `deploy/reader.sh` |
+| Reader | Cloudflare Worker `meditation-reader` (static assets only), a snapshot that needs no API: https://meditation-reader.himanshubhardwaj2398.workers.dev | `deploy/reader.sh` |
 
 Oracle Always Free was tried first. Hyderabad returned "Out of host capacity" twice on
 2026-12-18, so the stack below has its network but no VM. The Oracle files stay for a retry.
@@ -18,16 +18,19 @@ entered once in the dashboard (`sync: false`).
 
 - **Cold start.** The free service sleeps after 15 minutes without traffic. The first request
   after that took 72 s (measured 2026-12-18), then the first search about 10 s. The site's
-  banner waits up to 150 s and says why.
+  banner waits up to 150 s and says why. A cold visit through the site, measured the same
+  day, showed the workspace after 77 s, with no error.
 - **Client IP.** Requests pass Cloudflare, a Render load balancer (10.x) and a local proxy
   (127.0.0.1). `FORWARDED_ALLOW_IPS` trusts all three, so rate limits see the visitor. Never
   set it to `*`: uvicorn then takes the leftmost `X-Forwarded-For` entry, which the client
   writes. If Cloudflare's ranges change, update the list from https://www.cloudflare.com/ips/.
 - **Daily cap.** The model-call counter is in memory, so it resets each time the service wakes.
 
-## Site and reader (Cloudflare Pages)
+## Site and reader (Cloudflare)
 
-Run from the repository root with Node and a Wrangler sign-in (`npx wrangler login`):
+Run from the repository root with Node and a Wrangler sign-in (`npx wrangler login`). The
+sign-in needs the `pages (write)` and `workers_scripts (write)` scopes, on the account that
+owns the `meditation-assistant` project (`npx wrangler whoami` shows both):
 
 ```sh
 API_URL=https://meditation-api-e2m6.onrender.com deploy/pages.sh
@@ -39,6 +42,11 @@ builds. The API allows only `https://meditation-assistant.pages.dev` (`API_WEB_O
 preview hostnames get no CORS permission by design. Check `/reader`, `/statistics`, `/ask`,
 `/retrieval` and `/chat` by direct navigation on the production hostname. Never expose a
 secret as a `VITE_` variable: everything in the build is public.
+
+The reader is a Worker with only static assets (`deploy/reader/wrangler.jsonc`), not a
+second Pages project. Wrangler 4.151 turns `pages project create` into a Workers setup that
+rewrites `console/`, and a Worker that serves only assets costs nothing per request. Its
+config lives outside `console/` so Wrangler never finds it while building the site.
 
 # Oracle (not running)
 
