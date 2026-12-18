@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public API learning log</title>
+<meta name="claude:search" content="A step-by-step learning log for building a public question-answering API over a corpus of Buddhist texts. Each step records what was built, how to think about it, the decision and its alternatives, how to try and break it, and what to read next. A tall diagram shows a request's path through rate limits, a query cache, a token bucket, an embedding service and a keyword fallback.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f3e6e1);--soft:light-dark(#5b4f4b,#bfaea7);--panel:light-dark(#fff5f2,#271d19);--line:light-dark(#e9c4ba,#4a3a33);--teal:light-dark(#0d7680,#4fb3bc);--claret:light-dark(#990f3d,#ff7a9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 14px}
+h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--teal)}
+code{font-size:.92em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.5}
+pre code{background:none;padding:0}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.lede{font-size:19px;color:var(--soft)}
+.lede b{color:var(--ink)}
+.track{list-style:none;padding:0;margin:22px 0;display:grid;gap:6px}
+.track li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--panel)}
+.track .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;border:2px solid var(--line);color:var(--soft)}
+.track .done .n{background:var(--teal);border-color:var(--teal);color:#fff}
+.track .next .n{border-color:var(--claret);color:var(--claret)}
+.track .next,.track .review{outline:2px solid var(--claret)}
+.track .review .n{border-color:var(--claret);color:var(--claret)}
+.track .review .tag{color:var(--claret);font-weight:600}
+.track .tag{font-size:13px;color:var(--soft)}
+.track .next .tag{color:var(--claret);font-weight:600}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px;max-width:60ch}
+svg{width:100%;height:auto;display:block}
+.alt{background:var(--panel)}
+.step{border-top:3px solid var(--ink);padding-top:18px;margin-top:34px}
+.step:first-of-type{margin-top:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.pill{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
+.pill.done{background:var(--teal);border-color:var(--teal);color:#fff}
+.pill.next,.pill.review{border-color:var(--claret);color:var(--claret);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px 34px}
+.ask{border-left:4px solid var(--claret);padding:10px 14px;background:var(--bg);margin:14px 0}
+.ask b{color:var(--claret)}
+ul{padding-left:20px;margin:0 0 12px}li{margin-bottom:4px}
+.habit{list-style:none;padding:0;display:grid;gap:10px}
+.habit li{padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.habit small{display:block;color:var(--soft);font-size:13px;margin-top:4px}
+footer{font-size:14px;color:var(--soft)}
+.bars{display:grid;gap:10px;margin:8px 0 14px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14.5px}
+.bar b{font-variant-numeric:tabular-nums}
+.bar i{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line)}
+.bar.hot i{background:var(--claret)}.bar.hot b{color:var(--claret)}
+.bar.cool i{background:var(--teal)}
+:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+table.runs{width:100%;border-collapse:collapse;font-size:.92em;margin:.4em 0 1em}table.runs th,table.runs td{text-align:left;padding:.35em .5em;border-bottom:1px solid var(--line);vertical-align:top}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap hero">
+    <div>
+      <h1>Public API learning log</h1>
+      <p class="lede"><b>All nine steps are built and live.</b> <a href="https://meditation-assistant.pages.dev">meditation-assistant.pages.dev</a> answers from the API on Render, next to Neon, and a cold visit says why it's waiting and for how long. Your predictions held for the wake (72 s) and the cold visit (77 s, no error). The arc is done; journal entry 11 in <code>LEARNINGS_BLOG.md</code> tells the story.</p>
+      <p>We're building the public query side of the meditation corpus, one runnable step at a time: plain RAG, the agent, and the guards that keep it free to run. Each step below records what was built, how to think about it, the decision and the alternatives, how to break it, and what to read.</p>
+      <ol class="track" id="track"></ol>
+    </div>
+    <figure>
+      <svg viewBox="0 0 560 760" role="img" aria-label="A question's path: per-IP limit, POST /v1/answer, query cache, token bucket, Voyage embedding, hybrid search, LLM with a daily cap, then an answer with citations. When the bucket is empty or Voyage refuses, search falls back to keyword-only and the answer is marked degraded. A cache hit skips the bucket and Voyage.">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+        <g id="boxes" font-family="Libre Franklin, sans-serif" font-size="15"></g>
+        <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+          <line x1="210" y1="66" x2="210" y2="94"/>
+          <line x1="210" y1="146" x2="210" y2="174"/>
+          <line x1="210" y1="226" x2="210" y2="254"/>
+          <line x1="210" y1="306" x2="210" y2="334"/>
+          <line x1="210" y1="386" x2="210" y2="414"/>
+          <line x1="210" y1="466" x2="210" y2="494"/>
+          <line x1="210" y1="546" x2="210" y2="574"/>
+          <line x1="210" y1="626" x2="210" y2="654"/>
+          <path d="M90 280 H40 V520 H88"/>
+          <path d="M332 360 H450 V494" stroke-dasharray="6 5" class="fb"/>
+          <path d="M450 546 V600 H334" stroke-dasharray="6 5" class="fb"/>
+        </g>
+        <g font-family="Libre Franklin, sans-serif" font-size="13" fill="currentColor">
+          <text x="34" y="404" transform="rotate(-90 34 404)" text-anchor="middle">cache hit: skip Voyage</text>
+          <text x="392" y="352" text-anchor="middle" class="fbt">empty or 429</text>
+          <text x="226" y="404">miss + token</text>
+        </g>
+      </svg>
+      <figcaption>A question's path through the deployed API. A filled number marks the step that built each part. Steps 7 and 8 put it on Render and behind the public site. The dashed branch is the fallback: keyword-only search, with the answer marked <code>degraded</code>.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<section class="band alt">
+  <div class="wrap" id="steps"></div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Questions worth keeping</h2>
+    <p>One reusable question per step. These are the habits the steps are really teaching.</p>
+    <ul class="habit" id="habits"></ul>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">
+  <p>Design: <code>docs/plans/2026-12-17-public-deployment-design.md</code>. Arc notes: <code>docs/learning/arcs/2026-12-17-public-query-api.md</code>. Updated after every step.</p>
+</div></footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// status: done | next | todo
+const steps = [
+  {n:0, title:"Measure Voyage's real limit", run:"A probe that times 20 query embeddings in a row", concept:"Test the riskiest assumption first", status:"done",
+   think:[
+     "Every design rests on a few facts nobody has checked yet. Write them down, then ask of each: if this is wrong, how much of the design changes?",
+     "Ours: the design assumed Voyage allows about 3 requests a minute without a card, because Voyage's docs say so. Wrong one way (no access at all), the whole embedding plan falls over. Wrong the other way (a higher limit), we'd throttle the app to a tenth of what it may use.",
+     "So it was checked before any code: the most expensive assumption, with the cheapest experiment that could prove it wrong."
+   ],
+   built:["No product code. A 15-line loop in a scratch script that calls <code>RetrievalEngine().embeddings.embed_query</code> 20 times and prints the time of each call."],
+   code:`for i in range(20):
+    t = time.perf_counter()
+    engine.embeddings.embed_query(f"how does the Buddha describe the jhanas? {i}")
+    print(i, "ok", f"t+{time.perf_counter() - start:.1f}s")`,
+   result:"All 25 calls (5 + 20) succeeded in under a minute, evenly spaced about 300 ms apart.",
+   read:"<b>How to read the output.</b> The gaps matter as much as the successes. Some clients quietly retry when they're refused, waiting a few seconds each time. A retry would show up as a long pause. Even 300 ms gaps mean every call went straight through.",
+   decision:{chose:"Keep the gate, but make the token bucket's rate a setting (starting around 30 a minute), not a hard-coded 3.",
+     alts:["Drop the gate entirely: simpler, but one traffic spike would hit Voyage's real (unknown) limit with no plan.","Keep 3 a minute: safe, but it degrades good answers for no reason."]},
+   tryit:[],
+   source:{t:"Launching Solveit (Answer.AI)", u:"https://www.answer.ai/posts/2025-10-01-solveit-full.html", q:"Why work in small pieces and check each output before building on it?"},
+   habit:"Which fact, if wrong, would change this design the most, and what's the cheapest way to check it today?"},
+
+  {n:1, title:"POST /v1/answer", run:"Ask a question and get a grounded answer with citations", concept:"A thin vertical slice with a response a client can rely on", status:"done",
+   think:[
+     "A <b>vertical slice</b> is the smallest version that goes all the way through: HTTP request in, real retrieval, real model, answer out. It's crude on purpose. Getting every layer to touch once exposes the mismatches early, before effort goes into polishing any one layer. Today's real run proves it: the layer that surprised us (an expired Groq key) showed up on the very first call.",
+     "The route is <b>thin</b>. How to answer already lives in <code>GroundedAnswerService</code> (<code>retrieval/answering.py</code>). The route checks input, connects search to the service, and shapes the reply. If it started deciding how to answer, two places would hold that logic and drift apart.",
+     "The response is a <b>contract</b>: a promise about what every client will find. Adding a field later is easy; removing one breaks someone. So it carries what a reader needs to check the answer (<code>citations</code>, <code>passages</code>) and nothing that is the server's business (prompts, traces, provider errors).",
+     "<b>Your prediction was right, by two routes.</b> If search returns <i>nothing</i>, code can see that, so the route answers a fixed message and never calls the model. Without that check, the service raises <code>ValueError</code> and the visitor gets a 500. If search returns passages that just aren't about bread (hybrid nearly always returns <i>something</i>), only the model can judge relevance, so the service's prompt tells it to say the evidence is insufficient. The rule underneath: <b>let code decide what code can see; leave judgment to the model, and steer it with the prompt.</b>"
+   ],
+   built:[
+     "<code>tests/api/test_answer.py</code>: 9 tests, written first and failing (&ldquo;no module named api.routes.answer&rdquo;) before any code existed.",
+     "<code>api/routes/answer.py</code>: the route, about 40 lines, with hybrid fixed as the search method.",
+     "<code>api/schemas.py</code>: <code>AnswerRequest</code> (question trimmed, 1&ndash;1000 characters, <code>k</code> 1&ndash;10), <code>CitationOut</code>, <code>AnswerOut</code> with <code>degraded</code> (always false until step 3).",
+     "<code>api/main.py</code> and <code>api/deps.py</code>: an <code>answer_service</code> seam built once in the lifespan, the same pattern as the retrievers. Tests pass one wrapped around a scripted model."
+   ],
+   code:`curl -s -X POST localhost:8000/v1/answer \\
+  -H 'content-type: application/json' \\
+  -d '{"question": "What is the simile of the saw?"}'`,
+   result:"<b>First real run:</b> both questions came back as the designed <code>503</code>, and the log said Groq <code>401 Invalid API Key</code>. I blamed the key, and that was wrong. The real cause: started with <code>uvicorn api.main:app</code>, nothing copies <code>.env</code> into the process environment (only the Streamlit <code>app.py</code> did), so no key was sent at all, and Groq calls a <i>missing</i> key <i>invalid</i>. <b>Fix:</b> <code>LLMSettings</code> reads the keys from <code>.env</code> as secrets, and <code>LLMClient</code> passes each provider its own key on every call, the same per-call pattern it already used for <code>api_base</code>. Test first, then the code; 491 tests pass. <b>Second run:</b> it works. The sourdough question found passages about cooks and cauldrons, and the model said the texts don't cover baking, which was your prediction, by the model route.",
+   read:"<b>Two lessons from the bug.</b> One: an error message names a symptom, not a cause. &ldquo;Invalid key&rdquo; sent us to the key, but the evidence (the key works when sent directly, and it's unset inside the server) pointed elsewhere. Narrow it down by checking each link in the chain, not by guessing. Two: I didn't fix it with the obvious <code>load_dotenv()</code> line, because that copies every <code>.env</code> value into the test process, which is the same leak behind your known-red router tests. Following the project's own rule (config goes through settings) was a little more code and no side effects.<br><br><b>And a finding:</b> for the simile of the saw, MN 21 didn't come back at <code>k=5</code> (the parked ranking issue). At <code>k=10</code> it was cited <code>[1]</code>, yet the model still said it lacked evidence while quoting the saw. Retrieval and generation each have a weak point. Both are now in the Ideas list for eval-gated fixes, not fixes by feel.",
+   decision:{chose:"Hybrid only, numbers not labels, no prompts or traces in the response, and 503 for a model failure.",
+     alts:["Let the client name a strategy, like /v1/retrieve: more flexible, but similarity has no keyword fallback, so at step 3 it would fail where hybrid degrades. Comparing strategies stays in the playground.",
+           "Return the service's \"[1]\" labels as they are: less code, but that's display formatting in a data contract. A number lets a client render [1], a superscript or a link.",
+           "500 for a model failure: technically an error, but 503 tells the client the service is temporarily unavailable and worth retrying, and it doesn't blame the request.",
+           "Put the system prompt in the response for debugging: handy, but anyone could read the prompt and design attacks against it. The playground and Langfuse are where you inspect prompts."]},
+   ask:"<b>Look-back.</b> Run <code>poetry run uvicorn api.main:app</code> and open <code>localhost:8000/docs</code>. Ask the simile-of-the-saw question, then the sourdough one. Then try to break it: send <code>\"k\": 50</code>, or a question of only spaces. What did you see, and what felt awkward as a user? Then, in two or three sentences of your own: what does the route do, why is it this thin, and what's one other way it could have been built?",
+   source:{t:"Patterns for Building LLM-based Systems & Products (Eugene Yan)", u:"https://eugeneyan.com/writing/llm-patterns", q:"Read the RAG and Defensive UX sections (20 minutes). What must an answer carry so a reader can trust it or doubt it?"},
+   habit:"What is the thinnest path that touches every layer, and which layer is most likely to surprise me?"},
+
+  {n:2, title:"Query embedding cache", run:"Ask the same question twice; the second skips Voyage", concept:"Caching", status:"done",
+   think:[
+     "A <b>cache</b> stores the result of slow or costly work, looked up by the work's input, so the same input can skip the work next time. Here the work is one Voyage call, the input is the question, and the result is the question's vector: 1,024 numbers.",
+     "<b>Where it goes.</b> Search never calls Voyage itself. <code>PGVector</code> is handed an &ldquo;embedding function&rdquo; and calls its <code>embed_query()</code>. So the cache is a wrapper with the same methods, placed between them. A wrapper that keeps the interface and adds one behaviour is a <b>decorator</b>.",
+     "<b>The hard part is knowing when a stored result is still right.</b> A wrong cached vector doesn't crash. It quietly returns worse passages. So the key holds everything that changes the vector (your prediction: model, input type, text), and when in doubt it chooses a <i>miss</i>. Whitespace is tidied, but case is kept, because &ldquo;Right View&rdquo; may not mean &ldquo;right view&rdquo;, and an extra miss is cheaper than a wrong match.",
+     "<b>A cache is only an optimisation.</b> If its table can't be reached, the question goes to Voyage as if there were no cache. The cache must never be the reason a search fails.",
+     "<b>Then the surprise: correct is not the same as faster.</b> A cache only pays when looking up is cheaper than redoing the work. The measurements below show that from your laptop it isn't, and why."
+   ],
+   built:[
+     "<code>retrieval/embedding_cache.py</code>: <code>CachedQueryEmbeddings</code> (the decorator), <code>cache_key</code> (a SHA-256 fingerprint of model, input type and tidied text, joined with a separator so (&ldquo;ab&rdquo;,&ldquo;c&rdquo;) can't collide with (&ldquo;a&rdquo;,&ldquo;bc&rdquo;)), and <code>QueryEmbeddingStore</code>.",
+     "The race: two requests can miss on the same new question at once. &ldquo;Check, then insert&rdquo; still races, so the store uses one statement, <code>INSERT &hellip; ON CONFLICT DO NOTHING</code>, and the database settles it.",
+     "<code>query_embedding_cache</code> in <code>db/schema.py</code>, and Alembic migration <code>a9d3c7e15b20</code>, applied to Neon with your OK. <code>alembic check</code> found no drift.",
+     "<code>RetrievalEngine(query_cache=&hellip;)</code> is opt-in; the API opts in at startup. 13 new tests, 504 passing."
+   ],
+   code:`def cache_key(model: str, input_type: str, text: str) -> str:
+    raw = "\\x1f".join((model, input_type, text))   # separator: parts can't run together
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()`,
+   result:"<b>Correct:</b> a new question added one row; a repeat with messy spacing and an exact repeat added none, and all three returned the same passages. Across the measurements, only the two first-time questions reached Voyage. <b>But not faster from here:</b>",
+   bars:[
+     ["One round trip to Neon, India to Virginia", 266, ""],
+     ["Voyage call, no cache", 315, "cool"],
+     ["Cache lookup (about 5 round trips)", 1352, "hot"],
+     ["Keyword search in Neon", 1067, ""],
+     ["Vector search in Neon", 2052, ""],
+     ["Whole hybrid search, with a cache hit", 6867, ""]
+   ],
+   read:"<b>How to read this.</b> Each database visit is several round trips: a connection check, <code>BEGIN</code>, the query and <code>COMMIT</code>. At 266 ms each, the lookup costs four times the Voyage call it replaces. A whole search makes about 26 round trips, and Voyage is only 0.3 of its 6.9 seconds. The work is cheap; the distance is not. <b>What it changed:</b> the design now requires the API to run in the same region as Neon, US East (Virginia): Oracle's Ashburn region or Render's Virginia region. There a round trip should be around a millisecond (an estimate until we measure it deployed), the whole search should take tens of milliseconds, and the cache becomes far cheaper than Voyage. Its other job holds everywhere: every hit is one Voyage call not spent against the rate limit.",
+   decision:{chose:"Keep the cache as built, and fix the cause instead: deploy the API next to Neon. Re-measure there before optimising further.",
+     alts:["An in-memory layer in front of the table: a repeat inside one process would cost nothing. Worth it only if deployed timings say so.",
+           "Fewer round trips per search: one search opens four separate sessions, and the pre-ping adds a round trip to each. A real gain, but a change to shared database code, to be measured first.",
+           "Turn the cache off when running locally: faster on the laptop, but then local runs no longer test the path production uses."]},
+   ask:"<b>Look-back.</b> Run <code>poetry run uvicorn api.main:app</code>, open <code>localhost:8000/docs</code>, and ask <code>/v1/retrieve</code> a question nobody has asked yet, twice. In Neon's console, open Tables, then <code>query_embedding_cache</code>, and find its row. Try to break it: ask it again with extra spaces (no new row), then with one letter's case changed (a new row, by design). What did you see, and what felt awkward? Then, in two or three sentences of your own: what does the cache do, and why does its key hold exactly those three things? Last, a judgment call with no single right answer: given the timings, would you keep the cache as it is, add an in-memory layer, or turn it off locally, and why?",
+   source:{t:"Patterns for Building LLM-based Systems & Products (Eugene Yan)", u:"https://eugeneyan.com/writing/llm-patterns", q:"Read the Caching section (15 minutes). When is a cached result safe to reuse, and what does it cost when it isn't?"},
+   habit:["What would make this stored result wrong, and does the key capture all of it?","Before trusting an optimisation, time it where it will actually run."]},
+  {n:3, title:"Token bucket and keyword fallback", run:"Drain the bucket; hybrid answers from keywords with degraded: true", concept:"Graceful degradation", status:"done",
+   think:[
+     "<b>The problem.</b> Voyage is free, but only up to some rate. Past it, requests get refused. A public site can't control how many people ask at once, so the app limits <i>itself</i>, before Voyage has to.",
+     "<b>A token bucket</b> is a jar of tokens. Each Voyage call takes one. Tokens drip back at a steady rate (30 a minute by default, so one every 2 seconds), and the jar holds at most a minute's worth. A quiet spell fills it, which allows a short burst. A steady flood can only go as fast as the drip. When the jar is empty, the caller gets told how long until the next token.",
+     "<b>Order matters.</b> The bucket sits <i>behind</i> the cache. A question that's already cached never reaches Voyage, so it never takes a token, and it stays fully semantic even when the jar is empty.",
+     "<b>Then the choice: fail, or answer worse?</b> When there's no token, hybrid search still has its other half: keyword search in Postgres, which costs nothing. So hybrid answers from keywords alone and says so with <code>degraded: true</code>. The other strategies have no second half, so they return <code>503</code> with <code>Retry-After</code>.",
+     "<b>This week's reading warns against fallbacks</b>, and its reason is worth knowing. A fallback path runs only during trouble, so it's the least-tested code you have, and it runs exactly when things are already going wrong. Its advice: if you need one, run it all the time. Ours nearly does: the keyword half runs on <i>every</i> hybrid search. Only &ldquo;keywords <i>without</i> vectors&rdquo; is rare, and that rare case is what you'll test.",
+     "<b>How the flag travels.</b> Search runs deep inside the engine, sometimes in another thread (the chat agent runs it in a worker thread). Passing a <code>degraded</code> value back up through every layer would change every function signature on the way. Instead, each request gets a fresh flag object kept in a <code>ContextVar</code> (a variable whose value belongs to the current request, and follows it into threads). Search raises the flag, and records how long to wait; the route reads it as it builds the reply. The snippet below shows why it has to be a shared object, not a plain <code>True</code>/<code>False</code>. (The other session used a <code>threading.Event</code>; the fixes swapped it for a small object that can also carry the wait.)",
+     "<b>What the real run taught.</b> The reading's warning came true in our own code. Keyword search runs on every hybrid search, but always <i>alongside</i> vectors. Alone, it was never tested, and alone it mostly finds nothing: it needs every word of the question, and &ldquo;jhana&rdquo; matches no passage at all, because the texts write &ldquo;jhāna&rdquo;. The worst outcome wasn't the empty list. It was <code>/v1/answer</code> turning that empty list into a confident &ldquo;the texts don't cover this&rdquo;. A degraded answer is fine; a degraded answer that claims more than it knows is not."
+   ],
+   built:[
+     "Built in the other session; reviewed here. <code>core/limits.py</code>: <code>TokenBucket</code>, about 25 lines, thread-safe with a lock, with a clock you can swap out in tests.",
+     "<code>retrieval/embedding_cache.py</code>: after a cache miss, take a token. If there's none, or Voyage errors, raise <code>SemanticUnavailableError</code>.",
+     "<code>retrieval/query.py</code>: hybrid catches that error, searches by keyword only, and raises the request's flag. <code>degraded()</code> reads it.",
+     "<code>api/limits.py</code>: <code>check_request</code> gives every request a fresh flag. <code>/v1/retrieve</code>, <code>/v1/answer</code>, the playground and chat's final event all report <code>degraded</code>.",
+     "<code>API_VOYAGE_RPM</code> in <code>config/settings.py</code> sets the rate (default 30).",
+     "<b>Three fixes after the real run</b>, tests first: <code>/v1/answer</code> returns <code>503</code> (&ldquo;a keyword search found nothing, try again in N seconds&rdquo;) instead of a verdict it didn't earn; a warning in the server log whenever a search degrades; <code>Retry-After</code> from the bucket's real wait (about 2 s at 30 a minute), not a fixed 60.",
+     "Committed as <code>99a4013</code> on <code>feature/public-api-limits</code>, built from <code>main</code> in its own worktree with only step 3's lines. 519 tests pass there; the 8 step 3 tests live in <code>tests/api/test_fallback.py</code>, including one that runs a fake chat turn and checks that a flag raised in the agent's worker thread reaches the reply."
+   ],
+   code:`async def handle_request():
+    as_event.set(Event())                 # a fresh shared object for this request
+    await asyncio.to_thread(search)       # search runs in a worker thread
+    print(as_bool.get())                  # False: set(True) stayed in the thread's copy
+    print(as_event.get().is_set())        # True: both copies point to one Event
+
+def search():
+    as_bool.set(True)
+    as_event.get().set()`,
+   result:"<b>Your prediction:</b> &ldquo;A false, B true with keyword passages, C false&rdquo;. Right on all three flags. The surprise was B's passages: <b>none</b>. The real run, with one Voyage call a minute:",
+   table:[["Question","degraded","Passages"],
+     ["A, new: What did the Buddha teach about generosity?","false","5 good: SN 1.33, Iti 26, AN 5.47&hellip;"],
+     ["B, new: How should I deal with restlessness while meditating?","true","0"],
+     ["B2, new: What is the first jhana?","true","0"],
+     ["C, cached: What is the simile of the saw?","false","5 (the cache answered; no token needed)"],
+     ["B through /v1/answer","true","0, and the answer said the texts don't address it"],
+     ["B again, a minute later","false","5 good: AN 6.116 &ldquo;Restlessness&rdquo; first"]],
+   read:"<b>Why B found nothing</b> (counted in Neon). Keyword search turned B into <code>deal &amp; restless &amp; medit</code>: &ldquo;restless&rdquo; is in 122 passages, &ldquo;medit&rdquo; in 921, &ldquo;deal&rdquo; in only 29, and no passage has all three. B2 became <code>first &amp; jhana</code>, and &ldquo;jhana&rdquo; is in 0 passages. That's the parked &ldquo;keyword search needs every word&rdquo; issue, now with new evidence; it stays eval-gated.<br><br><b>How to read the snippet.</b> A thread doesn't share the request's context. It gets a <i>copy</i>. Setting a new value inside the copy changes only the copy, so the request never sees <code>True</code>. An <code>Event</code> is an object: both copies hold the same one, so raising it in the thread is visible to the request.",
+   decision:{chose:"Hybrid degrades to keywords with a flag on the reply. The other strategies refuse with 503. A ContextVar holds a per-request Event.",
+     alts:["Return the flag with the results (e.g. a field on SearchResponse): explicit and easy to follow, but every retriever, the agent and the evals would change signatures for one bit.",
+           "Put it on each result: an empty result list couldn't carry it, and it's a fact about the search, not about one passage.",
+           "Raise an error and let the client retry: honest, but throws away the keyword results that are often good enough.",
+           "No bucket; let Voyage refuse us: simpler, but we'd learn the limit from errors, and the provider's punishment for repeat offenders is out of our hands."]},
+   ask:"Start the API with one Voyage call a minute: <code>API_VOYAGE_RPM=1 poetry run uvicorn api.main:app</code>. Within one minute, send three questions to <code>/v1/retrieve</code> with strategy <code>hybrid</code>: <b>A</b>, a question nobody has asked before; <b>B</b>, a second new question; <b>C</b>, &ldquo;What is the simile of the saw?&rdquo;, already cached in step 2. <b>Predict</b>, for each: <code>degraded</code> true or false? And for B: what kind of passages come back, and could the list be empty?",
+   source:{t:"Avoiding fallback in distributed systems (Jacob Gabrielson, Amazon Builders' Library)", u:"https://builder.aws.com/content/3EuS9Sakq7L3VLQIF3qzfMfke1Y/avoiding-fallback-in-distributed-systems", q:"Read the Introduction, then \"Convert fallback into failover\" and the Conclusion (20 minutes). What makes a fallback dangerous, and does our keyword fallback have that problem?"},
+   habit:["When this part fails, what does the user get, and is it still honest?","Test the fallback on its own, the way it will actually run when it's needed."]},
+  {n:4, title:"Per-IP limits and a daily LLM cap", run:"Hammer the API; get 429 with Retry-After, then 503 at the cap", concept:"Rate limiting a shared resource", status:"done",
+   think:[
+     "<b>Two different jobs, two different tools.</b> A limit can protect <i>fairness</i> (one visitor can't crowd out the others) or the <i>budget</i> (the whole site can't spend more than the free tier allows). This week's reading makes the same split: limiters that look at one user, and &ldquo;load shedders&rdquo; that look at the whole system.",
+     "<b>Fairness: a bucket per visitor.</b> The same <code>TokenBucket</code> from step 3, one per visitor and kind of request: reading the texts 120 a minute, search and answer 10, chat 3. Separate buckets, so a burst of searching never blocks reading. Over the limit: <code>429 Too Many Requests</code> with <code>Retry-After</code>.",
+     "<b>Budget: one counter for everyone.</b> The Voyage bucket (step 3) guards embeddings. A daily cap guards the language model: 100 turns a day across all visitors, reset at midnight UTC. When it's used up, answer and chat return <code>503</code>, and search and reading carry on. 503, not 429: it isn't this visitor's fault, and retrying in a minute won't help.",
+     "<b>Who is &ldquo;a visitor&rdquo;?</b> Their IP address. But on the server, every request arrives from Caddy, the proxy in front of the API. The real address comes in an <code>X-Forwarded-For</code> header, and any client can write that header too. So it's believed only when the request comes from Caddy's fixed address (<code>FORWARDED_ALLOW_IPS</code> in <code>deploy/compose.yaml</code>).",
+     "<b>Where the counts live: in memory.</b> A dictionary of at most 10,000 visitors, dropping the longest-idle first. No database round trips (remember the 266 ms), but it only works with one process, so the Dockerfile runs exactly one uvicorn worker, and a restart forgets every count."
+   ],
+   built:[
+     "Built in the other session; reviewed here. <code>api/limits.py</code>: <code>Limits.check_client</code> picks the kind from the method and path, keys a bucket on (kind, IP), and raises 429. <code>Limits.reserve_turn</code> counts the day's model turns and raises 503 at the cap.",
+     "<code>check_request</code>, the dependency every route already has from step 3, now calls <code>check_client</code> first.",
+     "<code>/v1/answer</code>, <code>/v1/chat</code> and the playground (when it writes an answer) call <code>reserve_turn()</code>.",
+     "<code>APISettings</code>: <code>API_SEARCH_RPM</code>, <code>API_CHAT_RPM</code>, <code>API_READ_RPM</code>, <code>API_DAILY_LLM_LIMIT</code>.",
+     "<b>Two fixes after the real run</b>, tests first: <code>/v1/answer</code> is charged against the day only just before the model is called (the &ldquo;not covered&rdquo; and busy replies were spending turns without one); and answer now shares chat's rate, 3 a minute, because both cost a model call. At 10 a minute one visitor could spend the whole day in ten minutes; at 3 it takes over half an hour.",
+     "Committed as <code>da24cfd</code> on <code>feature/public-api-limits</code>, step 4's lines only. 524 tests pass there."
+   ],
+   result:"<b>Your prediction:</b> &ldquo;200, 200, 200, 429, 200, 429, 429, then 200 and 503&rdquo;. Eight of nine. Requests 1&ndash;3 were sent at once, because a token drips back every 20 seconds and each search takes about 7 from India.",
+   table:[["#","Request","Predicted","Got"],
+     ["1&ndash;3","three /v1/retrieve","200 &times;3","200 &times;3"],
+     ["4","fourth retrieve","429","429, Retry-After 20"],
+     ["5","GET /v1/stats","200","200: reading has its own bucket"],
+     ["6","/v1/answer","429","429, Retry-After 12: answer shared search's bucket"],
+     ["7","retrieve with X-Forwarded-For: 203.0.113.9","429","<b>200</b>: logged as from 203.0.113.9"],
+     ["8","/v1/answer after a token","200","200"],
+     ["9","/v1/chat","503","503, &ldquo;Daily answer limit reached&rdquo;"]],
+   read:"<b>Why request 7 got through.</b> Uvicorn believes <code>X-Forwarded-For</code> only from addresses it trusts, and unless <code>FORWARDED_ALLOW_IPS</code> is set it trusts <code>127.0.0.1</code>: your laptop. Locally, you <i>were</i> the trusted proxy, so the header you wrote was believed. <b>On the server it's safe</b>, because trust is set in two places and both are right: compose sets <code>FORWARDED_ALLOW_IPS</code> to Caddy's fixed address (and the API's port isn't open), and Caddy, by its docs, ignores any <code>X-Forwarded-For</code> a client sends and writes the real address itself. The lesson: a header is only as trustworthy as whoever is allowed to set it.",
+   code:`if request.method == "GET":
+    kind, rate = "read", self.settings.read_rpm
+elif request.url.path.rstrip("/") in MODEL_ROUTES:   # /v1/chat, /v1/answer
+    kind, rate = "model", self.settings.chat_rpm
+else:
+    kind, rate = "search", self.settings.search_rpm
+key = (kind, request.client.host)`,
+   decision:{chose:"In-memory token buckets per (kind, IP) for fairness; one in-memory daily counter for the model budget; one worker process.",
+     alts:["Keep counts in Redis, as Stripe does: shared by many processes and survives restarts, but it's another service to host, and there's no free one next to the API.",
+           "Keep counts in Postgres (Neon): already there, but every request would pay extra round trips just to be counted.",
+           "Let the CDN or proxy do it: blocks abuse before it reaches the API, but it knows nothing about which requests cost a model call.",
+           "A fixed window (&ldquo;10 per calendar minute&rdquo;): simpler, but a visitor can send 10 at 0:59 and 10 more at 1:00."]},
+   ask:"<b>Quick recall first, one line:</b> in step 3, why did the cached question C never touch the token bucket?<br><br><b>Then predict.</b> I start the API with <code>API_SEARCH_RPM=3 API_DAILY_LLM_LIMIT=1</code> and send, quickly and in this order, from your laptop: <b>1&ndash;3.</b> three <code>/v1/retrieve</code>; <b>4.</b> a fourth <code>/v1/retrieve</code>; <b>5.</b> <code>GET /v1/stats</code>; <b>6.</b> <code>/v1/answer</code>; <b>7.</b> the fourth retrieve again, now with the header <code>X-Forwarded-For: 203.0.113.9</code>. Then, after waiting for a token: <b>8.</b> <code>/v1/answer</code>; <b>9.</b> <code>/v1/chat</code>. Predict each status code.",
+   source:{t:"Scaling your API with rate limiters (Paul Tarjan, Stripe)", u:"https://stripe.com/blog/rate-limiters", q:"Read it all (about 8 minutes, well under the 20-minute cap). Which of its four limiters do we have, which one protects the budget, and what should a limited client be told?"},
+   habit:["Is this limit protecting fairness between users, or the budget? They need different tools.","Who is allowed to set this header, and do I trust them?"]},
+  {n:5, title:"History caps, CORS, /healthz, /v1/stats", run:"Oversized history gets 422; another origin is allowed or refused", concept:"Trust boundaries in a browser app", status:"done",
+   think:[
+     "<b>A trust boundary</b> is the line where data from someone you don't control comes in. For a public API, that's every request. The console is ours, but nothing forces a request to come from it: anyone can call the API with <code>curl</code> or a script.",
+     "<b>So limits live on both sides, for different reasons.</b> The console caps a question at 4,000 characters and trims chat history to 2,000 per message and 8,000 in all. That's for the visitor: normal use never hits an error. The server enforces the same numbers, because it's the only side that can't be bypassed. Each field a visitor sends either has a bound or costs us: history goes into the model's prompt (Groq tokens), <code>k</code> sets how much the database works, <code>document_ids</code> sets how big a query gets. Over a bound: <code>422</code>.",
+     "<b>CORS.</b> Your site will live on Cloudflare Pages and the API on the VM: two different <i>origins</i> (scheme + host + port). Browsers don't let a page read responses from another origin unless that origin says it may. CORS is how the API says it: &ldquo;pages from <code>https://meditation-assistant.pages.dev</code> may read my responses&rdquo;. It names one origin exactly, never <code>*</code>. With no origin set (local use), the API adds no CORS headers at all.",
+     "<b>A JSON POST from another origin</b> is &ldquo;preflighted&rdquo;: the browser first sends an <code>OPTIONS</code> request asking whether the real one is allowed. That's why the API also lists the methods and headers it accepts, and &ldquo;exposes&rdquo; <code>Retry-After</code>, so the console's JavaScript can read the wait from a 429.",
+     "<b><code>/healthz</code> does nothing, on purpose.</b> Docker asks it every few seconds whether the process is alive. If it touched Neon, &ldquo;API is up&rdquo; would depend on &ldquo;database is up&rdquo;, and every check would use database time. <code>/v1/stats</code> is the separate, real summary for the Statistics page.",
+     "<b>The question cache, once public.</b> Visitors' questions can be personal. When an origin is set, the cache keeps only the fingerprint and the vector, not the question's text, and stops adding rows at 1,000 so the free database can't fill up."
+   ],
+   built:[
+     "Built in the other session; reviewed here. <code>api/routes/chat.py</code>: history messages at most 2,000 characters and 8,000 together (a validator), six messages at most. <code>api/schemas.py</code>: retrieve questions at most 4,000 characters, <code>k</code> at most 20. Playground <code>document_ids</code> at most 100.",
+     "<code>api/main.py</code>: <code>CORSMiddleware</code> when <code>API_WEB_ORIGIN</code> is set (an exact <code>https://</code> origin, checked by a pattern), and <code>/healthz</code>. <code>api/routes/status.py</code>: <code>/v1/stats</code>.",
+     "<code>retrieval/embedding_cache.py</code>: <code>public_limit</code>, an empty text and a row cap of 1,000 when public.",
+     "<b>One fix after the real run</b>, test first: <code>api/errors.py</code>, a small middleware inside CORS that logs an unexpected exception and returns <code>500 {\"detail\": \"Something went wrong. Please try again.\"}</code> with CORS headers. Before it, Starlette answered crashes outside the CORS layer, so a server bug showed up in the browser as a CORS error. It steps aside if a chat stream has already started sending.",
+     "Committed as <code>62c2448</code> on <code>feature/public-api-limits</code>. 529 tests pass there."
+   ],
+   result:"<b>Your prediction:</b> &ldquo;200, 400, 200 and yes it runs, 200, 422, 200&rdquo;. All six right, including the one that matters most.",
+   table:[["#","Request","Got"],
+     ["1","retrieve, no Origin","200, 5 passages, no CORS headers"],
+     ["2","preflight from evil.example","400, &ldquo;Disallowed CORS origin&rdquo;"],
+     ["3","real POST from evil.example","<b>200 in 5.7 s, 5 passages</b>, but no Access-Control-Allow-Origin"],
+     ["4","preflight from the Pages site","200, Pages origin allowed"],
+     ["5","chat with 7 history messages","422, &ldquo;at most 6 items&rdquo;"],
+     ["6","GET /healthz","200, instantly"]],
+   read:"<b>What request 3 teaches.</b> The server did all the work; only a browser would then refuse to show the answer to evil.example's page. So CORS protects <i>visitors</i> (another site can't read our answers in their browser), and does nothing for <i>our budget</i>: a script or another server gets the full answer. Steps 3 and 4 guard the budget, which is why we need both.<br><br><b>Two more findings.</b> The new cache row's text was empty, as designed, but hashing a guessed question found its row, and vectors can be partly turned back into text: &ldquo;not readable&rdquo;, not &ldquo;anonymous&rdquo;. No code change; say it honestly on the site later. And an unexpected <code>500</code> carried no CORS headers while a <code>422</code> did. That's fixed now (below).",
+   code:`app.add_middleware(UnexpectedErrors)       # added first, so it sits inside CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.web_origin],   # exactly one, never "*"
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+    expose_headers=["Retry-After"],        # so the console can read the wait
+)`,
+   decision:{chose:"Limits enforced by the server and mirrored by the console; CORS naming exactly the Pages origin; a health check that touches nothing; a public cache without question text.",
+     alts:["Trust the console's limits alone: less code, but any script skips them.",
+           "<code>allow_origins=[\"*\"]</code>: our API uses no cookies, so no visitor's data would leak, but any website could build on our free budget from its own visitors' browsers.",
+           "Serve the API under the Pages domain through a proxy: one origin, so no CORS at all, but one more moving part, and a Cloudflare Function sits in every request.",
+           "Don't cache public questions at all: simplest for privacy, but every repeat spends a Voyage call."]},
+   ask:"I start the API with <code>API_WEB_ORIGIN=https://meditation-assistant.pages.dev</code> and send, from the terminal with <code>curl</code>: <b>1.</b> <code>POST /v1/retrieve</code> with no <code>Origin</code> header; <b>2.</b> the preflight a browser on <code>https://evil.example</code> would send (<code>OPTIONS /v1/retrieve</code> with that <code>Origin</code>); <b>3.</b> the real <code>POST /v1/retrieve</code> with <code>Origin: https://evil.example</code>; <b>4.</b> the same preflight from the real Pages origin; <b>5.</b> <code>POST /v1/chat</code> with seven history messages; <b>6.</b> <code>GET /healthz</code>. <b>Predict</b> each status code. And for 3: does the server run the search?",
+   source:{t:"Cross-Origin Resource Sharing (CORS) (MDN)", u:"https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS", q:"Read the introduction, \"Functional overview\", \"Simple requests\" and \"Preflighted requests\" (about 10 minutes). Who enforces CORS: the browser or the server? And what does that mean for request 3?"},
+   habit:["If someone skips my client entirely, what can they send, and what does it cost me?","Who does this protection actually protect: my users, or me?"]},
+  {n:6, title:"A slim container", run:"The API runs in Docker with no PyTorch or Streamlit installed", concept:"Dependency boundaries", status:"done",
+   think:[
+     "<b>A dependency boundary.</b> The API imports a small part of what this project installs. Ingestion's chunker pulls in PyTorch (372 MB on its own) and the Streamlit workspace pulls in Streamlit, Plotly and UMAP. On a free VM with a few GB of disk and RAM, carrying them costs space, build time, and more code that could have a security hole, for nothing.",
+     "<b>Poetry groups draw the line.</b> <code>main</code> holds what the API needs; <code>ingestion</code>, <code>workspace</code> and <code>dev</code> hold the rest. Locally, <code>poetry install</code> still installs every group, so nothing changes for you. The image installs <code>--only main</code>. And the line is <i>checked</i>, not hoped for: the build fails if <code>torch</code> or <code>streamlit</code> sneaks back in through some dependency.",
+     "<b>A two-stage build.</b> Stage one has Poetry and builds a virtual environment. Stage two starts clean and copies in only that environment and the seven code folders the API uses. Poetry, its caches and build tools stay behind in stage one.",
+     "<b>An allow-list for what Docker sees.</b> The ignore file starts by ignoring everything (<code>**</code>) and lets back in only the dependency files and code folders. So <code>.env</code>, notebooks and <code>data/</code> can't end up in the image by accident, even when someone adds a new file.",
+     "<b>Config comes from outside</b> (Twelve-Factor's &ldquo;Config&rdquo;). The same image runs anywhere; keys are never inside it. Compose mounts the three keys as files under <code>/run/secrets</code>, and the settings read them from there. Plain settings, like the Groq-only switch, come in as environment variables.",
+     "<b>Locked down.</b> It runs as an unprivileged user, on a read-only filesystem, with one worker (step 4's counts live in memory: Twelve-Factor says processes should keep no state, and we break that on purpose). <code>LLM_GROQ_ONLY=true</code> refuses any model that isn't Groq's and drops paid fallbacks: the $0 rule enforced in code, not by memory."
+   ],
+   built:[
+     "Built in the other session; reviewed here. <code>Dockerfile</code> (two stages, health check on <code>/healthz</code>) and <code>Dockerfile.dockerignore</code> (allow-list).",
+     "<code>pyproject.toml</code>: the <code>ingestion</code> and <code>workspace</code> groups; <code>alembic</code> moves to main. <code>poetry.lock</code> regenerated.",
+     "<code>config/settings.py</code>: <code>secrets_dir</code> for <code>/run/secrets</code>, and <code>groq_only</code>, enforced in <code>retrieval/llm_client.py</code>.",
+     "CI (<code>.github/workflows/quality.yml</code>): a job that builds the image, smoke-tests it with no network, and scans it for known vulnerabilities. <code>deploy/</code>: Compose, Caddy, Oracle Terraform and the release scripts, for the deploy itself.",
+     "No fixes needed. Committed as <code>7e6ced3</code> on <code>feature/public-api-limits</code>: the image, the groups, the settings and CI's image job. 530 tests pass there, and CI's offline smoke test passes against an image built from the branch. <code>deploy/</code> and CI's console job wait for the deploy and the console work."
+   ],
+   result:"<b>Your prediction:</b> &ldquo;around 600 MB, yes it works, about 300 MB&rdquo;. Right on all three, a little high on memory.",
+   table:[["Measure","Predicted","Got"],
+     ["Image size","about 600 MB","644 MB (Python libraries 332 MB, Python 39 MB, no PyTorch)"],
+     ["Build from scratch","","62 s"],
+     ["/v1/answer, first try","works","200 in 8.5 s, 4 citations, degraded: false"],
+     ["/v1/chat","","200 in 37 s (several searches from India; asked to clarify the saw question, the known ranking issue)"],
+     ["Memory","about 300 MB","222 MiB idle, 247 MiB peak"],
+     ["Lockdown","","runs as user 10001; can't write its own files; torch, streamlit, sentence-transformers absent"]],
+   read:"<b>How to read it.</b> The image still carries 332 MB of libraries, but what's in it is what the API imports: litellm (37 MB) is now the biggest, not PyTorch. 247 MiB fits Oracle's 6 GB VM easily, and even Render's 512 MB free plan. The keys came only from files in <code>/run/secrets</code>: no <code>.env</code>, nothing in the environment, and every call worked. <b>One thing to watch:</b> the VM is in Hyderabad (Ashburn had no free capacity) and Neon is in Virginia, so searches there will be about as slow as on your laptop (7 s). The design already says to measure from the VM before moving anything.",
+   code:`RUN poetry install --only main --no-root --no-ansi && \\
+    .venv/bin/python -c "import importlib.util as u; \\
+      assert not any(u.find_spec(m) for m in ['torch','streamlit'])"`,
+   decision:{chose:"Poetry groups and a two-stage image with an allow-listed build context; keys as mounted files; Groq-only enforced in code.",
+     alts:["One image for everything: simpler to reason about, but PyTorch and Streamlit ride along on a small free VM.",
+           "A separate requirements file for the API: works, but two dependency lists drift apart; groups keep one lock file.",
+           "Keys as environment variables: easiest, but they show up in <code>docker inspect</code> and in crash dumps; files under <code>/run/secrets</code> don't.",
+           "Trust the config to name only Groq models: one typo in a role setting and a paid fallback could run. The switch makes it impossible, not just unlikely."]},
+   ask:"I build the image fresh and run it the way Compose will: read-only, as the unprivileged user, the three keys only as files in <code>/run/secrets</code>, with <code>LLM_GROQ_ONLY=true</code> and Compose's model settings. Then I ask <code>/v1/answer</code> a question. <b>Predict:</b> 1) the image's size (your full development environment is 1.6 GB, of which PyTorch alone is 372 MB); 2) does <code>/v1/answer</code> work on the first try, and if not, what breaks?; 3) about how much memory it uses while answering.",
+   source:{t:"The Twelve-Factor App", u:"https://12factor.net/", q:"Read II. Dependencies, III. Config and VI. Processes (about 15 minutes). Which of the three does this container follow, and which does it break on purpose?"},
+   habit:"What does this process actually need, and how would I notice if something else crept in?"},
+  {n:7, title:"Deploy: Render, after Oracle had no room", run:"The API answers publicly; searches timed; rate limits see the real visitor", concept:"Infrastructure as code, and whose word to trust", status:"done",
+   think:[
+     "<b>Plan, then apply.</b> Terraform describes the server as code. A <i>plan</i> is a dry run: it compares the code with what exists and lists what would change (here, 6 things to add). <i>Apply</i> makes the changes. If apply fails halfway, what succeeded is written to the state, so the next apply retries only what's missing.",
+     "<b>Free has its own failure modes.</b> Oracle's Always Free VM can only be made in your home region, Hyderabad, and Hyderabad answered &ldquo;Out of host capacity&rdquo; twice. Nothing was wrong with our code; the free pool was empty. The fallback was already in the design: Render's free plan, in Virginia, next to Neon.",
+     "<b>Put the server next to its database.</b> Step 2 measured 266 ms per round trip from India to Neon, and about 26 trips per search. Next to Neon a trip takes about a millisecond, so those trips nearly vanish. What's left is one trip from the visitor to the server.",
+     "<b>Who is calling?</b> Per-visitor limits key on the visitor's address, but behind proxies the server sees the last proxy. Each proxy appends the address it saw to <code>X-Forwarded-For</code>. Uvicorn reads that header from the right, skips the hops it trusts, and stops at the first one it doesn't. Trust too little and every &ldquo;visitor&rdquo; is a proxy. Trust <code>*</code> and uvicorn takes the leftmost entry, which the client writes itself.",
+     "<b>Free plans sleep.</b> Render stops the service after 15 minutes without traffic and starts it again on the next request. That wait is the price of $0; step 8 is about telling the visitor."
+   ],
+   built:[
+     "<code>render.yaml</code>, a Render Blueprint: Docker, free plan, Virginia, a health check on <code>/healthz</code>, Compose's settings, and the three keys as secrets entered only in Render's dashboard (you pasted them in yourself). PR #26.",
+     "<code>FORWARDED_ALLOW_IPS</code>: 127.0.0.1, 10.0.0.0/8 and Cloudflare's published ranges, checked first against uvicorn's own parser on the laptop. PR #27.",
+     "No application code changed. The Oracle stack keeps its network for a later retry."
+   ],
+   result:"<b>Your predictions:</b> &ldquo;about the same&rdquo; for the Hyderabad VM against your laptop (never measured: Oracle had no room), &ldquo;my real IP&rdquo; (right, on the third try) and &ldquo;about 1 minute&rdquo; to wake (72.4 s).",
+   table:[["Measure","Got"],
+     ["Repeat search from India","0.40&ndash;0.44 s (6.9 s when the laptop talked to Neon); the server's own part about 0.15 s"],
+     ["/v1/answer","200 in 2.6 s, 4 citations, not degraded"],
+     ["Client IP, no setting","three rotating 10.x proxies: 12 of 12 searches allowed (the limit is 10)"],
+     ["Try 1: 10.0.0.0/8","every visitor is 127.0.0.1: one shared bucket"],
+     ["Try 2: + 127.0.0.1","rotating Cloudflare addresses: 12 of 12 allowed"],
+     ["Try 3: + Cloudflare's ranges","<b>your real IP</b>, even with a forged header; 429 on the 11th search"],
+     ["Wake after 19 idle minutes","72.4 s, then the first search 10.5 s"]],
+   read:"<b>How to read the client-IP rows.</b> The chain is visitor &rarr; Cloudflare &rarr; Render's balancer (10.x) &rarr; a local proxy (127.0.0.1) &rarr; the app. Each try trusted one more layer, and the answer moved one hop to the left. Try 1 also shows a quiet trap: writing the list <i>replaced</i> uvicorn's default (127.0.0.1) instead of adding to it, so a default nobody had written down disappeared.",
+   code:`# render.yaml (excerpt)
+- key: FORWARDED_ALLOW_IPS
+  value: "127.0.0.1,10.0.0.0/8,173.245.48.0/20,…,2c0f:f248::/32"
+  # never "*": uvicorn would then take the leftmost entry, which the client writes`,
+   decision:{chose:"Render's free plan in Virginia, created from a Blueprint, with every proxy layer trusted by address.",
+     alts:["Wait for Oracle capacity: a server that never sleeps, but no date.",
+           "Oracle in a region with room: Always Free resources exist only in the home region.",
+           "<code>FORWARDED_ALLOW_IPS=\"*\"</code>: one line, and it seems to work, but anyone can claim any address and step around the limits."]},
+   ask:"In a few sentences: why did try 3 see your real address when try 1 made every visitor the same one?",
+   source:{t:"Render: Deploy a FastAPI App", u:"https://render.com/docs/deploy-fastapi", q:"What does Render need from the app to run it, and what does the free plan trade away?"},
+   habit:["Is my server next to the thing it talks to most?","Which hops sit between the caller and my code, and which of them do I trust to say who is calling?"]},
+  {n:8, title:"The public site and a cold-start banner", run:"Open the site after a quiet spell; the banner says why you wait and for how long", concept:"Visibility of system status", status:"done",
+   think:[
+     "<b>Visibility of system status</b> is the first of NN/g's ten usability heuristics: keep people informed about what is going on, within a reasonable time. A blank page saying &ldquo;Waking the server&hellip;&rdquo; for a minute fails it twice: it doesn't say why, and it doesn't say for how long.",
+     "<b>Size the wait from a measurement, not a guess.</b> Step 7 measured 72 s to wake. The old gate tried 8 times, 8 s each, 3 s apart, and gave up after about 85 s: barely more than one wake, so a slightly slow one would end in an error. The banner now keeps trying for 150 s, about twice the measurement, before it says the server may be down.",
+     "<b>Say little at first.</b> Most visits find the server awake and get an answer in under a second, so for the first 5 seconds the page only says &ldquo;Connecting to the server&hellip;&rdquo;. After that it explains that the server sleeps after 15 minutes without visitors and that waking it usually takes about a minute, and a timer counts up.",
+     "<b>Screen readers too.</b> The sentence sits in a <code>role=\"status\"</code> region, which a screen reader reads aloud whenever it changes. The ticking timer sits outside it, or it would be read out every second.",
+     "<b>Two sites.</b> The app replaced the static reader at <code>meditation-assistant.pages.dev</code>. The reader, a snapshot that needs no API, moved to its own address as a Cloudflare Worker that serves only files. Every path on both returns the page, so a shared link or a refresh never gives a 404."
+   ],
+   built:[
+     "<code>console/src/wake.ts</code>: the deadline, the wording and the timer, with 4 tests written first. <code>main.tsx</code>: the health check retries until the deadline, then shows an error with a Try again button.",
+     "<code>deploy/pages.sh</code> checks HTTPS, CORS, statistics and a library read against the live API before it builds and deploys. <code>deploy/reader.sh</code> and <code>deploy/reader/wrangler.jsonc</code> publish the reader Worker.",
+     "Merged as PR #28. CI's new console job passed on its first run."
+   ],
+   result:"<b>Your prediction:</b> &ldquo;about 75 seconds, no error&rdquo;. Right: 77 s, no error.",
+   table:[["Seconds after opening","What happened"],
+     ["0.7","first health check; Render holds it while the server boots"],
+     ["5","the banner switches from &ldquo;Connecting&hellip;&rdquo; to the explanation and a timer"],
+     ["8.8, then about every 11 s","each try gives up at 8 s; the next starts 3 s later"],
+     ["about 68","the server is up (a check sent from the terminal at 53 s got 200 at 68 s)"],
+     ["76.6","the next try starts and gets 200 in 0.4 s"],
+     ["77","<b>the workspace appears</b>"]],
+   read:"<b>Where the last 9 seconds went.</b> The try after 64.6 s should have started at 67.6 s, just as the server came up. It started at 76.6 s, because TanStack Query doesn't retry while the tab is hidden, and the test tab was in the background. A visitor watching the page would have seen the workspace at about 68&ndash;70 s. Someone who switches tabs stops sending requests, and the server keeps waking anyway: the first request started it. Then a real question through the site: 200 in 8.4 s, two of four passages cited, not degraded.",
+   code:`export const WAKE_DEADLINE_MS = 150_000; // about twice the 72 s measured
+export const QUIET_MS = 5_000;           // most visits finish before this
+
+export function wakeMessage(elapsedMs: number): string {
+  if (elapsedMs < QUIET_MS) return "Connecting to the server…";
+  return "The server sleeps after 15 minutes without visitors. " +
+    "Waking it usually takes about a minute.";
+}`,
+   decision:{chose:"Wait up to 150 s; stay quiet for 5 s, then explain with a timer; give the reader its own address so it never waits.",
+     alts:["A progress bar: looks precise, but nobody knows how far along the wake is, so it would make up a number.",
+           "Ping the API every 14 minutes to keep it awake: no wait for anyone, but it runs the service all month, about 744 of Render's 750 free hours.",
+           "Show the reader during the wait: something to read at once, but it's a different page. A link from the banner might do the same job (in the arc's Ideas)."]},
+   ask:"Why does the banner wait up to 150 s instead of stopping at the 72 s that was measured?",
+   source:{t:"10 Usability Heuristics for User Interface Design (NN/g)", u:"https://www.nngroup.com/articles/ten-usability-heuristics/", q:"Read #1, Visibility of system status (about 5 minutes). During a one-minute wait, what does a visitor need to know, and what can they do with it?"},
+   habit:"What does the person waiting see, and does it tell them why and for how long?"}
+];
+
+// Boxes in the diagram: [label, sublabel, step, x, y, w]
+const boxes = [
+  ["Visitor","question + history",null,90,14,240],
+  ["Per-IP rate limit","429 + Retry-After",4,90,94,240],
+  ["POST /v1/answer","thin route",1,90,174,240],
+  ["Query embedding cache","Neon table",2,90,254,240],
+  ["Token bucket","rate is a setting",3,90,334,240],
+  ["Voyage embed","measured: 25+ a minute",0,90,414,240],
+  ["Hybrid search","dense + keyword, Neon",1,90,494,240],
+  ["LLM answer","daily cap → 503",4,90,574,240],
+  ["Answer + citations","degraded: true | false",1,90,654,240],
+  ["Keyword only","fallback",3,370,494,160]
+];
+
+const state = Object.fromEntries(steps.map(s => [s.n, s.status]));
+const col = st => st === "done" ? "var(--teal)" : st === "next" || st === "review" ? "var(--claret)" : "var(--line)";
+document.getElementById("boxes").innerHTML = boxes.map(([t, sub, n, x, y, w]) => {
+  const st = n === null ? "todo" : state[n];
+  const badge = n === null ? "" : `<circle cx="${x + w - 2}" cy="${y + 2}" r="14" fill="${st === "done" ? col(st) : "var(--bg)"}" stroke="${col(st)}" stroke-width="2.5"/><text x="${x + w - 2}" y="${y + 7}" text-anchor="middle" font-weight="800" font-size="14" fill="${st === "done" ? "#fff" : st === "next" || st === "review" ? "var(--claret)" : "currentColor"}">${n}</text>`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="52" rx="8" fill="var(--panel)" stroke="${st === "todo" ? "var(--line)" : col(st)}" stroke-width="${st === "todo" ? 1.5 : 2.5}"/>
+  <text x="${x + 14}" y="${y + 23}" font-weight="600" fill="currentColor">${esc(t)}</text>
+  <text x="${x + 14}" y="${y + 42}" font-size="13" fill="var(--soft)">${esc(sub)}</text>${badge}`;
+}).join("");
+for (const el of document.querySelectorAll(".fb")) el.style.stroke = "var(--claret)";
+for (const el of document.querySelectorAll(".fbt")) el.style.fill = "var(--claret)";
+
+const label = {done:"done", next:"next", review:"built: your look-back", todo:"to do"};
+document.getElementById("track").innerHTML = steps.map(s =>
+  `<li class="${s.status}"><span class="n">${s.n}</span><span>${esc(s.title)}</span><span class="tag">${label[s.status]}</span></li>`).join("");
+
+const list = a => `<ul>${a.map(x => `<li>${x}</li>`).join("")}</ul>`;
+document.getElementById("steps").innerHTML = `<h2>The steps</h2><p>Each step ends with something new you can run by hand. Before each step you predict; after it you explain it back in your own words, and those words go into the arc notes.</p>` +
+  steps.filter(s => s.status !== "todo").map(s => `
+  <article class="step" id="step-${s.n}">
+    <h2>Step ${s.n}: ${esc(s.title)}</h2>
+    <div class="meta"><span class="pill ${s.status}">${label[s.status]}</span><span class="pill">${esc(s.concept)}</span><span class="pill">Run it: ${esc(s.run)}</span></div>
+    <div class="cols">
+      <div>
+        <h3>How to think about it</h3>
+        ${s.think.map(p => `<p>${p}</p>`).join("")}
+      </div>
+      <div>
+        ${s.built ? `<h3>What was built</h3>${list(s.built)}` : ""}
+        ${s.code ? `<pre><code>${esc(s.code)}</code></pre>` : ""}
+        ${s.result ? `<h3>What happened</h3><p>${s.result}</p>` : ""}
+        ${s.table ? `<table class="runs">${s.table.map((r, i) => `<tr>${r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join("")}</tr>`).join("")}</table>` : ""}
+        ${s.bars ? `<div class="bars">${s.bars.map(([l, ms, c]) => `<div class="bar ${c}"><span>${esc(l)}</span><b>${ms.toLocaleString("en")} ms</b><i style="width:${Math.max(2, ms / Math.max(...s.bars.map(x => x[1])) * 100).toFixed(1)}%"></i></div>`).join("")}</div>` : ""}
+        ${s.read ? `<p>${s.read}</p>` : ""}
+        ${s.decision ? `<h3>The decision</h3><p>${s.decision.chose}</p><p><b>Alternatives weighed:</b></p>${list(s.decision.alts)}` : ""}
+        ${s.ask ? `<div class="ask"><b>${s.status === "done" ? "Optional look-back" : s.status === "review" ? "Your move" : "Your move: predict before the real run."}</b><p>${s.ask}</p></div>` : ""}
+        <h3>Read</h3>
+        <p><a href="${s.source.u}">${esc(s.source.t)}</a>. ${esc(s.source.q)}</p>
+      </div>
+    </div>
+  </article>`).join("") +
+  (steps.some(s => s.status === "todo") ? `<article class="step"><h2>Still to come</h2>${list(steps.filter(s => s.status === "todo").map(s => `<b>Step ${s.n}: ${esc(s.title)}.</b> ${esc(s.run)}. <i>${esc(s.concept)}.</i>`))}</article>` : "");
+
+document.getElementById("habits").innerHTML = steps.filter(s => s.habit).flatMap(s =>
+  [].concat(s.habit).map(h => `<li>${esc(h)}<small>From step ${s.n}: ${esc(s.title)}</small></li>`)).join("");
+}
+</script>
+</body>
+</html>
