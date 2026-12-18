@@ -341,4 +341,78 @@ The budget is $0.
 
 ## Verdict
 
-*Empty until Phase 2's eval runs.*
+**2026-12-18: do not promote.** `sutta_map` beat neither control on the slice, and it did clearly worse
+on `retrieval_v1`. It stays registered but switched off (`SUTTAMAP_ENABLED` unset).
+
+**What ran.** Two eval runs on the Neon branch, against corpus manifest v2:
+- the slice, 40 rows, scored by each row's suttas: `data/evals/results/8a5792c-20261218T110203.json`;
+- `retrieval_v1`, 23 rows, `--score-by sutta`: `data/evals/results/24c47c4-20261218T111958.json`.
+
+The two commits differ only in a test fixture. The settings were frozen before either run:
+
+| Setting | Value |
+|---|---|
+| Classifier | `groq/qwen/qwen3.8-27b`. Not GPT-family, because GPT wrote the slice's questions |
+| Channel weights | guidance 1.5, chunk hybrid 0.6, card keyword 0.5, card vector 0.5, links 0.3 |
+| Fusion | `rrf_k` 60, 20 candidate suttas, depth 30 per channel |
+
+Neither run had errors or classifier fallbacks.
+
+| Arm | Slice R@5 | Slice R@10 | Slice MRR | v1 R@5 | v1 R@10 | v1 MRR |
+|---|---|---|---|---|---|---|
+| hybrid | 0.225 | 0.275 | 0.118 | 0.435 | 0.522 | 0.309 |
+| hybrid_one_per_sutta | 0.225 | 0.275 | 0.130 | 0.435 | 0.565 | 0.314 |
+| sutta_map | 0.113 | 0.138 | 0.094 | 0.087 | 0.304 | 0.057 |
+
+This table pairs `sutta_map` with `hybrid` question by question. Each cell gives the difference, its
+95% confidence interval, and the counts of wins (W), losses (L) and ties (T):
+
+| Metric | Slice | retrieval_v1 |
+|---|---|---|
+| R@5 | −0.11 [−0.25, +0.01], 3W 7L 30T | **−0.35 [−0.52, −0.17], 0W 8L 15T** |
+| R@10 | −0.14 [−0.28, 0.00], 3W 8L 29T | **−0.22 [−0.39, −0.04], 0W 5L 18T** |
+| MRR | −0.02 [−0.09, +0.05], 5W 9L 26T | **−0.25 [−0.41, −0.11], 1W 11L 11T** |
+
+Against `hybrid_one_per_sutta`, the slice differences are the same or worse. That control itself tied
+`hybrid`.
+
+**Where it lost:**
+- On colloquial slice rows, the map roughly matched hybrid: R@5 0.125 against 0.156, and MRR 0.096
+  against 0.077.
+- On canonical-register rows, it collapsed: R@5 0.06 against 0.50 on the slice, and 0.20 against 0.60
+  on `retrieval_v1`.
+
+**Why, from diagnostics that counted only.** No eval question was read. The `retrieval_v1` diagnostic
+is valid, because the classifier fell back on none of its rows. The slice diagnostic is not: the
+classifier fell back on 37 of 40 rows, because the eval runs had used up the Groq free tier.
+- **The classifier sends too many questions to a need.** It chose a need for 13 of the 23
+  `retrieval_v1` questions, which are general and not about hindrances or hard states.
+- **Guidance then crowds the top 5.** At weight 1.5, guidance suttas took 54 of 115 top-5 slots, and
+  none of them was a right answer.
+- **Right answers are pushed down, not lost.** The control had 10 right suttas in its top 5; the map
+  had 2. Of the 8 the map dropped, 7 were still among its 20 candidates.
+
+**Coverage, counted after the runs.** The map knew every right sutta, but only thinly:
+- All 36 right suttas in the slice are in the corpus, and 35 of them have a card. A v0 card holds
+  only a title and SuttaCentral's one-line blurb.
+- Only 8 of the 36 are in the teachers' guidance, under any need. In `retrieval_v1`, it is 4 of 18.
+- So the curated channel could reach at most 8 of the slice's 40 rows. Giving guidance more weight
+  cannot close that gap. Adding the eval's right answers to the map would close it only by copying
+  the answers.
+
+**What these runs cannot say.** 40 rows and 23 rows can show only large effects. The `retrieval_v1`
+loss is large and clear. The slice loss is not statistically clear, but no reading of it favours the
+map.
+
+**Next (decided 2026-12-18).** These rows have now been looked at, so no setting is ever *tuned* on
+them. A new arm may still be measured on them if it is designed without them and frozen before it
+runs. Promotion needs a fresh held-out slice.
+1. **Describe every sutta.** For all 4,050 suttas, write what each teaches, what it asks the listener
+   to do, who it is for, the problems it speaks to and the questions it answers, in everyday words.
+   Every claim carries a quote from the sutta's own text. Coverage then holds by construction.
+2. **A new arm, `sutta_cards`, searches those descriptions with no classifier in the path.** Its
+   channels are card vector, card keyword and chunk hybrid, with frozen weights 0.5 / 0.5 / 0.6. The
+   ablation arm `sutta_cards_v0` runs the same code over the blurb cards.
+3. **The classifier becomes a workbench with its own labelled practice questions.** Its job moves to
+   answering: attaching teacher notes and cautions, and routing crisis questions. It does not rank.
+4. The teachers' guidance stays, as attributed notes on the cards. It does not change the ranking.
