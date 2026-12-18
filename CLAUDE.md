@@ -21,7 +21,8 @@ not yet.
 
 Retrieval-strategy evaluation and the query layer. Four strategies (top-k
 similarity, MMR, score threshold, hybrid) have been compared in LLM-judged
-eval runs — the older methodology, kept in the `retrieval/` notebooks. The
+eval runs — the older methodology, kept in local notebooks (the gitignored
+`notebooks/` folder holds every `.ipynb`). The
 approved [evaluation design](docs/plans/2026-07-13-retrieval-eval-strategy-design.md)
 supersedes it with an eval-gated ladder: every retrieval upgrade must beat the
 incumbent on IR metrics (Recall@5, MRR) against chunk-UUID ground truth. That

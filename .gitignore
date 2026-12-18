@@ -31,8 +31,9 @@ htmlcov/
 *.swo
 .DS_Store
 
-# Jupyter
+# Jupyter: all notebooks live in notebooks/ and stay local
 .ipynb_checkpoints/
+notebooks/
 
 # Experiments
 experiments/
