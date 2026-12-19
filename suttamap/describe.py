@@ -7,6 +7,7 @@ for, the problems it speaks to and the questions it answers, in everyday
 words. Every sutta gets one, so the map's coverage holds by construction.
 
     poetry run python -m suttamap.describe prepare          # corpus -> batch files to describe
+    poetry run python -m suttamap.describe render           # readable copies of the batch files
     poetry run python -m suttamap.describe todo             # batches that still miss descriptions
     poetry run python -m suttamap.describe check [--batch 007] [--complete]
     poetry run python -m suttamap.describe review [--batch 007] [--n 20]
@@ -27,6 +28,7 @@ import hashlib
 import json
 import random
 import re
+import textwrap
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from pathlib import Path
@@ -41,6 +43,10 @@ from suttamap.evidence import _normal
 WORD_BUDGET = 25_000
 MAX_SUTTAS = 60
 MIN_QUOTE_WORDS = 4
+# A file reader cuts lines past about 2,000 characters, and the JSON keeps each sutta on
+# one line, so a writer reading the JSON saw long suttas clipped. Writers read the
+# batch_NNN.md copy instead, wrapped well under that limit; the check still reads the JSON.
+READ_WIDTH = 500
 # Crisis wording must never sit in the everyday fields (helps_with, questions): they are
 # what an everyday question matches, and some suttas tell of monks who took their own
 # lives (MN 144, SN 22.87, SN 54.9). Someone at risk must not be matched to those. A
@@ -200,7 +206,7 @@ def plan_batches(
 
 def write_batches(batches: list[list[SuttaText]], in_dir: Path = IN_DIR) -> None:
     in_dir.mkdir(parents=True, exist_ok=True)
-    for old in in_dir.glob("batch_*.json"):
+    for old in [*in_dir.glob("batch_*.json"), *in_dir.glob("batch_*.md")]:
         old.unlink()
     for n, batch in enumerate(batches, start=1):
         name = f"{n:03d}"
@@ -211,6 +217,27 @@ def write_batches(batches: list[list[SuttaText]], in_dir: Path = IN_DIR) -> None
         (in_dir / f"batch_{name}.json").write_text(
             json.dumps(payload, ensure_ascii=False, indent=1)
         )
+        (in_dir / f"batch_{name}.md").write_text(readable_batch(name, payload["suttas"]))
+
+
+def readable_batch(name: str, suttas: list[dict[str, str]]) -> str:
+    """The batch as plain text on short lines, for the writer to read in full."""
+    out = [f"Batch {name}: {len(suttas)} suttas. The check reads batch_{name}.json.", ""]
+    for sutta in suttas:
+        out.append(f"=== {sutta['uid']} · {sutta['title']} ===")
+        for line in sutta["text"].splitlines():
+            out.extend(textwrap.wrap(line, READ_WIDTH, break_on_hyphens=False) or [""])
+        out.append("")
+    return "\n".join(out) + "\n"
+
+
+def render_readable(in_dir: Path = IN_DIR) -> int:
+    """Write the readable copy of every batch file already on disk; returns how many."""
+    paths = sorted(in_dir.glob("batch_*.json"))
+    for path in paths:
+        payload = json.loads(path.read_text())
+        path.with_suffix(".md").write_text(readable_batch(payload["batch"], payload["suttas"]))
+    return len(paths)
 
 
 def load_batch_texts(in_dir: Path = IN_DIR) -> tuple[dict[str, str], dict[str, str]]:
@@ -415,7 +442,7 @@ def review_markdown(
 
 def main(argv: Optional[list[str]] = None) -> int:  # pragma: no cover - thin CLI
     parser = argparse.ArgumentParser(description="Describe every sutta")
-    parser.add_argument("step", choices=["prepare", "todo", "check", "review"])
+    parser.add_argument("step", choices=["prepare", "render", "todo", "check", "review"])
     parser.add_argument("--batch", help="only this batch, e.g. 007")
     parser.add_argument(
         "--complete", action="store_true", help="also fail if any sutta is undescribed"
@@ -434,6 +461,10 @@ def main(argv: Optional[list[str]] = None) -> int:  # pragma: no cover - thin CL
         write_batches(batches)
         words = sum(t.words for t in ordered)
         print(f"{len(ordered)} suttas, {words} words -> {len(batches)} batches in {IN_DIR}")
+        return 0
+
+    if args.step == "render":
+        print(f"wrote {render_readable()} readable copies in {IN_DIR}")
         return 0
 
     texts, where = load_batch_texts()

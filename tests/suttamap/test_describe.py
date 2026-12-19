@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from evals.corpus import CorpusManifest, ManifestDoc
 from suttamap.describe import (
+    READ_WIDTH,
     Description,
     SuttaText,
     card_text_v1,
@@ -16,6 +17,7 @@ from suttamap.describe import (
     load_descriptions,
     missing_by_batch,
     plan_batches,
+    render_readable,
     sutta_texts,
     write_batches,
 )
@@ -140,6 +142,27 @@ def test_written_batches_round_trip(tmp_path):
     assert sorted(texts) == ["a", "b"]
     assert where == {"a": "001", "b": "002"}
     assert json.loads((tmp_path / "batch_001.json").read_text())["batch"] == "001"
+
+
+def test_the_readable_copy_keeps_every_word_on_short_lines(tmp_path):
+    # A file reader cuts long lines, so a sutta stored as one JSON line was read clipped.
+    long_para = " ".join(f"word{i}" for i in range(3000))
+    text = f"# Title\nShort opening line.\n{long_para}\nLast line."
+    sutta = SuttaText(uid="mn10", document_id=1, title="Mindfulness", text=text, words=3004)
+    write_batches([[sutta]], tmp_path)
+    readable = (tmp_path / "batch_001.md").read_text()
+    assert max(len(line) for line in readable.splitlines()) <= READ_WIDTH
+    body = readable.split("=== mn10 · Mindfulness ===", 1)[1]
+    assert body.split() == text.split()
+
+
+def test_render_writes_readable_copies_for_batches_already_on_disk(tmp_path):
+    batches = plan_batches([st("a", 5, 1), st("b", 5, 2)], word_budget=6, max_suttas=10)
+    write_batches(batches, tmp_path)
+    for md in tmp_path.glob("*.md"):
+        md.unlink()
+    assert render_readable(tmp_path) == 2
+    assert sorted(p.name for p in tmp_path.glob("*.md")) == ["batch_001.md", "batch_002.md"]
 
 
 # --- loading and checking descriptions ----------------------------------------
