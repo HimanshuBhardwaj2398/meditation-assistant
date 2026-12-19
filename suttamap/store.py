@@ -9,14 +9,17 @@ Every read opens its own short session; nothing here writes.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Optional, Protocol
 
 from sqlalchemy import and_, bindparam, or_, select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from db.database import Database
 from db.schema import MapNeed, NeedSutta, SuttaCard, SuttaLink
 from retrieval.query import SearchResult
 from suttamap.curated import Need
@@ -61,6 +64,41 @@ BEST_CHUNKS_SQL = text(
      ORDER BY distance
     """
 ).bindparams(bindparam("document_ids", expanding=True))
+
+
+def description_index_ready(database: Database, collection: str) -> bool:
+    """Only advertise the optional API strategy after every card has a current vector."""
+    if database.engine.dialect.name != "postgresql":
+        return False
+    try:
+        with database.engine.connect() as conn:
+            if not conn.scalar(text("SELECT to_regclass('suttamap_descriptions')")):
+                return False
+            return bool(
+                conn.scalar(
+                    text("""
+                WITH vectors AS (
+                    SELECT e.cmetadata->>'uid' AS uid, e.cmetadata->>'text_md5' AS digest
+                    FROM langchain_pg_embedding e
+                    JOIN langchain_pg_collection col ON col.uuid = e.collection_id
+                    WHERE col.name = :collection AND e.embedding IS NOT NULL
+                )
+                SELECT count(*) > 0
+                   AND count(*) = (SELECT count(*) FROM suttamap_cards)
+                   AND count(*) = (SELECT count(*) FROM vectors)
+                   AND count(*) = count(DISTINCT d.uid)
+                FROM suttamap_descriptions d
+                JOIN suttamap_cards c ON c.uid = d.uid AND c.document_id IS NOT NULL
+                JOIN vectors v ON v.uid = d.uid AND v.digest = md5(d.card_text)
+            """),
+                    {"collection": collection},
+                )
+            )
+    except SQLAlchemyError:
+        logging.getLogger(__name__).warning(
+            "Unable to verify description index, omitting sutta_cards"
+        )
+        return False
 
 
 @dataclass(frozen=True)

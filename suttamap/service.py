@@ -218,7 +218,11 @@ class SuttaMapService:
                 continue
             note = {"uid": hit.uid, **asdict(hit.why)}
             results.append(
-                replace(chunk, score=hit.score, metadata={**chunk.metadata, "sutta_map": note})
+                replace(
+                    chunk,
+                    score=hit.score,
+                    metadata={**chunk.metadata, "uid": hit.uid, "sutta_map": note},
+                )
             )
             if len(results) == k:
                 break

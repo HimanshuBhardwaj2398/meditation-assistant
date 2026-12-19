@@ -17,7 +17,8 @@ from db.schema import (
     SuttaDescription,
     SuttaLink,
 )
-from suttamap.store import CARD_TABLES, PgSuttaMapStore, _or_query
+from suttamap.embed import text_md5
+from suttamap.store import CARD_TABLES, PgSuttaMapStore, _or_query, description_index_ready
 from tests import sqlite_compat
 
 sqlite_compat.install()
@@ -202,3 +203,26 @@ def test_description_keyword_search_on_postgres(pg):
     words = ["my", "mind", "keeps", "jumping"]
     assert cards.card_keyword_search(words, k=5) == []
     assert described.card_keyword_search(words, k=5) == ["sn46.51"]
+
+
+def test_api_requires_a_complete_current_description_index(pg):
+    collection = "test_descriptions"
+    cid = str(uuid4())
+    assert not description_index_ready(pg, collection)
+    with pg.session_scope() as s:
+        s.execute(
+            text("INSERT INTO langchain_pg_collection (uuid, name) VALUES (:id, :name)"),
+            {"id": cid, "name": collection},
+        )
+        s.add(Document(id=1, title="mn10", status=DocumentStatus.COMPLETED))
+        s.flush()
+        s.add(SuttaCard(uid="mn10", document_id=1, card_text="Mindfulness"))
+        s.flush()
+        s.add(SuttaDescription(uid="mn10", fields={}, card_text="Mindfulness", model_version="t"))
+    assert not description_index_ready(pg, collection)
+    with pg.session_scope() as s:
+        _vector_row(s, cid, [1, 0], {"uid": "mn10", "text_md5": text_md5("Mindfulness")})
+    assert description_index_ready(pg, collection)
+    with pg.session_scope() as s:
+        s.execute(text("UPDATE suttamap_descriptions SET card_text = 'Changed'"))
+    assert not description_index_ready(pg, collection)
