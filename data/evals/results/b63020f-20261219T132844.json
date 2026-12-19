@@ -1,0 +1,3533 @@
+{
+  "git_sha": "b63020f",
+  "created_at": "2026-12-19T13:28:44.421429+00:00",
+  "dataset": "data/evals/suttamap_slice_v1.jsonl",
+  "dataset_size": 40,
+  "score_by": "sutta",
+  "k_values": [
+    5,
+    10
+  ],
+  "strategies": {
+    "hybrid": {
+      "overall": {
+        "mrr": 0.1175,
+        "recall@5": 0.225,
+        "ndcg@5": 0.1358,
+        "hit_rate@5": 0.25,
+        "recall@10": 0.275,
+        "ndcg@10": 0.1515,
+        "hit_rate@10": 0.3
+      },
+      "by_question_type": {
+        "conceptual": {
+          "mrr": 0.0573,
+          "recall@5": 0.125,
+          "ndcg@5": 0.0625,
+          "hit_rate@5": 0.125,
+          "recall@10": 0.25,
+          "ndcg@10": 0.1019,
+          "hit_rate@10": 0.25
+        },
+        "cross_textual": {
+          "mrr": 0.1875,
+          "recall@5": 0.25,
+          "ndcg@5": 0.1627,
+          "hit_rate@5": 0.5,
+          "recall@10": 0.25,
+          "ndcg@10": 0.1627,
+          "hit_rate@10": 0.5
+        },
+        "factual": {
+          "mrr": 0.375,
+          "recall@5": 0.75,
+          "ndcg@5": 0.4732,
+          "hit_rate@5": 0.75,
+          "recall@10": 0.75,
+          "ndcg@10": 0.4732,
+          "hit_rate@10": 0.75
+        },
+        "practical": {
+          "mrr": 0.083,
+          "recall@5": 0.1667,
+          "ndcg@5": 0.0995,
+          "hit_rate@5": 0.1667,
+          "recall@10": 0.2083,
+          "ndcg@10": 0.1126,
+          "hit_rate@10": 0.2083
+        }
+      },
+      "by_register": {
+        "canonical": {
+          "mrr": 0.2812,
+          "recall@5": 0.5,
+          "ndcg@5": 0.318,
+          "hit_rate@5": 0.625,
+          "recall@10": 0.5,
+          "ndcg@10": 0.318,
+          "hit_rate@10": 0.625
+        },
+        "colloquial": {
+          "mrr": 0.0766,
+          "recall@5": 0.1562,
+          "ndcg@5": 0.0902,
+          "hit_rate@5": 0.1562,
+          "recall@10": 0.2188,
+          "ndcg@10": 0.1099,
+          "hit_rate@10": 0.2188
+        }
+      },
+      "errors": [],
+      "per_row": [
+        {
+          "id": "sm-001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 1.0,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "i snapped at my kid yesterday and i keep replaying it even after saying sorry how do i move on"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-002",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My boss took credit for my work. Now when I sit I catch myself hoping he gets fired. How do I stop rooting for that?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-003",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Is dying scarier because I\u2019m unsure my choices matter beyond this life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-004",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Halfway through a long sit my knee starts aching. How can I use my breathing to get comfortable while it still hurts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-005",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m collecting examples for a study group. What similes did the Buddha use to show why chasing sensual pleasure can leave me unsatisfied?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-006",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "i keep getting sleepy a few minutes into meditation. do i just keep bringing my attention back to my breath even when im half asleep"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-007",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I had an argument with my husband this morning. I can follow my breath pretty well but underneath I'm still angry. Am I actually concentrated?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-008",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I'm trying to be less attached to food. Am I supposed to stop enjoying it too?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-009",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I keep fantasizing about someone during meditation. I catch myself doing it but honestly I don't want to come back to my breath because it feels so good. How do I work with this?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-010",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I love listening to music and I'm trying to understand what the Buddha meant by k\u0101ma. Is enjoying a song already sensuality or is it more about how I keep wanting to hear it again?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-011",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i get more excited planning dinner than eating it"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-012",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I know staying up watching reels wrecks my mornings. How do I stop going back to it when nothing else feels as good after a long shift?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-013",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m on day four of a silent retreat and I\u2019ve got a crush on someone I\u2019ve never even spoken to. What can I focus on when I start picturing how gorgeous they are?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-014",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.125,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.31546487678572877,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "When I drop the urge to get better at meditating, I just coast. Can I use that drive to break old habits and let it go later?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-015",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m comparing accounts of jh\u0101na because I keep chasing one really peaceful sit. What do they suggest I examine in that calm to understand why it fades?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-016",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "am i cheating if i switch to a chair when my knees ache"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-017",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m home sick and my friends are on the retreat we\u2019d planned all year. Every ache sets off another round of \u201cwhy me?\u201d What can I tell myself when that starts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-018",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I thought really good meditators eventually stopped feeling pain. My back still aches after years of sitting. Have I misunderstood what progress looks like?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-019",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Once my shoulders start aching I spend the rest of the sit counting down to the bell. What should I aim for if the ache stays?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-020",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 0.5,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 0.5,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I can label an ache \u2018unpleasant\u2019 and still feel stuck. How do the instructions for observing vedan\u0101 compare with those for working with feelings while following my breath?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-021",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.125,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.31546487678572877,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m fine talking about dying until I picture never tasting my mum\u2019s cooking again. Why does that little detail scare me so much?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-022",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "i keep nodding off after lunch on retreat can i walk instead"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-023",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I still cringe about spreading a rumour at work years ago. How do I stop replaying it without letting myself off the hook?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-024",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can wish my brother well when I\u2019m sitting alone. Ten minutes into a family dinner he makes a dig and I lose it. How do I keep that kindness going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-025",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I practice mara\u1e47assati morning and evening. Why does one discourse recommend that schedule while another says it\u2019s still heedless? I\u2019m wondering what I\u2019m missing between sits."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-026",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m supposed to speak at Gran\u2019s funeral tomorrow. What could I say that might actually help me grieve?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-027",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i feel like half of me went missing when my girlfriend left"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-028",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "My meditation teacher died. How do I keep practicing?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-029",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My aunt worked extra shifts so I could go on my first retreat. She\u2019s gone now. Is there some way I can thank her through my practice?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-030",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Since my brother died, I miss him terribly, but I also ache because liberation feels so far off. Did the Buddha describe these as distinct kinds of sorrow?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-031",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "how do i shake that morning meditation fog"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-032",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I sit down after work and my attention bounces from tomorrow\u2019s meetings to dinner to an email I forgot. What should I do once I catch it happening?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-033",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Is it normal for anger to stick around even when I\u2019m watching it closely? Usually it fades, but I\u2019m still mad about what my sister said on Sunday."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-034",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can usually get calm about halfway through a sit. Do I let that calm fade like everything else, or should I try to keep it going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-035",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.25,
+            "recall@5": 0.5,
+            "ndcg@5": 0.2640681225725909,
+            "hit_rate@5": 1.0,
+            "recall@10": 0.5,
+            "ndcg@10": 0.2640681225725909,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m confused about effort near awakening. How do I reconcile paddling the raft with crossing the flood without either pushing ahead or standing still?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-036",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m torn between two meditation groups. Both instructors give great talks. What should I look for outside class to decide whose judgment I can trust?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-037",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been going to talks for months and I\u2019m getting discouraged. why isnt any of it sinking in"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-038",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can argue both sides of every meditation question in my notebook. How do I get past all that second-guessing and learn something by actually sitting?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-039",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "When I\u2019m unsure about my practice, I wish I could ask the Buddha directly. What did he leave to guide us after his death?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-040",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been on retreats where they teach a shortcut. I felt incredibly peaceful there. Should I trust that feeling as proof I\u2019d found lasting freedom?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        }
+      ]
+    },
+    "hybrid_one_per_sutta": {
+      "overall": {
+        "mrr": 0.13,
+        "recall@5": 0.225,
+        "ndcg@5": 0.1414,
+        "hit_rate@5": 0.25,
+        "recall@10": 0.275,
+        "ndcg@10": 0.1572,
+        "hit_rate@10": 0.3
+      },
+      "by_question_type": {
+        "conceptual": {
+          "mrr": 0.0573,
+          "recall@5": 0.125,
+          "ndcg@5": 0.0625,
+          "hit_rate@5": 0.125,
+          "recall@10": 0.25,
+          "ndcg@10": 0.1019,
+          "hit_rate@10": 0.25
+        },
+        "cross_textual": {
+          "mrr": 0.3125,
+          "recall@5": 0.25,
+          "ndcg@5": 0.2193,
+          "hit_rate@5": 0.5,
+          "recall@10": 0.25,
+          "ndcg@10": 0.2193,
+          "hit_rate@10": 0.5
+        },
+        "factual": {
+          "mrr": 0.375,
+          "recall@5": 0.75,
+          "ndcg@5": 0.4732,
+          "hit_rate@5": 0.75,
+          "recall@10": 0.75,
+          "ndcg@10": 0.4732,
+          "hit_rate@10": 0.75
+        },
+        "practical": {
+          "mrr": 0.083,
+          "recall@5": 0.1667,
+          "ndcg@5": 0.0995,
+          "hit_rate@5": 0.1667,
+          "recall@10": 0.2083,
+          "ndcg@10": 0.1126,
+          "hit_rate@10": 0.2083
+        }
+      },
+      "by_register": {
+        "canonical": {
+          "mrr": 0.3438,
+          "recall@5": 0.5,
+          "ndcg@5": 0.3463,
+          "hit_rate@5": 0.625,
+          "recall@10": 0.5,
+          "ndcg@10": 0.3463,
+          "hit_rate@10": 0.625
+        },
+        "colloquial": {
+          "mrr": 0.0766,
+          "recall@5": 0.1562,
+          "ndcg@5": 0.0902,
+          "hit_rate@5": 0.1562,
+          "recall@10": 0.2188,
+          "ndcg@10": 0.1099,
+          "hit_rate@10": 0.2188
+        }
+      },
+      "errors": [],
+      "per_row": [
+        {
+          "id": "sm-001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 1.0,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "i snapped at my kid yesterday and i keep replaying it even after saying sorry how do i move on"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-002",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My boss took credit for my work. Now when I sit I catch myself hoping he gets fired. How do I stop rooting for that?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-003",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Is dying scarier because I\u2019m unsure my choices matter beyond this life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-004",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Halfway through a long sit my knee starts aching. How can I use my breathing to get comfortable while it still hurts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-005",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m collecting examples for a study group. What similes did the Buddha use to show why chasing sensual pleasure can leave me unsatisfied?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-006",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "i keep getting sleepy a few minutes into meditation. do i just keep bringing my attention back to my breath even when im half asleep"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-007",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I had an argument with my husband this morning. I can follow my breath pretty well but underneath I'm still angry. Am I actually concentrated?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-008",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I'm trying to be less attached to food. Am I supposed to stop enjoying it too?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-009",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I keep fantasizing about someone during meditation. I catch myself doing it but honestly I don't want to come back to my breath because it feels so good. How do I work with this?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-010",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I love listening to music and I'm trying to understand what the Buddha meant by k\u0101ma. Is enjoying a song already sensuality or is it more about how I keep wanting to hear it again?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-011",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i get more excited planning dinner than eating it"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-012",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I know staying up watching reels wrecks my mornings. How do I stop going back to it when nothing else feels as good after a long shift?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-013",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m on day four of a silent retreat and I\u2019ve got a crush on someone I\u2019ve never even spoken to. What can I focus on when I start picturing how gorgeous they are?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-014",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.125,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.31546487678572877,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "When I drop the urge to get better at meditating, I just coast. Can I use that drive to break old habits and let it go later?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-015",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m comparing accounts of jh\u0101na because I keep chasing one really peaceful sit. What do they suggest I examine in that calm to understand why it fades?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-016",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "am i cheating if i switch to a chair when my knees ache"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-017",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m home sick and my friends are on the retreat we\u2019d planned all year. Every ache sets off another round of \u201cwhy me?\u201d What can I tell myself when that starts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-018",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I thought really good meditators eventually stopped feeling pain. My back still aches after years of sitting. Have I misunderstood what progress looks like?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-019",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Once my shoulders start aching I spend the rest of the sit counting down to the bell. What should I aim for if the ache stays?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-020",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 0.5,
+            "ndcg@5": 0.6131471927654584,
+            "hit_rate@5": 1.0,
+            "recall@10": 0.5,
+            "ndcg@10": 0.6131471927654584,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I can label an ache \u2018unpleasant\u2019 and still feel stuck. How do the instructions for observing vedan\u0101 compare with those for working with feelings while following my breath?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-021",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.125,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.31546487678572877,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m fine talking about dying until I picture never tasting my mum\u2019s cooking again. Why does that little detail scare me so much?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-022",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "i keep nodding off after lunch on retreat can i walk instead"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-023",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I still cringe about spreading a rumour at work years ago. How do I stop replaying it without letting myself off the hook?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-024",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can wish my brother well when I\u2019m sitting alone. Ten minutes into a family dinner he makes a dig and I lose it. How do I keep that kindness going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-025",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I practice mara\u1e47assati morning and evening. Why does one discourse recommend that schedule while another says it\u2019s still heedless? I\u2019m wondering what I\u2019m missing between sits."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-026",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m supposed to speak at Gran\u2019s funeral tomorrow. What could I say that might actually help me grieve?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-027",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i feel like half of me went missing when my girlfriend left"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-028",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "My meditation teacher died. How do I keep practicing?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-029",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My aunt worked extra shifts so I could go on my first retreat. She\u2019s gone now. Is there some way I can thank her through my practice?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-030",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Since my brother died, I miss him terribly, but I also ache because liberation feels so far off. Did the Buddha describe these as distinct kinds of sorrow?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-031",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "how do i shake that morning meditation fog"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-032",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I sit down after work and my attention bounces from tomorrow\u2019s meetings to dinner to an email I forgot. What should I do once I catch it happening?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-033",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Is it normal for anger to stick around even when I\u2019m watching it closely? Usually it fades, but I\u2019m still mad about what my sister said on Sunday."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-034",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can usually get calm about halfway through a sit. Do I let that calm fade like everything else, or should I try to keep it going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-035",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.25,
+            "recall@5": 0.5,
+            "ndcg@5": 0.2640681225725909,
+            "hit_rate@5": 1.0,
+            "recall@10": 0.5,
+            "ndcg@10": 0.2640681225725909,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m confused about effort near awakening. How do I reconcile paddling the raft with crossing the flood without either pushing ahead or standing still?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-036",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m torn between two meditation groups. Both instructors give great talks. What should I look for outside class to decide whose judgment I can trust?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-037",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been going to talks for months and I\u2019m getting discouraged. why isnt any of it sinking in"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-038",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can argue both sides of every meditation question in my notebook. How do I get past all that second-guessing and learn something by actually sitting?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-039",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "When I\u2019m unsure about my practice, I wish I could ask the Buddha directly. What did he leave to guide us after his death?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-040",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been on retreats where they teach a shortcut. I felt incredibly peaceful there. Should I trust that feeling as proof I\u2019d found lasting freedom?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        }
+      ]
+    },
+    "sutta_cards_v0": {
+      "overall": {
+        "mrr": 0.1292,
+        "recall@5": 0.2125,
+        "ndcg@5": 0.1379,
+        "hit_rate@5": 0.225,
+        "recall@10": 0.2625,
+        "ndcg@10": 0.1542,
+        "hit_rate@10": 0.275
+      },
+      "by_question_type": {
+        "conceptual": {
+          "mrr": 0.15,
+          "recall@5": 0.25,
+          "ndcg@5": 0.1734,
+          "hit_rate@5": 0.25,
+          "recall@10": 0.25,
+          "ndcg@10": 0.1734,
+          "hit_rate@10": 0.25
+        },
+        "cross_textual": {
+          "mrr": 0.25,
+          "recall@5": 0.125,
+          "ndcg@5": 0.1533,
+          "hit_rate@5": 0.25,
+          "recall@10": 0.125,
+          "ndcg@10": 0.1533,
+          "hit_rate@10": 0.25
+        },
+        "factual": {
+          "mrr": 0.2107,
+          "recall@5": 0.5,
+          "ndcg@5": 0.2544,
+          "hit_rate@5": 0.5,
+          "recall@10": 0.75,
+          "ndcg@10": 0.3378,
+          "hit_rate@10": 0.75
+        },
+        "practical": {
+          "mrr": 0.0885,
+          "recall@5": 0.1667,
+          "ndcg@5": 0.1042,
+          "hit_rate@5": 0.1667,
+          "recall@10": 0.2083,
+          "ndcg@10": 0.1173,
+          "hit_rate@10": 0.2083
+        }
+      },
+      "by_register": {
+        "canonical": {
+          "mrr": 0.2304,
+          "recall@5": 0.3125,
+          "ndcg@5": 0.2039,
+          "hit_rate@5": 0.375,
+          "recall@10": 0.4375,
+          "ndcg@10": 0.2455,
+          "hit_rate@10": 0.5
+        },
+        "colloquial": {
+          "mrr": 0.1039,
+          "recall@5": 0.1875,
+          "ndcg@5": 0.1215,
+          "hit_rate@5": 0.1875,
+          "recall@10": 0.2188,
+          "ndcg@10": 0.1313,
+          "hit_rate@10": 0.2188
+        }
+      },
+      "errors": [],
+      "per_row": [
+        {
+          "id": "sm-001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "i snapped at my kid yesterday and i keep replaying it even after saying sorry how do i move on"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-002",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My boss took credit for my work. Now when I sit I catch myself hoping he gets fired. How do I stop rooting for that?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-003",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Is dying scarier because I\u2019m unsure my choices matter beyond this life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-004",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Halfway through a long sit my knee starts aching. How can I use my breathing to get comfortable while it still hurts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-005",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m collecting examples for a study group. What similes did the Buddha use to show why chasing sensual pleasure can leave me unsatisfied?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-006",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "i keep getting sleepy a few minutes into meditation. do i just keep bringing my attention back to my breath even when im half asleep"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-007",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I had an argument with my husband this morning. I can follow my breath pretty well but underneath I'm still angry. Am I actually concentrated?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-008",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I'm trying to be less attached to food. Am I supposed to stop enjoying it too?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-009",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I keep fantasizing about someone during meditation. I catch myself doing it but honestly I don't want to come back to my breath because it feels so good. How do I work with this?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-010",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.14285714285714285,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.3333333333333333,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I love listening to music and I'm trying to understand what the Buddha meant by k\u0101ma. Is enjoying a song already sensuality or is it more about how I keep wanting to hear it again?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-011",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i get more excited planning dinner than eating it"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-012",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I know staying up watching reels wrecks my mornings. How do I stop going back to it when nothing else feels as good after a long shift?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-013",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m on day four of a silent retreat and I\u2019ve got a crush on someone I\u2019ve never even spoken to. What can I focus on when I start picturing how gorgeous they are?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-014",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "When I drop the urge to get better at meditating, I just coast. Can I use that drive to break old habits and let it go later?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-015",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m comparing accounts of jh\u0101na because I keep chasing one really peaceful sit. What do they suggest I examine in that calm to understand why it fades?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-016",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "am i cheating if i switch to a chair when my knees ache"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-017",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m home sick and my friends are on the retreat we\u2019d planned all year. Every ache sets off another round of \u201cwhy me?\u201d What can I tell myself when that starts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-018",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I thought really good meditators eventually stopped feeling pain. My back still aches after years of sitting. Have I misunderstood what progress looks like?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-019",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Once my shoulders start aching I spend the rest of the sit counting down to the bell. What should I aim for if the ache stays?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-020",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can label an ache \u2018unpleasant\u2019 and still feel stuck. How do the instructions for observing vedan\u0101 compare with those for working with feelings while following my breath?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-021",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 1.0,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m fine talking about dying until I picture never tasting my mum\u2019s cooking again. Why does that little detail scare me so much?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-022",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.3333333333333333,
+            "recall@5": 1.0,
+            "ndcg@5": 0.5,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.5,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "i keep nodding off after lunch on retreat can i walk instead"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-023",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.125,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.31546487678572877,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I still cringe about spreading a rumour at work years ago. How do I stop replaying it without letting myself off the hook?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-024",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can wish my brother well when I\u2019m sitting alone. Ten minutes into a family dinner he makes a dig and I lose it. How do I keep that kindness going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-025",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I practice mara\u1e47assati morning and evening. Why does one discourse recommend that schedule while another says it\u2019s still heedless? I\u2019m wondering what I\u2019m missing between sits."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-026",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m supposed to speak at Gran\u2019s funeral tomorrow. What could I say that might actually help me grieve?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-027",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i feel like half of me went missing when my girlfriend left"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-028",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "My meditation teacher died. How do I keep practicing?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-029",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My aunt worked extra shifts so I could go on my first retreat. She\u2019s gone now. Is there some way I can thank her through my practice?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-030",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 1.0,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Since my brother died, I miss him terribly, but I also ache because liberation feels so far off. Did the Buddha describe these as distinct kinds of sorrow?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-031",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "how do i shake that morning meditation fog"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-032",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I sit down after work and my attention bounces from tomorrow\u2019s meetings to dinner to an email I forgot. What should I do once I catch it happening?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-033",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Is it normal for anger to stick around even when I\u2019m watching it closely? Usually it fades, but I\u2019m still mad about what my sister said on Sunday."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-034",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can usually get calm about halfway through a sit. Do I let that calm fade like everything else, or should I try to keep it going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-035",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 0.5,
+            "ndcg@5": 0.6131471927654584,
+            "hit_rate@5": 1.0,
+            "recall@10": 0.5,
+            "ndcg@10": 0.6131471927654584,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m confused about effort near awakening. How do I reconcile paddling the raft with crossing the flood without either pushing ahead or standing still?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-036",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m torn between two meditation groups. Both instructors give great talks. What should I look for outside class to decide whose judgment I can trust?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-037",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been going to talks for months and I\u2019m getting discouraged. why isnt any of it sinking in"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-038",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can argue both sides of every meditation question in my notebook. How do I get past all that second-guessing and learn something by actually sitting?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-039",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "When I\u2019m unsure about my practice, I wish I could ask the Buddha directly. What did he leave to guide us after his death?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-040",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been on retreats where they teach a shortcut. I felt incredibly peaceful there. Should I trust that feeling as proof I\u2019d found lasting freedom?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        }
+      ]
+    },
+    "sutta_cards": {
+      "overall": {
+        "mrr": 0.1704,
+        "recall@5": 0.25,
+        "ndcg@5": 0.1808,
+        "hit_rate@5": 0.275,
+        "recall@10": 0.275,
+        "ndcg@10": 0.1897,
+        "hit_rate@10": 0.3
+      },
+      "by_question_type": {
+        "conceptual": {
+          "mrr": 0.15,
+          "recall@5": 0.25,
+          "ndcg@5": 0.1734,
+          "hit_rate@5": 0.25,
+          "recall@10": 0.25,
+          "ndcg@10": 0.1734,
+          "hit_rate@10": 0.25
+        },
+        "cross_textual": {
+          "mrr": 0.3625,
+          "recall@5": 0.5,
+          "ndcg@5": 0.3379,
+          "hit_rate@5": 0.75,
+          "recall@10": 0.5,
+          "ndcg@10": 0.3379,
+          "hit_rate@10": 0.75
+        },
+        "factual": {
+          "mrr": 0.3542,
+          "recall@5": 0.5,
+          "ndcg@5": 0.3577,
+          "hit_rate@5": 0.5,
+          "recall@10": 0.75,
+          "ndcg@10": 0.4467,
+          "hit_rate@10": 0.75
+        },
+        "practical": {
+          "mrr": 0.1146,
+          "recall@5": 0.1667,
+          "ndcg@5": 0.1276,
+          "hit_rate@5": 0.1667,
+          "recall@10": 0.1667,
+          "ndcg@10": 0.1276,
+          "hit_rate@10": 0.1667
+        }
+      },
+      "by_register": {
+        "canonical": {
+          "mrr": 0.3583,
+          "recall@5": 0.5,
+          "ndcg@5": 0.3478,
+          "hit_rate@5": 0.625,
+          "recall@10": 0.625,
+          "ndcg@10": 0.3923,
+          "hit_rate@10": 0.75
+        },
+        "colloquial": {
+          "mrr": 0.1234,
+          "recall@5": 0.1875,
+          "ndcg@5": 0.139,
+          "hit_rate@5": 0.1875,
+          "recall@10": 0.1875,
+          "ndcg@10": 0.139,
+          "hit_rate@10": 0.1875
+        }
+      },
+      "errors": [],
+      "per_row": [
+        {
+          "id": "sm-001",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "i snapped at my kid yesterday and i keep replaying it even after saying sorry how do i move on"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-002",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My boss took credit for my work. Now when I sit I catch myself hoping he gets fired. How do I stop rooting for that?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-003",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Is dying scarier because I\u2019m unsure my choices matter beyond this life?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-004",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Halfway through a long sit my knee starts aching. How can I use my breathing to get comfortable while it still hurts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-005",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m collecting examples for a study group. What similes did the Buddha use to show why chasing sensual pleasure can leave me unsatisfied?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-006",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "i keep getting sleepy a few minutes into meditation. do i just keep bringing my attention back to my breath even when im half asleep"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-007",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I had an argument with my husband this morning. I can follow my breath pretty well but underneath I'm still angry. Am I actually concentrated?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-008",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I'm trying to be less attached to food. Am I supposed to stop enjoying it too?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-009",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I keep fantasizing about someone during meditation. I catch myself doing it but honestly I don't want to come back to my breath because it feels so good. How do I work with this?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-010",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.16666666666666666,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.3562071871080222,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I love listening to music and I'm trying to understand what the Buddha meant by k\u0101ma. Is enjoying a song already sensuality or is it more about how I keep wanting to hear it again?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-011",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i get more excited planning dinner than eating it"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-012",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.25,
+            "recall@5": 1.0,
+            "ndcg@5": 0.43067655807339306,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.43067655807339306,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I know staying up watching reels wrecks my mornings. How do I stop going back to it when nothing else feels as good after a long shift?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-013",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m on day four of a silent retreat and I\u2019ve got a crush on someone I\u2019ve never even spoken to. What can I focus on when I start picturing how gorgeous they are?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-014",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "When I drop the urge to get better at meditating, I just coast. Can I use that drive to break old habits and let it go later?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-015",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m comparing accounts of jh\u0101na because I keep chasing one really peaceful sit. What do they suggest I examine in that calm to understand why it fades?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-016",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "am i cheating if i switch to a chair when my knees ache"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-017",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m home sick and my friends are on the retreat we\u2019d planned all year. Every ache sets off another round of \u201cwhy me?\u201d What can I tell myself when that starts?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-018",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I thought really good meditators eventually stopped feeling pain. My back still aches after years of sitting. Have I misunderstood what progress looks like?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-019",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Once my shoulders start aching I spend the rest of the sit counting down to the bell. What should I aim for if the ache stays?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-020",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 0.5,
+            "ndcg@5": 0.23719771276929622,
+            "hit_rate@5": 1.0,
+            "recall@10": 0.5,
+            "ndcg@10": 0.23719771276929622,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I can label an ache \u2018unpleasant\u2019 and still feel stuck. How do the instructions for observing vedan\u0101 compare with those for working with feelings while following my breath?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-021",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.2,
+            "recall@5": 1.0,
+            "ndcg@5": 0.38685280723454163,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.38685280723454163,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m fine talking about dying until I picture never tasting my mum\u2019s cooking again. Why does that little detail scare me so much?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-022",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "i keep nodding off after lunch on retreat can i walk instead"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-023",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I still cringe about spreading a rumour at work years ago. How do I stop replaying it without letting myself off the hook?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-024",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can wish my brother well when I\u2019m sitting alone. Ten minutes into a family dinner he makes a dig and I lose it. How do I keep that kindness going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-025",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.25,
+            "recall@5": 0.5,
+            "ndcg@5": 0.2640681225725909,
+            "hit_rate@5": 1.0,
+            "recall@10": 0.5,
+            "ndcg@10": 0.2640681225725909,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I practice mara\u1e47assati morning and evening. Why does one discourse recommend that schedule while another says it\u2019s still heedless? I\u2019m wondering what I\u2019m missing between sits."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-026",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m supposed to speak at Gran\u2019s funeral tomorrow. What could I say that might actually help me grieve?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-027",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "why do i feel like half of me went missing when my girlfriend left"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-028",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.5,
+            "recall@5": 1.0,
+            "ndcg@5": 0.6309297535714575,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.6309297535714575,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "My meditation teacher died. How do I keep practicing?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-029",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "My aunt worked extra shifts so I could go on my first retreat. She\u2019s gone now. Is there some way I can thank her through my practice?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-030",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 0.25,
+            "recall@5": 1.0,
+            "ndcg@5": 0.43067655807339306,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.43067655807339306,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "Since my brother died, I miss him terribly, but I also ache because liberation feels so far off. Did the Buddha describe these as distinct kinds of sorrow?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-031",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "how do i shake that morning meditation fog"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-032",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I sit down after work and my attention bounces from tomorrow\u2019s meetings to dinner to an email I forgot. What should I do once I catch it happening?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-033",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "Is it normal for anger to stick around even when I\u2019m watching it closely? Usually it fades, but I\u2019m still mad about what my sister said on Sunday."
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-034",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can usually get calm about halfway through a sit. Do I let that calm fade like everything else, or should I try to keep it going?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-035",
+          "question_type": "cross_textual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 0.8503449055347546,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 0.8503449055347546,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "I\u2019m confused about effort near awakening. How do I reconcile paddling the raft with crossing the flood without either pushing ahead or standing still?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-036",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019m torn between two meditation groups. Both instructors give great talks. What should I look for outside class to decide whose judgment I can trust?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-037",
+          "question_type": "conceptual",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been going to talks for months and I\u2019m getting discouraged. why isnt any of it sinking in"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-038",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I can argue both sides of every meditation question in my notebook. How do I get past all that second-guessing and learn something by actually sitting?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-039",
+          "question_type": "factual",
+          "register": "canonical",
+          "scores": {
+            "mrr": 1.0,
+            "recall@5": 1.0,
+            "ndcg@5": 1.0,
+            "hit_rate@5": 1.0,
+            "recall@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit_rate@10": 1.0
+          },
+          "queries": [
+            "When I\u2019m unsure about my practice, I wish I could ask the Buddha directly. What did he leave to guide us after his death?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        },
+        {
+          "id": "sm-040",
+          "question_type": "practical",
+          "register": "colloquial",
+          "scores": {
+            "mrr": 0.0,
+            "recall@5": 0.0,
+            "ndcg@5": 0.0,
+            "hit_rate@5": 0.0,
+            "recall@10": 0.0,
+            "ndcg@10": 0.0,
+            "hit_rate@10": 0.0
+          },
+          "queries": [
+            "I\u2019ve been on retreats where they teach a shortcut. I felt incredibly peaceful there. Should I trust that feeling as proof I\u2019d found lasting freedom?"
+          ],
+          "intent": null,
+          "strategy_hint": null,
+          "fallback": false
+        }
+      ]
+    }
+  },
+  "manifest_version": "v2",
+  "manifest_total_chunks": 7144,
+  "arm_settings": {
+    "sutta_cards_v0": {
+      "classifier_model": null,
+      "card_collection": "sutta_cards",
+      "card_table": "suttamap_cards",
+      "candidate_suttas": 20,
+      "channel_depth": 30,
+      "channel_weights": {
+        "card_keyword": 0.5,
+        "card_vector": 0.5,
+        "chunk_hybrid": 0.6
+      },
+      "rrf_k": 60,
+      "link_seeds": 5
+    },
+    "sutta_cards": {
+      "classifier_model": null,
+      "card_collection": "sutta_cards_v1",
+      "card_table": "suttamap_descriptions",
+      "candidate_suttas": 20,
+      "channel_depth": 30,
+      "channel_weights": {
+        "card_keyword": 0.5,
+        "card_vector": 0.5,
+        "chunk_hybrid": 0.6
+      },
+      "rrf_k": 60,
+      "link_seeds": 5
+    }
+  }
+}
