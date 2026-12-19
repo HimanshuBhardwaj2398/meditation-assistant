@@ -21,6 +21,8 @@ from .exceptions import (
     PipelineError,
     ProcessingLeaseLostError,
     SchemaValidationError,
+    SuttaMapCheckError,
+    SuttaMapError,
     VectorStoreError,
 )
 from .interfaces import (
@@ -49,6 +51,8 @@ __all__ = [
     "DatabaseConnectionError",
     "CollectionError",
     "EmbeddingSyncError",
+    "SuttaMapError",
+    "SuttaMapCheckError",
     # Interfaces
     "ParseResult",
     "Parser",

@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from api.errors import UnexpectedErrors
 from api.limits import Limits, check_request
 from api.routes import answer, chat, documents, playground, retrieve, status, strategies
-from config.settings import APISettings
+from config.settings import APISettings, SuttaMapSettings
 from core.exceptions import SemanticUnavailableError
 from core.limits import TokenBucket
 from db.database import Database, get_database
@@ -28,6 +28,7 @@ from retrieval.base import Retriever
 from retrieval.embedding_cache import QueryEmbeddingStore
 from retrieval.query import RetrievalEngine
 from retrieval.registry import default_retrievers
+from suttamap.store import description_index_ready
 
 WORKBENCH_DIR = Path(__file__).resolve().parents[1] / "console" / "dist"
 
@@ -62,15 +63,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if app.state.retrievers is None:
         # The API opts in to the query cache, kept in the app's own database so it
         # survives restarts. Scripts and evals build engines without one.
+        database = app.state.database or get_database()
         cache = QueryEmbeddingStore(
-            app.state.database or get_database(),
+            database,
             public_limit=1000 if app.state.limits.settings.web_origin else None,
         )
-        app.state.retrievers = default_retrievers(
+        settings = SuttaMapSettings()
+        # An explicit false disables the optional index even on a prepared database.
+        if "cards_enabled" not in settings.model_fields_set or settings.cards_enabled:
+            settings.cards_enabled = description_index_ready(
+                database, settings.description_collection
+            )
+        retrievers = default_retrievers(
             RetrievalEngine(
                 query_cache=cache, voyage_bucket=TokenBucket(app.state.limits.settings.voyage_rpm)
-            )
+            ),
+            suttamap=settings,
         )
+        # The blurb-only control belongs to the evaluation harness.
+        retrievers.pop("sutta_cards_v0", None)
+        app.state.retrievers = retrievers
     if app.state.answer_service is None:
         app.state.answer_service = GroundedAnswerService()
     yield

@@ -225,6 +225,36 @@ class EmbeddingSyncError(CollectionError):
     pass
 
 
+# ============================================================================
+# SUTTA MAP ERRORS
+# ============================================================================
+
+
+class SuttaMapError(MeditationDBError):
+    """
+    Raised when the sutta map's curated data or tables cannot be used.
+
+    Examples:
+        - data/suttamap/sources.yaml is missing or not valid YAML
+        - A curated entry has an unknown field
+    """
+
+    pass
+
+
+class SuttaMapCheckError(SuttaMapError):
+    """
+    Raised when curated data breaks a leakage or licence rule.
+
+    ``problems`` holds one plain sentence per broken rule, so a CLI can list them all
+    instead of stopping at the first.
+    """
+
+    def __init__(self, problems: list[str]):
+        self.problems = problems
+        super().__init__("sutta map checks failed:\n" + "\n".join(f"- {p}" for p in problems))
+
+
 class SemanticUnavailableError(MeditationDBError):
     """Query embedding quota exhausted or provider unavailable.
 

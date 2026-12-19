@@ -2,7 +2,13 @@
 
 import pytest
 
-from config.settings import ChunkingSettings, DatabaseSettings, LLMSettings, Settings
+from config.settings import (
+    ChunkingSettings,
+    DatabaseSettings,
+    LLMSettings,
+    Settings,
+    SuttaMapSettings,
+)
 
 
 def test_llm_settings_defaults(monkeypatch):
@@ -102,3 +108,39 @@ def test_is_remote_false_for_localhost():
     settings = DatabaseSettings(url="postgresql://u:p@localhost:5432/journalling_dev")
 
     assert settings.is_remote is False
+
+
+def _no_suttamap_env(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)  # no .env here
+    for name in (
+        "ENABLED",
+        "CARD_COLLECTION",
+        "CLASSIFIER_MODEL",
+        "CANDIDATE_SUTTAS",
+        "CHANNEL_DEPTH",
+    ):
+        monkeypatch.delenv(f"SUTTAMAP_{name}", raising=False)
+
+
+def test_suttamap_settings_defaults(monkeypatch, tmp_path):
+    _no_suttamap_env(monkeypatch, tmp_path)
+    s = SuttaMapSettings()
+    assert s.enabled is False
+    assert s.card_collection == "sutta_cards"
+    assert s.classifier_model is None
+    assert (s.candidate_suttas, s.channel_depth) == (20, 30)
+
+
+def test_suttamap_settings_read_the_environment(monkeypatch, tmp_path):
+    _no_suttamap_env(monkeypatch, tmp_path)
+    monkeypatch.setenv("SUTTAMAP_ENABLED", "true")
+    monkeypatch.setenv("SUTTAMAP_CLASSIFIER_MODEL", "groq/openai/gpt-oss-20b")
+    s = SuttaMapSettings()
+    assert s.enabled is True and s.classifier_model == "groq/openai/gpt-oss-20b"
+
+
+def test_suttamap_classifier_model_needs_a_provider(monkeypatch, tmp_path):
+    _no_suttamap_env(monkeypatch, tmp_path)
+    monkeypatch.setenv("SUTTAMAP_CLASSIFIER_MODEL", "llama3")
+    with pytest.raises(ValueError, match="provider/model"):
+        SuttaMapSettings()

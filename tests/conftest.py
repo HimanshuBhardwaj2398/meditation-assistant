@@ -22,3 +22,16 @@ _MOCKED_MODULES = [
 
 for mod in _MOCKED_MODULES:
     sys.modules.setdefault(mod, MagicMock())
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _sutta_map_off_unless_asked(monkeypatch):
+    """A developer's .env may set SUTTAMAP_ENABLED=true for eval runs; tests must not see it.
+
+    Tests that want the sutta map pass SuttaMapSettings(enabled=True) or set the variable.
+    """
+    monkeypatch.setenv("SUTTAMAP_ENABLED", "false")
+    monkeypatch.setenv("SUTTAMAP_CARDS_ENABLED", "false")

@@ -8,6 +8,8 @@
 !db/
 !observability/
 !retrieval/
+!suttamap/
+!suttamap/*.py
 !agent/*.py
 !api/*.py
 !api/routes/

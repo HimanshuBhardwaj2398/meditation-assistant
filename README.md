@@ -134,6 +134,38 @@ engine = RetrievalEngine()
 results = engine.search("what is mindfulness?", strategy=RetrievalStrategy.HYBRID, k=5)
 ```
 
+### Sutta Map retrieval
+
+On a prepared PostgreSQL database the API lists `sutta_cards` in `GET /v1/strategies`.
+It combines description vectors, keyword matches and hybrid passage search. Each result
+contains an original passage and its sutta UID. The strategy uses no query rewriter or
+classifier. The answer endpoint still uses hybrid search.
+
+```sh
+curl -X POST http://localhost:8000/v1/retrieve \
+  -H 'Content-Type: application/json' \
+  -d '{"strategy":"sutta_cards","question":"Why do I get sleepy when I meditate?","k":5}'
+```
+
+Use the same request with `"compare_with":"hybrid"` at `POST /v1/playground` to compare.
+For a database with the manifest v2 corpus and passage vectors, run these steps from the
+repository checkout once. The final step sends searchable card text to Voyage and may
+incur charges. Skip the build for an already prepared database.
+
+```sh
+poetry run alembic upgrade head
+poetry run python -m suttamap.build cards
+poetry run python -m suttamap.describe prepare
+poetry run python -m suttamap.build descriptions
+poetry run python -m suttamap.build embed-descriptions
+```
+
+Restart the API after building. Missing or stale description vectors keep this strategy
+out of the list. Set `SUTTAMAP_CARDS_ENABLED=false` to disable it explicitly. The older
+`sutta_map` classifier experiment has a separate switch. The blurb control
+`sutta_cards_v0` is reserved for evaluations. See the [retrieval results](reports/sutta_cards_2026-12-19.md)
+and [rewrite comparison](reports/sutta_rewrites_2026-12-20.md) for limitations.
+
 ## Corpus
 
 Pali Canon translations by Bhikkhu Sujato (Creative Commons), ingested from

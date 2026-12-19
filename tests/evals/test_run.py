@@ -1,8 +1,19 @@
 """Runner scores strategies against a dataset using fake retrievers."""
 
+import pytest
+
+from evals.corpus import CorpusManifest
 from evals.dataset import Dimensions, EvalRow, Persona, QuestionType, Register
 from evals.producers import Production
-from evals.run import evaluate_strategy, merge_multi_query, run_strategy_with_langfuse
+from evals.run import (
+    evaluate_strategy,
+    merge_multi_query,
+    resolve_sutta_anchors,
+    run_stamp,
+    run_strategy_with_langfuse,
+    score_by_sutta,
+    select_arms,
+)
 from retrieval.query import SearchResult
 
 
@@ -284,3 +295,62 @@ def test_merged_results_are_capped_at_the_metric_budget():
         evaluate_strategy.__globals__["score_output"] = original_score
 
     assert seen_lengths == [3]
+
+
+class Named:
+    def __init__(self, name, described=None):
+        self.name = name
+        if described is not None:
+            self.describe = lambda: described
+
+    def retrieve(self, query, k=5):
+        return []
+
+
+def test_select_arms_defaults_to_every_registered_strategy():
+    retrievers = {"a": Named("a"), "b": Named("b")}
+    assert [name for name, _, _ in select_arms(retrievers, None)] == ["a", "b"]
+
+
+def test_select_arms_keeps_the_order_asked_for():
+    retrievers = {"a": Named("a"), "b": Named("b"), "c": Named("c")}
+    assert [name for name, _, _ in select_arms(retrievers, ["c", "a"])] == ["c", "a"]
+
+
+def test_select_arms_refuses_unknown_names():
+    with pytest.raises(ValueError, match="unknown strategies \\['nope'\\]"):
+        select_arms({"a": Named("a")}, ["nope"])
+
+
+def test_run_stamp_records_the_corpus_and_each_arms_settings():
+    manifest = CorpusManifest(version="v2", created_at="t", total_chunks=7144, documents=[])
+    arms = select_arms(
+        {"plain": Named("plain"), "map": Named("map", {"classifier_model": "m"})}, None
+    )
+    assert run_stamp(manifest, arms) == {
+        "manifest_version": "v2",
+        "manifest_total_chunks": 7144,
+        "arm_settings": {"map": {"classifier_model": "m"}},
+    }
+
+
+def test_score_by_sutta_sets_aside_passage_truth():
+    rows = [_row("a", chunk_uuids=["c1"]), _row("b", doc_ids=[7])]
+    scored = score_by_sutta(rows)
+    assert [(r.chunk_uuids, r.source_document_ids) for r in scored] == [([], []), ([], [])]
+    assert rows[0].chunk_uuids == ["c1"]  # the caller's rows are untouched
+
+
+def test_score_by_sutta_then_resolves_to_the_suttas_documents():
+    scored = score_by_sutta([_row("a", chunk_uuids=["c1"])])
+    resolve_sutta_anchors(scored, {"mn10": [4]})
+    results = [_res("other-chunk", 4, 1)]
+    report = evaluate_strategy(FakeRetriever(results), scored, k_values=[5])
+    assert report.overall["recall@5"] == 1.0  # a different chunk of the right sutta counts
+
+
+def test_score_by_sutta_refuses_rows_without_suttas():
+    row = _row("a", chunk_uuids=["c1"])
+    row.sutta_uids = []
+    with pytest.raises(ValueError, match="a"):
+        score_by_sutta([row])

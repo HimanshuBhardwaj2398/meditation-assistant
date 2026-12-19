@@ -43,6 +43,8 @@ litellm = ">=1.40.0,<2.0.0,!=1.82.8"
 langfuse = ">=4.0.0,<5.0.0"
 langgraph = "^0.6"
 fastapi = {extras = ["standard"], version = "^0.163.1"}
+pyyaml = ">=6.0,<7.0"
+pypdf = ">=5,<7"
 alembic = ">=1.13.0,<2.0.0"
 
 [tool.poetry.group.ingestion.dependencies]
@@ -73,6 +75,8 @@ pytest-cov = ">=4.0.0,<5.0.0"
 ruff = ">=0.4.0,<1.0.0"
 mypy = ">=1.10.0,<2.0.0"
 pre-commit = ">=4.0.0,<5.0.0"
+
+types-pyyaml = "^6.0.12.20261217"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

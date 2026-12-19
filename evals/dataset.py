@@ -50,6 +50,9 @@ class EvalRow(BaseModel):
     dimensions: Dimensions
     origin: Literal["manual", "synthetic"]
     model_version: Optional[str] = None
+    # Which held-out source labelled this row's right answers (a source id from
+    # data/suttamap/sources.yaml). The sutta map's checks refuse map-side sources here.
+    label_source: Optional[str] = None
 
     @field_validator("question")
     @classmethod

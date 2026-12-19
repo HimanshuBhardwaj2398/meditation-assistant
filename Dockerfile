@@ -18,6 +18,7 @@ COPY core/ core/
 COPY db/ db/
 COPY observability/ observability/
 COPY retrieval/ retrieval/
+COPY suttamap/ suttamap/
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s \

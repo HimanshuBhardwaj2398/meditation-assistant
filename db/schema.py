@@ -4,6 +4,7 @@ import enum
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     Computed,
     DateTime,
@@ -12,6 +13,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import declarative_base, relationship
@@ -169,6 +171,124 @@ class Chunk(Base):
     def __repr__(self):
         """Provides a developer-friendly representation of the object."""
         return f"<Chunk(id={self.id}, doc_id={self.document_id}, index={self.chunk_index})>"
+
+
+# ---------------------------------------------------------------------------
+# Sutta map (docs/plans/2026-12-17-sutta-map-design.md): a rebuildable cache of
+# data/suttamap/*.yaml plus derived cards and links. Built by `python -m suttamap.build`.
+# ---------------------------------------------------------------------------
+
+
+class MapSource(Base):
+    __tablename__ = "suttamap_sources"
+
+    id = Column(Text, primary_key=True)
+    name = Column(Text, nullable=False)
+    url = Column(Text, nullable=False)
+    licence = Column(Text, nullable=False)
+    author = Column(Text, nullable=True)
+    tradition = Column(Text, nullable=True)
+    side = Column(Text, nullable=False, comment="map | eval: eval sources never feed the map")
+    storage = Column(Text, nullable=False, comment="text_ok | refs_only")
+
+
+class MapNeed(Base):
+    __tablename__ = "suttamap_needs"
+
+    slug = Column(Text, primary_key=True)
+    label = Column(Text, nullable=False)
+    description = Column(Text, nullable=False)
+    parent = Column(Text, nullable=True)
+    example_phrasings = Column(JSONB, nullable=False, default=list)
+    canonical_terms = Column(JSONB, nullable=False, default=list)
+
+
+class NeedSutta(Base):
+    __tablename__ = "suttamap_need_suttas"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    need_slug = Column(
+        Text, ForeignKey("suttamap_needs.slug", ondelete="CASCADE"), nullable=False, index=True
+    )
+    sutta_uid = Column(Text, nullable=False, index=True)
+    role = Column(Text, nullable=False, comment="core | supporting | advanced | caution")
+    source_id = Column(Text, ForeignKey("suttamap_sources.id"), nullable=False)
+    note = Column(Text, nullable=False, default="")
+    position = Column(Integer, nullable=False, comment="Order in guidance.yaml; a tie-break")
+
+    __table_args__ = (
+        UniqueConstraint("need_slug", "sutta_uid", "source_id", name="uq_suttamap_need_suttas"),
+    )
+
+
+class SuttaCard(Base):
+    __tablename__ = "suttamap_cards"
+
+    uid = Column(Text, primary_key=True)
+    document_id = Column(
+        BigInteger, ForeignKey("documents.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    title = Column(Text, nullable=True)
+    pali_title = Column(Text, nullable=True)
+    blurb = Column(Text, nullable=True)
+    level = Column(Text, nullable=True, comment="SuttaCentral difficulty; set for DN and MN only")
+    card_text = Column(Text, nullable=False)
+    card_text_tsv = Column(
+        TSVECTOR,
+        Computed("to_tsvector('english', card_text)", persisted=True),
+        nullable=True,
+        comment="Generated tsvector for keyword search over cards",
+    )
+    card_level = Column(Text, nullable=False, default="v0", comment="v0: SuttaCentral; v1: deep")
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_suttamap_cards_card_text_tsv", "card_text_tsv", postgresql_using="gin"),
+    )
+
+
+class SuttaDescription(Base):
+    """What one sutta holds and what it is for, written from its own text (round 2).
+
+    A cache of data/suttamap/descriptions/*.jsonl, loaded by `python -m suttamap.build
+    descriptions`. card_text is what the sutta_cards arm searches, by keyword here and
+    by vector in the sutta_cards_v1 collection.
+    """
+
+    __tablename__ = "suttamap_descriptions"
+
+    uid = Column(Text, ForeignKey("suttamap_cards.uid", ondelete="CASCADE"), primary_key=True)
+    fields = Column(JSONB, nullable=False, comment="The description as written, every field")
+    card_text = Column(Text, nullable=False, comment="Names, blurb and description, for search")
+    card_text_tsv = Column(
+        TSVECTOR,
+        Computed("to_tsvector('english', card_text)", persisted=True),
+        nullable=True,
+        comment="Generated tsvector for keyword search over descriptions",
+    )
+    model_version = Column(Text, nullable=False, comment="Which model and prompt wrote it")
+    reviewed = Column(Boolean, nullable=False, default=False, server_default="false")
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_suttamap_descriptions_card_text_tsv", "card_text_tsv", postgresql_using="gin"),
+    )
+
+
+class SuttaLink(Base):
+    __tablename__ = "suttamap_links"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    src_uid = Column(Text, nullable=False, index=True)
+    dst_uid = Column(Text, nullable=False, index=True)
+    kind = Column(Text, nullable=False, comment="parallel | same_formula | next_step")
+    source_id = Column(Text, ForeignKey("suttamap_sources.id"), nullable=True)
+
+    __table_args__ = (UniqueConstraint("src_uid", "dst_uid", "kind", name="uq_suttamap_links"),)
 
 
 class QueryEmbedding(Base):

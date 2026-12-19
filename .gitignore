@@ -64,6 +64,9 @@ docs/deployment/
 data/atlas/*
 !data/atlas/.gitkeep
 
+# Sutta map build snapshots (blurbs fetched from SuttaCentral)
+data/suttamap/build/
+
 # React workspace
 console/node_modules/
 

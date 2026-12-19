@@ -1,0 +1,62 @@
+# Every source the sutta map or its eval draws on. Each sits on exactly one side:
+#   map  - may feed the map (guidance, notes, links)
+#   eval - held out to label the eval's right answers; never feeds the map
+# storage: text_ok   - its text may be stored (open licence)
+#          refs_only - store only need -> sutta pairs and short notes in our own words
+#
+# Thanissaro Bhikkhu's work is eval-side wherever it is hosted (Access to Insight too).
+# Excluded outright, never add them: the Comprehensive Index of Pali Suttas
+# (readingfaithfully.org; its terms ban any AI use) and the Ajahn Pasanno archive
+# (abhayagiri.org/questions; written permission first). Research doc section 4.
+sources:
+  - id: suttacentral
+    name: SuttaCentral blurbs and parallels
+    url: https://suttacentral.net
+    licence: CC0 1.0
+    side: map
+    storage: text_ok
+  - id: canon
+    name: "The suttas' own prescriptions (e.g. Ud 4.1 / AN 9.3, MN 20, SN 46.51, AN 6.13)"
+    url: https://suttacentral.net/pitaka/sutta
+    licence: CC0 1.0 (Bhikkhu Sujato's translations)
+    tradition: Early Buddhist Texts
+    side: map
+    storage: text_ok
+  - id: ati_befriending
+    name: Befriending the Suttas (Access to Insight)
+    url: https://accesstoinsight.org/befriending.html
+    licence: CC BY 4.0
+    side: map
+    storage: text_ok
+  - id: nyanaponika_wheel26
+    name: Nyanaponika Thera, The Five Mental Hindrances and Their Conquest (Wheel 26)
+    url: https://accesstoinsight.org/lib/authors/nyanaponika/wheel026.html
+    licence: (c) Buddhist Publication Society, for free distribution; no clear licence
+    author: Nyanaponika Thera
+    tradition: Theravada (Sri Lanka)
+    side: map
+    storage: refs_only
+  - id: analayo_disease_death
+    name: "Bhikkhu Anālayo, Mindfully Facing Disease and Death: Compassionate Advice from Early Buddhist Texts (Windhorse, 2016)"
+    url: https://www.buddhismuskunde.uni-hamburg.de/pdf/5-personen/analayo/mindfullyfacingdiseasedeath.pdf
+    licence: "(c) Anālayo 2016; royalties waived as Dhammadāna; the author hosts it free; no open licence"
+    author: Bhikkhu Anālayo
+    tradition: Early Buddhist Texts (comparative Pāli and Āgama)
+    side: map
+    storage: refs_only
+  - id: visuddhimagga
+    name: Buddhaghosa, Visuddhimagga III 74-102 (temperaments and meditation subjects), trans. Nanamoli
+    url: https://www.wisdomlib.org/buddhism/book/visuddhimagga-the-pah-of-purification/d/doc1085024.html
+    licence: (c) Buddhist Publication Society; no clear licence
+    author: Buddhaghosa
+    tradition: Theravada commentary
+    side: map
+    storage: refs_only
+  - id: dhammatalks
+    name: Thanissaro Bhikkhu, dhammatalks.org (study guides, The Wings to Awakening, Skill in Questions, talks)
+    url: https://www.dhammatalks.org
+    licence: CC BY-NC 4.0
+    author: Thanissaro Bhikkhu
+    tradition: Thai Forest
+    side: eval
+    storage: refs_only

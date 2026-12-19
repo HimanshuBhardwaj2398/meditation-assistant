@@ -128,7 +128,10 @@ class RetrieveRequest(BaseModel):
     strategy: str = Field(
         min_length=1,
         max_length=64,
-        description="The retrieval strategy to use: hybrid, mmr, similarity or threshold.",
+        description=(
+            "Choose a name from GET /v1/strategies. "
+            "sutta_cards searches descriptions and returns source passages."
+        ),
         examples=["hybrid"],
     )
     k: int = Field(default=5, gt=0, le=20, description="The number of results to return.")

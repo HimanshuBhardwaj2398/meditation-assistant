@@ -1,0 +1,161 @@
+# The fixed needs list for the first slice: the hindrances and hard states.
+# Drawn from map-side sources only: Nyanaponika's Wheel 26 (arranged hindrance by
+# hindrance) and the canon's own prescriptions (AN 9.3, MN 20, SN 46.51, AN 6.13,
+# MN 62, SN 54.9). example_phrasings are drafted in everyday words and reviewed by the user;
+# they must not copy the eval questions (the checks refuse near-copies).
+needs:
+  - slug: hindrances_in_general
+    label: Something keeps blocking my meditation
+    description: >-
+      The mind feels clouded or blocked and you want to understand what gets in
+      the way of settling, how to notice it, and why it matters.
+    canonical_terms: [nīvaraṇa, five hindrances, hindrances, obstacles, corruptions of the mind]
+    example_phrasings:
+      - "something always gets in the way when I sit, what are the usual obstacles?"
+      - "how do I tell which kind of mental block is stopping my meditation"
+      - "my sits were going well and now everything feels clogged up"
+
+  - slug: sensual_desire
+    label: Pulled by craving and pleasant things
+    description: >-
+      Lust, longing or wanting keeps pulling attention toward pleasant sights,
+      people, food or ideas, during meditation or in daily life.
+    parent: hindrance
+    canonical_terms: [kāmacchanda, sensual desire, lust, greed, desire, craving]
+    example_phrasings:
+      - "I keep daydreaming about food and sex when I'm supposed to be meditating"
+      - "how do I stop craving things all the time"
+      - "I can't stop thinking about someone I'm attracted to"
+
+  - slug: ill_will
+    label: Anger, irritation and resentment
+    description: >-
+      Annoyance, anger, resentment or a wish to hurt someone keeps coming up,
+      toward other people or situations.
+    parent: hindrance
+    canonical_terms: [byāpāda, ill will, hate, anger, aversion, cruelty]
+    example_phrasings:
+      - "I sit down and end up replaying arguments with my boss"
+      - "how do I let go of resentment toward someone who hurt me"
+      - "I get irritated by every little noise while I meditate"
+
+  - slug: sloth_and_torpor
+    label: Sleepiness, dullness and low energy
+    description: >-
+      You get drowsy, foggy or sluggish when you sit, or practice feels heavy
+      and you can't find the energy for it.
+    parent: hindrance
+    canonical_terms: [thīna-middha, sloth and torpor, dullness and drowsiness, laziness, drowsiness]
+    example_phrasings:
+      - "I keep nodding off on the cushion"
+      - "my mind goes foggy and heavy after a few minutes of sitting"
+      - "I feel too sluggish to practise at all lately"
+
+  - slug: restlessness_and_remorse
+    label: Restless, agitated or worried mind
+    description: >-
+      The mind can't settle: agitation, worry, or going over things you
+      regret keeps the mind stirred up.
+    parent: hindrance
+    canonical_terms: [uddhacca-kukkucca, restlessness and remorse, agitation, worry, anxiety]
+    example_phrasings:
+      - "I can't sit still, my body feels jittery and I want to get up"
+      - "I keep feeling bad about something I said and it won't let me settle"
+      - "my mind is buzzing and anxious and I can't calm down"
+
+  - slug: doubt
+    label: Doubt and indecision
+    description: >-
+      You can't decide whether the practice or teaching is right for you, or
+      what is skillful and what isn't, so you keep hesitating.
+    parent: hindrance
+    canonical_terms: [vicikicchā, doubt, sceptical doubt, indecision, uncertainty]
+    example_phrasings:
+      - "I'm not sure this practice actually does anything"
+      - "how do I know if I'm meditating the right way"
+      - "I keep second-guessing whether to stick with this technique"
+
+  - slug: recurring_unwholesome_thoughts
+    label: Unwanted thoughts that keep coming back
+    description: >-
+      The same harmful thoughts of wanting, anger or confusion keep returning
+      however much you try to let them go.
+    parent: hard_state
+    canonical_terms: [vitakka, unskillful thoughts, distracting thoughts, removal of distracting thoughts]
+    example_phrasings:
+      - "the same nasty thought keeps coming back no matter what I do"
+      - "how do I get rid of a thought that keeps returning"
+      - "I notice jealous thoughts looping over and over"
+
+  - slug: scattered_thinking
+    label: A busy mind full of thinking
+    description: >-
+      The mind is full of chatter and thinking, jumping from thought to thought,
+      and you want it to quiet down.
+    parent: hard_state
+    canonical_terms: [vitakka, thinking, mindfulness of breathing, ānāpānasati]
+    example_phrasings:
+      - "my thoughts jump all over the place and I lose the breath in seconds"
+      - "how can I stop my mind from wandering so much"
+      - "I'm planning my whole week while I'm trying to meditate"
+
+  - slug: discontent
+    label: Discontent and no joy in practice
+    description: >-
+      Practice or life feels dissatisfying or dull, and you don't feel any
+      gladness in it.
+    parent: hard_state
+    canonical_terms: [arati, discontent, listlessness, rejoicing, muditā]
+    example_phrasings:
+      - "meditation has started to feel boring and pointless"
+      - "I don't enjoy anything anymore, including practice"
+      - "how do I find some joy in sitting again"
+
+  # --- from Anālayo, Mindfully Facing Disease and Death ----------------------------
+  - slug: physical_pain
+    label: Living with physical pain
+    description: >-
+      Bodily pain, from an injury, illness or long sitting, keeps taking over
+      the mind, and you want to meet it without being overwhelmed.
+    parent: hard_state
+    canonical_terms: [dukkha vedanā, painful feeling, vedanā, the two arrows, satipaṭṭhāna]
+    example_phrasings:
+      - "my knees hurt so much I can't keep sitting"
+      - "I live with back pain every day, how do I meditate with it"
+      - "how should I relate to pain without fighting it"
+
+  - slug: illness
+    label: Being ill, or caring for someone who is
+    description: >-
+      You or someone close to you is sick, and you want to practise with the
+      illness, keep the mind well while the body isn't, or care for the patient.
+    parent: hard_state
+    canonical_terms: [gilāna, sickness, disease, patient, nursing the sick]
+    example_phrasings:
+      - "I've been sick for weeks and can't keep up my practice"
+      - "how can I practise while I'm in hospital"
+      - "I'm looking after my mother who is ill and feel worn out"
+
+  - slug: fear_of_death
+    label: Fear of dying and of death
+    description: >-
+      Fear of serious illness, of dying, or of death itself, for yourself or
+      someone close, and wanting to face mortality calmly.
+    parent: hard_state
+    canonical_terms: [maraṇa, maraṇasati, recollection of death, fear of death, mortality]
+    example_phrasings:
+      - "I get scared when I think about dying"
+      - "my test results came back bad and I'm frightened"
+      - "how do I make peace with the fact that I will die"
+
+  - slug: grief
+    label: Grief after losing someone
+    description: >-
+      Someone you love has died or is gone, and the sorrow is hard to bear or
+      keeps unsettling the mind.
+    parent: hard_state
+    canonical_terms: [soka, sorrow, grief, lamentation, loss]
+    example_phrasings:
+      - "my father passed away last month and I can't stop crying"
+      - "how do I cope after losing someone close"
+      - "it's been a year since my friend died and the sadness keeps coming back"
