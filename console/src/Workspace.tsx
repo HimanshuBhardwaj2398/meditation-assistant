@@ -1,82 +1,131 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Manuscript, Meditation } from "./Emblems";
+import { Guide, Releases } from "./Project";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiOrigin, isPublic } from "./http";
-import { Navigate, NavLink, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router";
 import {
+  ArrowRight,
   ArrowUpRight,
-  BookOpen,
+  NotebookPen,
+  Telescope,
+  Workflow,
   ChartColumn,
   ClipboardCheck,
   FilePlus2,
+  House,
   Library,
   ListChecks,
   Menu,
-  MessageSquare,
   Search,
   X,
 } from "lucide-react";
 import { Workbench } from "./Workbench";
+import { GitHubLink } from "./GitHubLink";
+import { Landscape } from "./Landscape";
+import "./home.css";
 
 const Playground = lazy(() => import("./Playground"));
 const Ask = lazy(() => import("./Ask"));
 const Statistics = lazy(() => import("./Statistics"));
-const Chat = lazy(() => import("./Chat"));
 
-const sections = isPublic
-  ? [
-      {
-        label: "Library",
-        links: [
-          { path: "/reader", label: "Corpus Workbench", Icon: BookOpen },
-          { path: "/statistics", label: "Statistics", Icon: ChartColumn },
-        ],
-      },
-      {
-        label: "Research",
-        links: [
-          { path: "/ask", label: "Ask the texts", Icon: Library },
-          { path: "/chat", label: "Agent chat", Icon: MessageSquare },
-          { path: "/retrieval", label: "RAG Playground", Icon: Search },
-        ],
-      },
-    ]
-  : [
-      {
-        label: "Library",
-        links: [
-          { path: "/reader", label: "Corpus Workbench", Icon: BookOpen },
-          { path: "/library", label: "Document library", Icon: Library },
-          { path: "/", label: "Add a document", Icon: FilePlus2 },
-          { path: "/queue", label: "Processing queue", Icon: ListChecks },
-        ],
-      },
-      {
-        label: "Research",
-        links: [
-          { path: "/retrieval", label: "RAG Playground", Icon: Search },
-          { path: "/chat", label: "Agent Playground", Icon: MessageSquare },
-        ],
-      },
-      {
-        label: "Corpus tools",
-        links: [
-          { path: "/statistics", label: "Statistics", Icon: ChartColumn },
-          { path: "/validation", label: "Validation", Icon: ClipboardCheck },
-        ],
-      },
-    ];
+const sections = [
+  {
+    label: "Explore",
+    description: "Browse Buddhist teachings.",
+    Icon: Manuscript,
+    links: [
+      { path: "/reader", label: "Read the teachings", Icon: Manuscript },
+      { path: "/statistics", label: "Library overview", Icon: ChartColumn },
+    ],
+  },
+  {
+    label: "Ask",
+    description: "Find answers in the texts.",
+    Icon: Meditation,
+    links: [{ path: "/ask", label: "Ask the texts", Icon: Meditation }],
+  },
+  {
+    label: "Research",
+    description: "See how search works and what’s new.",
+    Icon: Telescope,
+    links: [
+      { path: "/guide", label: "How it works", Icon: Workflow },
+      { path: "/retrieval", label: "Compare searches", Icon: Search },
+      { path: "/releases", label: "Releases & research", Icon: NotebookPen },
+    ],
+  },
+  ...(!isPublic
+    ? [
+        {
+          label: "Manage",
+          description: "Add and organize texts.",
+          Icon: Library,
+          links: [
+            { path: "/library", label: "Document library", Icon: Library },
+            { path: "/ingest", label: "Add a document", Icon: FilePlus2 },
+            { path: "/queue", label: "Processing queue", Icon: ListChecks },
+            { path: "/validation", label: "Check documents", Icon: ClipboardCheck },
+          ],
+        },
+      ]
+    : []),
+];
+
+// A weekly rhythm of original prompts, using the reader’s local day.
+const practices = [
+  "Recall a moment today when you felt at ease. What helped?",
+  "Before you open your next message, pause for one breath. Notice what you expect.",
+  "During one conversation, listen until the other person finishes before planning your reply.",
+  "Take a few steps slowly. Feel the weight shift from one foot to the other.",
+  "Notice a moment of impatience today. Where do you feel it in your body?",
+  "Think of someone who made your day easier. Find a small way to thank them.",
+  "As you drink a glass of water, notice its temperature and the sensation of swallowing.",
+];
+
+function Home({ readerUrl }: { readerUrl: string }) {
+  return (
+    <main className="welcome">
+      <Landscape>
+        <GitHubLink />
+      </Landscape>
+      <div className="welcome-content">
+        <h1>Inward</h1>
+        <p className="purpose">
+          Understand yourself more deeply and cultivate inner peace through Buddhist wisdom and
+          daily practice.
+        </p>
+        <nav aria-label="Choose a path">
+          {sections.map(({ label, description, links, Icon }) => (
+            <Link key={label} to={links[0].path === "/reader" ? readerUrl : links[0].path}>
+              <Icon size={27} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                <strong>{label}</strong>
+                <span>{description}</span>
+              </span>
+              <ArrowRight size={21} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          ))}
+        </nav>
+        <section className="daily-practice">
+          <h2>Today’s practice</h2>
+          <p>{practices[new Date().getDay()]}</p>
+        </section>
+      </div>
+    </main>
+  );
+}
 
 function Brand() {
-  return (
-    <span className="archive-brand">
-      <span className="archive-mark" aria-hidden="true" />
-      Meditation Database
-    </span>
-  );
+  return <span className="archive-brand">Inward</span>;
 }
 
 function Navigation({ readerUrl, close }: { readerUrl: string; close?: () => void }) {
   return (
     <nav className="navigation" aria-label="Workspace">
+      <NavLink to="/" end onClick={close}>
+        <House size={18} aria-hidden="true" />
+        Home
+      </NavLink>
       {sections.map(({ label, links }) => (
         <section key={label}>
           <h2>{label}</h2>
@@ -129,7 +178,7 @@ function Tools({ view }: { view: string }) {
       ref={frame}
       hidden={!view}
       className="tool-frame"
-      title="Corpus tools"
+      title="Library tools"
       src={`/tools/?embed=true&view=${initialView}`}
     />
   );
@@ -153,7 +202,7 @@ function ResearchTool({
       fallback={
         active && (
           <p role="status" className="container">
-            Loading playground…
+            Loading research tools…
           </p>
         )
       }
@@ -165,8 +214,12 @@ function ResearchTool({
 
 export function Workspace() {
   const { pathname, search } = useLocation();
-  const chatting = pathname === "/chat";
+  const home = pathname === "/";
+  const readerBookmark = isPublic && home && new URLSearchParams(search).has("document");
+  const project = pathname === "/guide" || pathname === "/releases";
+  const asking = pathname === "/ask";
   const retrieving = pathname === "/retrieval";
+  const readingPlace = useRef({ url: "", top: 0 });
   const [readerUrl, setReaderUrl] = useState("/reader");
   useEffect(() => {
     if (pathname === "/reader") setReaderUrl(pathname + search);
@@ -177,13 +230,30 @@ export function Workspace() {
   const active = sections
     .flatMap((section) => section.links)
     .find((link) => link.path === pathname);
-  useEffect(() => {
-    document.title = (active?.label ?? "Corpus Workbench") + " · Meditation Database";
-    window.scrollTo(0, 0);
-    drawer.current?.close();
-  }, [pathname, active]);
+  // The reader unmounts on navigation. Restore only the same document and page.
+  useLayoutEffect(() => {
+    const place = readingPlace.current;
+    window.scrollTo(0, reading && place.url === pathname + search ? place.top : 0);
+    if (!reading) return;
+    return () => {
+      place.top = window.scrollY;
+    };
+  }, [pathname]);
 
-  if (isPublic && !active) return <Navigate replace to={"/reader" + search} />;
+  useLayoutEffect(() => {
+    if (reading) readingPlace.current.url = pathname + search;
+  }, [reading, pathname, search]);
+
+  useEffect(() => {
+    document.title = home ? "Inward" : (active?.label ?? "Read the teachings") + " · Inward";
+
+    drawer.current?.close();
+  }, [pathname, active, home]);
+
+  // Keep old agent bookmarks useful while conversational mode is unavailable.
+  if (pathname === "/chat") return <Navigate replace to={"/ask" + search} />;
+  if (readerBookmark || (isPublic && !home && !active))
+    return <Navigate replace to={"/reader" + search} />;
 
   if (standalone)
     return (
@@ -194,6 +264,7 @@ export function Workspace() {
             <a className="docs-link" href={apiOrigin + "/docs"}>
               API docs <ArrowUpRight size={16} />
             </a>
+            <GitHubLink />
           </div>
         </header>
         <Workbench />
@@ -201,47 +272,54 @@ export function Workspace() {
     );
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <Brand />
-        <Navigation readerUrl={readerUrl} />
-      </aside>
-      <header className="mobile-bar">
-        <button
-          type="button"
-          aria-label="Open navigation"
-          onClick={() => drawer.current?.showModal()}
-        >
-          <Menu />
-        </button>
-        <Brand />
-      </header>
-      <dialog ref={drawer} className="drawer" aria-label="Workspace navigation">
-        <div className="flex items-center justify-between gap-3">
-          <Brand />
-          <button aria-label="Close navigation" onClick={() => drawer.current?.close()}>
-            <X />
+    <>
+      {home && <Home readerUrl={readerUrl} />}
+      {!home && (
+        <header className="workspace-bar">
+          <button
+            type="button"
+            aria-label="Open navigation"
+            onClick={() => drawer.current?.showModal()}
+          >
+            <Menu />
           </button>
-        </div>
-        <Navigation readerUrl={readerUrl} close={() => drawer.current?.close()} />
-      </dialog>
-      <div className="page">
-        {reading && <Workbench />}
-        <ResearchTool active={chatting} component={Chat} />
-        <ResearchTool active={retrieving} component={Playground} />
-        {isPublic ? (
-          <>
-            <ResearchTool active={pathname === "/ask"} component={Ask} />
-            {pathname === "/statistics" && (
+          <Link to="/" aria-label="Inward home" className="home-link">
+            <Brand />
+          </Link>
+          <GitHubLink />
+        </header>
+      )}
+      <div className="shell" hidden={home}>
+        <aside className="sidebar">
+          <Navigation readerUrl={readerUrl} />
+        </aside>
+        <dialog ref={drawer} className="drawer" aria-label="Workspace navigation">
+          <div className="flex items-center justify-between gap-3">
+            <Brand />
+            <button aria-label="Close navigation" onClick={() => drawer.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <Navigation readerUrl={readerUrl} close={() => drawer.current?.close()} />
+        </dialog>
+        <div className="page">
+          {project && (pathname === "/guide" ? <Guide /> : <Releases />)}
+          {reading && <Workbench />}
+          <ResearchTool active={asking} component={Ask} />
+          <ResearchTool active={retrieving} component={Playground} />
+          {isPublic ? (
+            pathname === "/statistics" && (
               <Suspense fallback={<p role="status">Loading statistics…</p>}>
                 <Statistics />
               </Suspense>
-            )}
-          </>
-        ) : (
-          <Tools view={reading || chatting || retrieving ? "" : pathname.slice(1) || "ingest"} />
-        )}
+            )
+          ) : (
+            <Tools
+              view={home || project || reading || asking || retrieving ? "" : pathname.slice(1)}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

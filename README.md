@@ -1,16 +1,16 @@
-# Meditation Philosophy Database
+# Inward
 
 [![Quality](https://github.com/HimanshuBhardwaj2398/meditation-assistant/actions/workflows/quality.yml/badge.svg)](https://github.com/HimanshuBhardwaj2398/meditation-assistant/actions/workflows/quality.yml)
 
-A RAG knowledge base over the Pali Canon. Ingests Buddhist scripture from
-SuttaCentral's API (plus PDFs and web pages), chunks it along semantic
-boundaries, embeds it into PostgreSQL + pgvector, and serves grounded,
-citation-backed answers. Retrieval is **benchmarked, not guessed** — four
-strategies are compared head-to-head in LLM-judged runs, and every retrieval
-upgrade must beat the incumbent on IR metrics against chunk-level ground
-truth.
+Inward helps people understand themselves and cultivate inner peace through Buddhist
+teachings and daily practice. Start with a short reflection, read a passage from the
+Pali Canon, or ask how a teaching might apply to an everyday situation.
 
-![Meditation workspace](docs/images/streamlit-ui.png)
+![Inward home screen](docs/images/frontend/home.png)
+
+Inward indexes SuttaCentral texts, PDFs and web pages in PostgreSQL with pgvector.
+The chat links answers to source passages. The research tools compare retrieval
+strategies against labeled passages and model evaluations.
 
 ## Architecture
 
@@ -92,18 +92,27 @@ locked frontend dependencies on first use and builds the workspace before starti
 ./run_ui.sh
 ```
 
-Open [Meditation Database](http://localhost:8501). The sidebar brings together the
-Corpus Workbench, document management, processing queue, research playgrounds,
-statistics, and validation. The same server provides [API docs](http://localhost:8501/docs)
+Open [Inward](http://localhost:8501). Choose **Explore** to browse the
+texts, **Ask** to get a cited answer, **Research** to compare methods and follow releases,
+or **Manage** to organize documents locally.
+To import a PDF or web page, use [Add a document](http://localhost:8501/ingest). The same server provides [API docs](http://localhost:8501/docs)
 and the `/v1` endpoints. Reader bookmarks include the collection, page, and document.
 
 React and TypeScript power navigation, the reader, and both research playgrounds.
-Use the [RAG Playground](http://localhost:8501/retrieval) to compare two retrieval strategies,
+Use [Compare searches](http://localhost:8501/retrieval) to compare two retrieval strategies,
 inspect passages, and optionally generate a cited answer from the primary search.
-Use the [Agent Playground](http://localhost:8501/chat) for conversational follow-ups.
-Chat streams answers from `POST /v1/chat`. Select a numbered citation to read its source passage.
+[Ask the texts](http://localhost:8501/ask) sends one question at a time to `POST /v1/answer`.
+Select a numbered citation to read the source passage. Old `/chat` bookmarks open `/ask`.
+Agent chat is marked as coming soon. Its API remains available at `POST /v1/chat` for development.
 The other tools share one Streamlit session. For live frontend edits, run `npm --prefix console run dev`
 alongside the launcher. Vite proxies API and Streamlit traffic to port 8501.
+
+The workspace includes [How it works](http://localhost:8501/guide) and
+[Releases & research](http://localhost:8501/releases). Edit the notes in
+`console/src/Project.tsx`. To link the roadmap, set
+`VITE_PUBLIC_LINEAR_URL` to a published Linear document URL before building
+the console. Verify signed-out access first. GitHub Issues stays available for
+suggestions. Only the public URL belongs in the frontend.
 
 **Choosing a search**
 
@@ -112,12 +121,12 @@ Ask recognizes a sutta ID such as `MN 10` or `SN 46.51` and titles such as
 Use one text per question. Try “Summarise section 4.1 of MN 10” or “Explain step 4 of MN 118”.
 Overviews sample the opening and main sections. Step numbers use numbered headings,
 with a separate check for the sixteen paired breathing instructions in Sujato’s MN 118.
-Use **Specific sutta** to inspect those passages directly in the RAG Playground.
+Use **Specific sutta** to inspect those passages directly in **Compare searches**.
 
 Ask uses **Three-part search** for broad explanations and combined questions.
 It runs three hybrid searches for practice, examples and concepts, alternates their
 results, and removes duplicate passages. One answer cites the available evidence.
-Focused topical questions still use hybrid. In the RAG Playground you choose the method explicitly.
+Focused topical questions still use hybrid. In **Compare searches** you choose the method explicitly.
 
 **SuttaMap** is an optional comparison strategy. A model matches the question to
 curated practice needs. The map combines guidance, SuttaCentral titles and hybrid

@@ -17,6 +17,7 @@ the real working documents, published as-is:
 
 | Design | What it decided |
 |--------|-----------------|
+| [Inward header and page themes](plans/2026-12-20-inward-ui-design.md) | Proposed placement of “Star on GitHub” across the workspace and reader, with a landscape for each page |
 | [How the meditation assistant should answer](plans/2026-12-18-answer-agent-design.md) · [Research and talks](plans/2026-12-18-answer-agent-research.md) | Proposal for understanding each question, finding and checking passages, and writing a response that fits the person and the evidence |
 | [Corpus explorer](plans/2026-11-19-corpus-explorer-design.md) | Browsing the corpus in Embedding Atlas and Datasette over one exported snapshot, with predicted genre, pericope families and hubs as columns; read-only, and kept apart from retrieval and the workbench website |
 | [Embedding atlas](plans/2026-08-16-embedding-atlas-design.md) | Mapping the chunk embedding distribution — anisotropy, pericope structure, and whether the corpus clusters at all — as insight only, with any retrieval consequence deferred to the eval gate |

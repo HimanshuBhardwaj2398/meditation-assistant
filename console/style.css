@@ -2,7 +2,8 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 :root {
-  --archive-art: url("./foothills.webp");
+  --lake: url("./bodhi-lake.webp");
+  --ridge: url("./foothills.webp");
   --color-paper: #faf9f5;
   --color-sheet: #fffefa;
   --color-ink: #25372d;
@@ -38,7 +39,6 @@
 
 body {
   margin: 0;
-  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-body);
   line-height: 1.5;
@@ -81,9 +81,8 @@ html {
   padding-inline: var(--gutter);
 }
 
-.topbar {
-  border-bottom: 1px solid var(--color-rule);
-  background: var(--color-sheet);
+.topbar, .workspace-bar {
+  background: transparent;
 }
 
 .masthead {
@@ -233,11 +232,13 @@ button:disabled {
 }
 
 .document-button[aria-current="true"] {
-  background: var(--color-selection);
+  background: var(--color-accent);
+  color: var(--color-sheet);
+  border-radius: .45rem;
 }
 
 .document-button[aria-current="true"] .document-code {
-  color: var(--color-accent);
+  color: inherit;
   font-weight: 650;
 }
 
@@ -374,7 +375,7 @@ summary::marker {
 }
 
 .chunk {
-  margin-top: 1.25rem;
+  margin-top: calc(var(--header-offset, 0px) + 1.25rem);
   padding-top: 1.35rem;
   border-top: 1px solid var(--color-rule);
   scroll-margin-top: 1.5rem;
@@ -411,14 +412,14 @@ summary::marker {
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 49rem) {
+@media (width > 48rem) {
   .catalog {
     position: sticky;
-    top: 1.25rem;
+    top: calc(var(--header-offset, 0px) + 1.25rem);
   }
 
   .document-list {
-    max-block-size: max(9rem, calc(100dvh - 20rem));
+    max-block-size: max(9rem, calc(100dvh - var(--header-offset, 0px) - 20rem));
     overflow-y: auto;
     scrollbar-gutter: stable;
   }
@@ -448,7 +449,7 @@ summary::marker {
 .shell {
   display: grid;
   grid-template-columns: 16rem minmax(0, 1fr);
-  min-height: 100dvh;
+  min-height: calc(100dvh - 4rem);
 }
 
 .sidebar, .drawer {
@@ -460,16 +461,19 @@ summary::marker {
 }
 
 .sidebar {
+  border: none;
+  background: transparent;
   position: sticky;
-  top: 0;
-  height: 100dvh;
+  top: 4rem;
+  height: calc(100dvh - 4rem);
   overflow: auto;
 }
 
-.navigation section { margin-top: 2rem; }
 .navigation h2 {
-  font-size: .78rem;
-  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-size: .7rem;
+  font-weight: 650;
   color: var(--color-muted);
   margin: 0 .7rem .5rem;
 }
@@ -488,18 +492,18 @@ summary::marker {
 
 .navigation a:hover { background: #e4e8de; }
 .navigation a[aria-current="page"] {
-  background: #d6e3d3;
+  background: var(--color-accent);
   font-weight: 650;
-  color: #25442f;
+  color: var(--color-sheet);
 }
 
-.navigation .api-link { margin-top: 1.75rem; color: var(--color-muted); }
+.navigation .api-link { margin-top: 1.35rem; color: var(--color-muted); }
 .page { min-width: 0; }
-.tool-frame { width: 100%; height: 100dvh; border: 0; vertical-align: top; }
+.tool-frame { width: 100%; height: calc(100dvh - 4rem); border: 0; vertical-align: top; }
 .drawer { margin: 0; height: 100dvh; max-height: none; width: min(20rem, 100%); max-width: 100%; }
 .drawer::backdrop { background: rgb(24 42 31 / 36%); }
-.mobile-bar { display: none; }
-.mobile-bar button, .drawer button, .icon-button {
+
+.workspace-bar button, .drawer button, .icon-button {
   display: inline-grid;
   flex: none;
   place-items: center;
@@ -507,29 +511,103 @@ summary::marker {
   min-height: 2.5rem;
 }
 
-.mobile-bar button, .drawer button { border: none; background: transparent; }
+.workspace-bar button, .drawer button { border: none; background: transparent; }
 .shell .container { padding-inline: clamp(1rem, 3vw, 3rem); }
-.shell .archive-heading h1 { font-size: clamp(2.1rem, 3.6vw, 3.2rem); }
+
 #reader-title, .reader-code, .document-name { overflow-wrap: anywhere; }
 
 @media (max-width: 68rem) {
   .shell { display: block; }
   .sidebar { display: none; }
-  .mobile-bar {
-    display: flex;
-    align-items: center;
-    height: 4rem;
-    padding-inline: .75rem;
-    gap: .75rem;
-    border-bottom: 1px solid var(--color-rule);
-    background: var(--color-sheet);
-  }
-  .tool-frame { height: calc(100dvh - 4rem); }
 }
 
 @media (max-width: 48rem) {
   .shell main.container { padding: 1rem; }
-  .archive-heading::before { opacity: .28; }
   .chunk-controls:has(select) { width: 100%; }
   .chunk-controls select { flex: 1; }
+}
+
+.archive-brand {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-ink);
+  gap: .45rem;
+  font: 500 1.8rem/1.15 var(--font-reading);
+  letter-spacing: -.045em;
+}
+.archive-brand::before, .welcome h1::before {
+  content: "";
+  background: url("./lotus.svg") center / contain no-repeat;
+  width: 2.3rem;
+  height: 1.6rem;
+  display: block;
+}
+.navigation section { margin-top: 1.35rem; }
+
+.workspace-bar {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .5rem 1.5rem;
+  min-height: 4rem;
+}
+
+.workspace-bar .github-link { margin-left: auto; }
+.masthead .archive-brand { margin-right: auto; }
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: .45rem;
+  padding: .45rem .9rem;
+  min-height: 44px;
+  text-decoration: none;
+  border: 1px solid oklch(81% .031 83);
+  border-radius: 2rem;
+  background: oklch(98% .019 85);
+  color: var(--color-ink);
+  font: 550 .9rem/1.2 var(--font-body);
+}
+.github-link svg { color: oklch(47% .097 65); }
+.github-link:is(:hover, :focus-visible) { border-color: var(--color-muted); }
+.github-link:is(:hover, :focus-visible) svg { fill: oklch(83% .12 80); }
+.index-toggle { display: none; }
+
+@media (width > 68rem) {
+  html { --header-offset: 4rem; scroll-padding-top: 4.5rem; }
+  .workspace-bar, .topbar { position: sticky; top: 0; z-index: 5; background: var(--landscape); }
+  .workspace-bar button { display: none; }
+  .skip-link:focus { top: 4.5rem; z-index: 6; }
+}
+@media (max-width: 68rem) {
+  .workspace-bar { padding-inline: .75rem; }
+  .workspace-bar button, .drawer button { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 48rem) {
+  .catalog { padding: .35rem .7rem; }
+  .catalog h2 { display: none; }
+  .index-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+  .index-toggle[aria-expanded="false"] + #text-index { display: none; }
+  #text-index { padding: .5rem .25rem; }
+}
+@media (max-width: 34rem) {
+  .masthead { flex-wrap: wrap; gap: .4rem; }
+  .masthead :is(.reader-tabs, .docs-link) { order: 1; width: 100%; justify-content: center; }
+  .workspace-bar { gap: .4rem; padding-inline: .6rem; }
+  .workspace-bar .archive-brand { font-size: 1.5rem; }
+  .github-link { padding-inline: .65rem; }
+}
+@media (max-width: 23rem) {
+  .star-prefix { display: none; }
 }

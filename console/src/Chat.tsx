@@ -15,9 +15,9 @@ import { askAgent, type Citation, type Turn } from "./chatApi";
 import "./chat.css";
 
 const starters = [
-  { Icon: Leaf, question: "How do I begin mindfulness of breathing?" },
-  { Icon: BookOpen, question: "What are the four foundations of mindfulness?" },
-  { Icon: MessagesSquare, question: "How do calm and insight support each other?" },
+  { Icon: Leaf, question: "How can I notice when my mind starts to wander?" },
+  { Icon: BookOpen, question: "What do the teachings say about comparing myself to others?" },
+  { Icon: MessagesSquare, question: "How can I pause before responding in anger?" },
 ];
 
 export default function Chat({ active }: { active: boolean }) {
@@ -88,8 +88,8 @@ export default function Chat({ active }: { active: boolean }) {
         ref={input}
         rows={1}
         maxLength={4000}
-        aria-label="Message the agent"
-        placeholder={last ? "Ask a follow-up…" : "Ask about meditation or the texts…"}
+        aria-label="Ask Inward"
+        placeholder={last ? "Ask a follow-up…" : "What’s on your mind?"}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -128,11 +128,16 @@ export default function Chat({ active }: { active: boolean }) {
       {!last ? (
         <div className="chat-start">
           <header className="archive-heading">
-            <h1>Agent Playground</h1>
-            <p>Ask a question about the texts, then explore the passages behind the answer.</p>
+            <h1>Ask Inward</h1>
+            <p>
+              Ask about a teaching, check the cited passages and follow up in the same conversation.
+            </p>
           </header>
           <div className="chat-column">
             {composer}
+            <p className="privacy-note">
+              Messages go to an AI service. Leave out personal details.
+            </p>
             <section className="starters">
               <h2>Try a question</h2>
               {starters.map(({ Icon, question }) => (
@@ -154,7 +159,7 @@ export default function Chat({ active }: { active: boolean }) {
       ) : (
         <>
           <header className="chat-bar">
-            <h1>Agent Playground</h1>
+            <h1>Ask Inward</h1>
             <button
               className="control"
               disabled={busy}

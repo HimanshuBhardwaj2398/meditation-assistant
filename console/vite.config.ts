@@ -25,8 +25,8 @@ export default defineConfig(({ command, mode }) => {
             html
               .replace("/src/main.tsx", "/src/reader.tsx")
               .replace(
-                "<title>Meditation Database</title>",
-                "<title>Sutta Reader · Meditation Database</title>",
+                "<title>Inward</title>",
+                "<title>Sutta Reader · Inward</title>",
               ),
         },
       },

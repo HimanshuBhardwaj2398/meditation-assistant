@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inward · Header and landscape studies</title>
+  <style>
+    :root {
+      --ink: oklch(32% .04 155);
+      --muted: oklch(43% .028 146);
+      --bronze: oklch(44% .085 62);
+      --rule: oklch(86% .019 105);
+      --paper: oklch(98% .009 87);
+      --sheet: oklch(99.5% .005 94);
+      --lake: url("../../../console/bodhi-lake.webp");
+      --ridge: url("../../../console/foothills.webp");
+      font: 100%/1.55 system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, h3, figure, p { margin: 0 }
+    body { margin: auto; width: min(92%, 72rem); padding-block: 2rem 4rem }
+    h1, h2, h3, .brand { font: 400 2rem/1.1 Georgia, serif; letter-spacing: -.035em }
+    h1 { font-size: 3.3rem; margin-bottom: .7rem; text-wrap: balance }
+    h2 { font-size: 2.5rem; margin: 3.5rem 0 .65rem }
+    p { max-width: 69ch; color: var(--muted); text-wrap: pretty }
+    .label, figcaption {
+      color: var(--bronze);
+      font-size: .78rem;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .line, .brand, .star, .tabs, .sketch-head, .preview, .mast, .phone-nav {
+      display: flex; align-items: center;
+    }
+    .line { justify-content: space-between; flex-wrap: wrap; gap: .75rem; border-bottom: 1px solid var(--rule); padding-bottom: 1rem; margin-bottom: 2rem }
+    .brand { gap: .4rem; font-size: 1.75rem; white-space: nowrap }
+    .brand::before { content: ""; height: .85em; width: 1.22em; background: url("../../../console/lotus.svg") center/contain no-repeat }
+    .preview { align-items: stretch; gap: 2.25rem; margin-block: 2rem }
+    figure { min-width: 0 }
+    figcaption { margin-bottom: .65rem }
+    .desktop { flex: 1 }
+    .phone { width: min(100%, 23rem) }
+    .sample { border: 1px solid var(--rule); border-radius: .85rem; overflow: hidden; background: var(--sheet) }
+    .sketch-head, .mast { padding: .6rem 1.1rem; justify-content: space-between; gap: .5rem; min-height: 4rem }
+    .sketch-head { border-bottom: 1px solid var(--rule) }
+    .star, .pause {
+      flex: none; justify-content: center; min-height: 44px;
+      background: oklch(98% .019 85); border: 1px solid oklch(81% .031 83);
+      border-radius: 3rem; font-size: .88rem; font-weight: 550; line-height: 1;
+    }
+    .star { gap: .4rem; padding: .35rem .9rem; white-space: nowrap }
+    .star::before { content: "☆"; font: 1.34rem/1 system-ui; color: var(--bronze) }
+    .desk-body { display: grid; grid-template-columns: 11.5rem 1fr; min-height: 15rem }
+    .side { background: oklch(95% .012 115); padding: 1rem .8rem; font-size: .86rem }
+    .side div { padding: .35rem .6rem }
+    .side .label { color: var(--muted); font-size: .68rem; margin-top: .45rem }
+    .selected { background: oklch(42% .055 155); color: var(--sheet); border-radius: .38rem }
+    .content { padding: 1.15rem; background: var(--paper) }
+    .banner, .landscape { position: relative; isolation: isolate; overflow: hidden; background: var(--wash) }
+    .banner { padding: 1.25rem; border-radius: .6rem }
+    .banner h3 { font-size: 1.85rem }
+    .banner p { font-size: .88rem; margin-top: .45rem; max-width: 60% }
+    .question { display: flex; justify-content: space-between; gap: .4rem; align-items: center; margin: 1.35rem auto .55rem; background: var(--sheet); padding: 1rem; border: 1px solid oklch(76% .025 145); color: var(--muted); border-radius: 1rem; font-size: .9rem }
+    .send { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%; background: oklch(58% .044 150); color: var(--sheet); font-size: 1.2rem }
+    .note { font-size: .8rem }
+    .phone .brand { font-size: 1.5rem }
+    .phone .sketch-head { padding-inline: .85rem }
+    .tabs { justify-content: center; gap: 2rem; font-weight: 550; font-size: .9rem; border-bottom: 1px solid var(--rule) }
+    .tabs span { padding: .65rem .4rem }
+    .tabs span:first-child { box-shadow: inset 0 -2px currentColor }
+    .phone .content { padding: .95rem }
+    .phone .banner { padding: 1rem }
+    .phone .banner::before { opacity: .48 }
+    .phone .banner h3 { font-size: 1.7rem }
+    .phone .banner p { max-width: 70% }
+    .browse { display: flex; justify-content: space-between; gap: .3rem; margin-top: .8rem; padding: .8rem; background: oklch(95% .012 120); font-weight: 550; font-size: .9rem; border-radius: .5rem }
+    .other { display: grid; grid-template-columns: 1fr 1fr; gap: 2.25rem }
+    .mast { padding-inline: .85rem; flex-wrap: wrap }
+    .welcome { justify-content: flex-end; background: var(--lake) right 16% / cover }
+    .pause { display: grid; place-items: center; width: 44px }
+    .phone-nav { font-size: 1.3rem; gap: .8rem }
+    .phone-nav .brand { font-size: 1.5rem }
+    .scenes { margin-top: 2rem }
+    .study { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 2.25rem; padding-block: 1rem; border-top: 1px solid var(--rule); break-inside: avoid }
+    .landscape { padding: 1.5rem; min-height: 8rem; display: grid; align-content: center; border-radius: .55rem }
+    .landscape h3 { font-size: 1.75rem; max-width: 65%; text-wrap: balance }
+    .landscape small { display: block; margin-top: .4rem; color: var(--muted); font-size: .83rem }
+    .study p { margin-top: .4rem; font-size: .95rem; max-width: 48ch }
+    .banner::before, .landscape::before {
+      content: ""; position: absolute; inset: 0 0 0 33%; z-index: -1;
+      background: var(--art) var(--position) / var(--size) auto no-repeat;
+      mask-image: linear-gradient(to right, transparent, oklch(20% .005 90 / .12) 32%, oklch(20% .005 90) 69%);
+    }
+    .home { --art: var(--lake); --wash: oklch(96% .035 83); --position: right 70%; --size: 120% }
+    .read { --art: var(--ridge); --wash: oklch(95% .021 132); --position: right bottom; --size: max(196%, 34rem) }
+    .overview { --art: var(--ridge); --wash: oklch(95% .029 83); --position: right top; --size: max(120%, 25rem) }
+    .ask { --art: var(--lake); --wash: oklch(95% .022 163); --position: 55% 74%; --size: 350% }
+    .compare { --art: var(--ridge); --wash: oklch(94% .014 216); --position: 37% 48%; --size: 179% }
+    .library { --art: var(--lake); --wash: oklch(94% .026 115); --position: 70% 3%; --size: max(152%, 24rem) }
+    .add { --art: var(--lake); --wash: oklch(96% .031 119); --position: 34% 33%; --size: 255% }
+    .queue { --art: var(--lake); --wash: oklch(96% .037 94); --position: right bottom; --size: max(230%, 51rem) }
+    .check { --art: var(--ridge); --wash: oklch(94% .009 88); --position: 75% 34%; --size: 285% }
+    footer { padding-top: 1.2rem; margin-top: 1rem; border-top: 1px solid var(--rule); font-size: .88rem }
+    @media (max-width: 70rem) {
+      .preview { flex-direction: column }
+      .phone { align-self: center }
+      .study { grid-template-columns: 1.3fr 1fr; gap: 1.5rem }
+    }
+    @media (max-width: 50rem) {
+      h1 { font-size: 2.4rem }
+      h2 { font-size: 2rem }
+      .study, .other { grid-template-columns: 1fr }
+      .study { gap: .85rem; padding-block: 1.5rem }
+      .study p { max-width: 65ch }
+      .desktop { display: none }
+      .other { gap: 1.25rem; max-width: 23rem; margin: auto }
+      .landscape { padding: 1rem; min-height: 6.5rem }
+      .landscape h3 { font-size: 1.45rem }
+      .overview { --size: max(163%, 21rem) }
+      .phone .sketch-head, .mast { padding-inline: .7rem }
+      .star { padding-inline: .65rem }
+      .preview { margin-block: 1.25rem }
+    }
+    @media (max-width: 24rem) {
+      .long { display: none }
+      .phone-nav { gap: .45rem }
+      .mast, .sketch-head { gap: .35rem }
+      .banner::before, .landscape::before { inset-inline-start: 42% }
+      .overview, .compare { --size: max(231%, 21rem) }
+    }
+    @media print {
+      .study, figure, .other { break-inside: avoid }
+      body { print-color-adjust: exact }
+    }
+  </style>
+</head>
+<body>
+  <header class="line">
+    <div class="brand">Inward</div>
+    <span class="label">Design proposal · 20 December 2026</span>
+  </header>
+  <main>
+    <h1>One header, nine page themes</h1>
+    <p>Keep the repository link in the upper right, even when the menu closes or the reader tabs move down a row. These static sketches show how the controls fit together.</p>
+    <div class="preview">
+      <figure class="desktop">
+        <figcaption>Desktop workspace</figcaption>
+        <div class="sample">
+          <div class="sketch-head"><div class="brand">Inward</div><span class="star">Star on GitHub</span></div>
+          <div class="desk-body">
+            <div class="side">
+              <div>Home</div>
+              <div class="label">Explore</div><div>Read the teachings</div><div>Library overview</div>
+              <div class="label">Ask</div><div class="selected">Ask the texts</div><div>Compare searches</div>
+            </div>
+            <div class="content">
+              <div class="banner ask"><h3>Ask the texts</h3><p>Ask a question and read the passages behind the answer.</p></div>
+              <div class="question">What would you like to understand?<span class="send">↑</span></div>
+              <p class="note">Questions go to an AI service. Leave out personal details.</p>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="phone">
+        <figcaption>Phone · Standalone reader</figcaption>
+        <div class="sample">
+          <div class="sketch-head"><div class="brand">Inward</div><span class="star"><span><span class="long">Star on </span>GitHub</span></span></div>
+          <div class="tabs"><span>Read</span><span>Collections</span></div>
+          <div class="content">
+            <div class="banner read"><h3>Read the teachings</h3><p>Early Buddhist texts translated by Bhikkhu Sujato</p></div>
+            <div class="browse">Browse texts <span>+</span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="other">
+      <figure>
+        <figcaption>Home · Scene controls</figcaption>
+        <div class="sample mast welcome"><span class="pause">Ⅱ</span><span class="star">Star on GitHub</span></div>
+      </figure>
+      <figure>
+        <figcaption>Workspace · Collapsed navigation</figcaption>
+        <div class="sample mast"><span class="phone-nav">☰ <span class="brand">Inward</span></span><span class="star"><span><span class="long">Star on </span>GitHub</span></span></div>
+      </figure>
+    </div>
+    <h2>Nine views of the same landscape</h2>
+    <p>The paper tint and the scene change with the task. The title, controls and text keep their familiar colors. The samples below show the artwork at header scale, with a short caption for each crop.</p>
+    <div class="scenes">
+      <section class="study">
+        <div class="landscape home"><h3>Home</h3><small>Warm parchment</small></div>
+        <div><span class="label">Lake at dawn</span><p>Use the full painting on Home. Keep the main choices on open paper and the daily practice just below.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape read"><h3>Read the teachings</h3><small>Sage</small></div>
+        <div><span class="label">Pine slope</span><p>Keep the pines above the index. Give the passage, source and translator a clear, uninterrupted reading surface.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape overview"><h3>Library overview</h3><small>Sand</small></div>
+        <div><span class="label">Mountain panorama</span><p>Show the full range above collection totals. Use the same view for Collections in the standalone reader.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape ask"><h3>Ask the texts</h3><small>Pale jade</small></div>
+        <div><span class="label">Still water</span><p>Keep the question field prominent. Give citations the same green link treatment as the source in the reader.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape compare"><h3>Compare searches</h3><small>Blue grey</small></div>
+        <div><span class="label">Overlapping ridges</span><p>Place the settings next to the question and align the two sets of results by rank.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape library"><h3>Document library</h3><small>Olive</small></div>
+        <div><span class="label">Bodhi canopy</span><p>Keep the filters together above the titles. Carry the paper tint through to the document detail view.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape add"><h3>Add a document</h3><small>Young leaf green</small></div>
+        <div><span class="label">Hanging twig</span><p>Start with a web address or a PDF. Keep optional details out of the way until needed.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape queue"><h3>Processing queue</h3><small>Straw</small></div>
+        <div><span class="label">Shoreline grasses</span><p>Keep progress and retry actions next to each document. Reserve status colors for the work in progress.</p></div>
+      </section>
+      <section class="study">
+        <div class="landscape check"><h3>Check documents</h3><small>Pale granite</small></div>
+        <div><span class="label">Exposed stone</span><p>Lead with the document that needs attention. Show the reason and the relevant passage together.</p></div>
+      </section>
+    </div>
+  </main>
+  <footer>Inward · Static layout studies using the existing Bodhi lake and foothills illustrations.</footer>
+</body>
+</html>

@@ -220,7 +220,7 @@ def render() -> None:
     """Render validation page."""
     _inject_styles()
     page_heading(
-        "Corpus validation",
+        "Check documents",
         "Check chunk order, text reconstruction, table of contents coverage, and metadata.",
     )
 

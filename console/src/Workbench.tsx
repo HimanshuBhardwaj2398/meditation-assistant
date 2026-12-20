@@ -191,11 +191,11 @@ function Chunks({ id }: { id: number }) {
   );
 }
 
-function Reader({ doc }: { doc: DocumentSummary }) {
+function Reader({ doc, browse }: { doc: DocumentSummary; browse: () => void }) {
   const [showMetadata, setShowMetadata] = useState(false);
   return (
     <article className="reader" aria-labelledby="reader-title">
-      <a className="back-link" href="#catalog-title">
+      <a className="back-link" href="#text-index-toggle" onClick={browse}>
         Back to documents
       </a>
       <p className="reader-code">
@@ -217,6 +217,7 @@ function Reader({ doc }: { doc: DocumentSummary }) {
 }
 
 export function Workbench() {
+  const [expanded, setExpanded] = useState(false);
   const [params, setParams] = useSearchParams();
   const requested = params.get("nikaya") ?? "";
   const nikaya = collections.has(requested) ? requested : "";
@@ -263,7 +264,7 @@ export function Workbench() {
     if (row.top < bounds.top || row.bottom > bounds.bottom) {
       list.scrollTop += row.top - bounds.top - (bounds.height - row.height) / 2;
     }
-  }, [selected?.id]);
+  }, [selected?.id, expanded]);
 
   return (
     <main className="container">
@@ -272,96 +273,109 @@ export function Workbench() {
           Skip to reader
         </a>
       )}
-      <header className="archive-heading">
-        <h1>Corpus Workbench</h1>
-        <p>Browse the collection and read the source texts passage by passage.</p>
+      <header className="archive-heading" data-scene="reader">
+        <h1>Read the teachings</h1>
+        <p>Choose a collection and read a passage. What do you recognize in your own experience?</p>
       </header>
       <div className="workspace">
         <section className="catalog" aria-labelledby="catalog-title">
           <h2 id="catalog-title" tabIndex={-1}>
-            Document index
+            Browse texts
           </h2>
-          <label htmlFor="nikaya">Nikāya</label>
-          <select
-            id="nikaya"
-            value={nikaya}
-            onChange={(event) => selectPage(event.target.value, 0)}
+          <button
+            id="text-index-toggle"
+            className="index-toggle"
+            aria-expanded={expanded || !selected}
+            aria-controls="text-index"
+            disabled={!selected}
+            onClick={() => setExpanded(!expanded)}
           >
-            {[...collections].map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
-          {error ? (
-            <Missing error={error} label="documents" retry={refetch} />
-          ) : !data ? (
-            <>
+            Browse texts <span aria-hidden="true">{expanded || !selected ? "−" : "+"}</span>
+          </button>
+          <div id="text-index">
+            <label htmlFor="nikaya">Collection (Nikāya)</label>
+            <select
+              id="nikaya"
+              value={nikaya}
+              onChange={(event) => selectPage(event.target.value, 0)}
+            >
+              {[...collections].map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            {error ? (
+              <Missing error={error} label="documents" retry={refetch} />
+            ) : !data ? (
+              <>
+                <p className="line-note" role="status">
+                  Loading documents…
+                </p>
+                <Skeleton />
+              </>
+            ) : data.items.length === 0 ? (
               <p className="line-note" role="status">
-                Loading documents…
+                No documents match this filter.
               </p>
-              <Skeleton />
-            </>
-          ) : data.items.length === 0 ? (
-            <p className="line-note" role="status">
-              No documents match this filter.
-            </p>
-          ) : (
-            <>
-              <p className="line-note" role="status">
-                {offset + 1}–{offset + data.items.length} of {data.total} documents
-              </p>
-              <ul
-                className="document-list"
-                key={nikaya + offset}
-                aria-label="Documents on this page"
-              >
-                {data.items.map((doc) => (
-                  <li key={doc.id}>
-                    <button
-                      className="document-button"
-                      data-document-id={doc.id}
-                      aria-current={selected?.id === doc.id || undefined}
-                      onClick={() => {
-                        selectPage(nikaya, offset, doc.id);
-                        const title = document.getElementById("reader-title");
-                        if (window.matchMedia("(max-width: 48rem)").matches) {
-                          title?.focus({ preventScroll: true });
-                          title?.closest("article")?.scrollIntoView();
-                        } else if (title && title.getBoundingClientRect().top < 0) {
-                          title.closest("article")?.scrollIntoView();
-                        }
-                      }}
-                    >
-                      <span className="document-code">{documentCode(doc)}</span>
-                      <span className="document-name">{doc.title}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <nav className="pagination" aria-label="Document pages">
-                <button
-                  className="control icon-button"
-                  aria-label="Previous"
-                  disabled={!offset}
-                  onClick={() => selectPage(nikaya, offset - pageSize)}
+            ) : (
+              <>
+                <p className="line-note" role="status">
+                  {offset + 1}–{offset + data.items.length} of {data.total} documents
+                </p>
+                <ul
+                  className="document-list"
+                  key={nikaya + offset}
+                  aria-label="Documents on this page"
                 >
-                  <ChevronLeft size={18} />
-                </button>
-                <span className="page-number">Page {offset / pageSize + 1}</span>
-                <button
-                  className="control icon-button"
-                  aria-label="Next"
-                  disabled={offset + data.items.length >= data.total}
-                  onClick={() => selectPage(nikaya, offset + pageSize)}
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </nav>
-            </>
-          )}
+                  {data.items.map((doc) => (
+                    <li key={doc.id}>
+                      <button
+                        className="document-button"
+                        data-document-id={doc.id}
+                        aria-current={selected?.id === doc.id || undefined}
+                        onClick={() => {
+                          selectPage(nikaya, offset, doc.id);
+                          const title = document.getElementById("reader-title");
+                          if (window.matchMedia("(max-width: 48rem)").matches) {
+                            setExpanded(false);
+                            title?.focus({ preventScroll: true });
+                            title?.closest("article")?.scrollIntoView();
+                          } else if (title && title.getBoundingClientRect().top < 0) {
+                            title.closest("article")?.scrollIntoView();
+                          }
+                        }}
+                      >
+                        <span className="document-code">{documentCode(doc)}</span>
+                        <span className="document-name">{doc.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <nav className="pagination" aria-label="Document pages">
+                  <button
+                    className="control icon-button"
+                    aria-label="Previous"
+                    disabled={!offset}
+                    onClick={() => selectPage(nikaya, offset - pageSize)}
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <span className="page-number">Page {offset / pageSize + 1}</span>
+                  <button
+                    className="control icon-button"
+                    aria-label="Next"
+                    disabled={offset + data.items.length >= data.total}
+                    onClick={() => selectPage(nikaya, offset + pageSize)}
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </nav>
+              </>
+            )}
+          </div>
         </section>
-        {selected && <Reader doc={selected} />}
+        {selected && <Reader doc={selected} browse={() => setExpanded(true)} />}
       </div>
     </main>
   );

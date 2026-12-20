@@ -15,7 +15,7 @@ from views.components.workspace import page_heading
 def render():
     """Render the statistics page."""
     page_heading(
-        "Corpus statistics",
+        "Library overview",
         "Explore the size, composition, and processing status of your collection.",
     )
 

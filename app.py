@@ -11,7 +11,7 @@ from streamlit.starlette import App
 from api.main import WORKBENCH_DIR, register_corpus_routes
 from api.main import lifespan as corpus_lifespan
 
-# LiteLLM reads provider keys from the environment, including on a direct /chat visit.
+# LiteLLM reads provider keys from the environment, including on a direct /ask visit.
 load_dotenv()
 
 tools = App(Path(__file__).with_name("workspace_ui.py"))
@@ -46,9 +46,13 @@ def workspace() -> FileResponse:
 for path in (
     "/",
     "/reader",
+    "/ingest",
     "/library",
     "/queue",
     "/retrieval",
+    "/guide",
+    "/releases",
+    "/ask",
     "/chat",
     "/statistics",
     "/validation",

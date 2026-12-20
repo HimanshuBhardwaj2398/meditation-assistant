@@ -1,72 +1,36 @@
-/* Shared by the reading workbench and the corpus management app. */
-.archive-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: .7rem;
-  color: #283f32;
-  font: 600 1.1rem/1.2 system-ui, sans-serif;
-  letter-spacing: -.035em;
+/* A fixed scene keeps the page artwork continuous through long documents. */
+body, [data-testid="stAppViewContainer"] {
+  --scene: var(--lake, var(--ridge));
+  --landscape: linear-gradient(100deg, oklch(98% .018 89 / .96) 20%, oklch(98% .018 89 / .81) 70%, oklch(98% .018 89 / .68)) fixed,
+    var(--scene) 72% center / cover no-repeat fixed;
+  background: var(--landscape);
+  background-color: oklch(97% .018 89);
 }
-
-.archive-mark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: .55rem;
-  background: #314e3e;
-}
-
-.archive-mark::before {
-  content: "";
-  width: .92rem;
-  height: 1.02rem;
-  border: 1px solid #f1eedb;
-  border-radius: 65% 12% 65% 12%;
-  background: linear-gradient(135deg, transparent 47%, #f1eedb 48% 52%, transparent 53%);
+body:has(main:not([hidden]) [data-scene]:is([data-scene="reader"], [data-scene="statistics"], [data-scene="retrieval"])) {
+  --scene: var(--ridge);
 }
 
 .archive-heading {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: #f2eddf;
-  border: 1px solid #d9d7c9;
-  border-radius: 1rem;
-  padding: clamp(1.4rem, 3vw, 2.75rem);
+  padding-block: .75rem;
   color: #22392c;
 }
 
-.archive-heading::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 0 38%;
-  background: var(--archive-art) center right / cover no-repeat;
-  mask-image: linear-gradient(to right, transparent, black 37%);
-}
-
 .archive-heading h1 {
-  max-width: 64%;
   margin: 0;
   padding: 0;
-  font: 500 clamp(2.1rem, 4vw, 3.45rem)/1.08 Georgia, serif;
-  letter-spacing: -.045em;
+  font: 500 2.65rem/1.08 Georgia, serif;
+  letter-spacing: -.035em;
   color: inherit;
 }
 
 .archive-heading p {
-  max-width: min(47ch, 56%);
+  max-width: 60ch;
   margin: .7rem 0 0;
   font: 400 .96rem/1.55 system-ui, sans-serif;
   color: #37493c;
 }
 
-@media (max-width: 42rem) {
-  .archive-heading::before {
-    inset-inline-start: 58%;
-    opacity: .45;
-  }
-  .archive-heading h1, .archive-heading p { max-width: 88%; }
+@media (max-width: 48rem) {
+  .archive-heading h1 { font-size: 2rem; max-width: 100%; }
+  .archive-heading p { font-size: .9rem; max-width: 100%; margin-top: .45rem; }
 }

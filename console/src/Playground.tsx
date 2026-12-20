@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Library, Search, X } from "lucide-react";
@@ -180,9 +181,10 @@ export default function Playground({ active }: { active: boolean }) {
 
   return (
     <main className="container playground" hidden={!active}>
-      <header className="archive-heading">
-        <h1>RAG Playground</h1>
-        <p>Compare search strategies, inspect passages, and see which sources support an answer.</p>
+      <header className="archive-heading" data-scene="retrieval">
+        <h1>Compare searches</h1>
+        <p>Run the same question through different search methods and compare the passages they find.</p>
+        <Link className="guide-link" to="/guide">How searches work →</Link>
       </header>
       <form
         className="query-panel"
@@ -214,18 +216,22 @@ export default function Playground({ active }: { active: boolean }) {
           <label>
             Strategy
             <select
+              disabled={!choices.length}
               value={strategy}
               onChange={(e) => {
                 setPrimary(e.target.value);
                 if (e.target.value === compare) setCompare("");
               }}
             >
+              {!choices.length && (
+                <option value="">{strategies.isPending ? "Loading…" : "Unavailable"}</option>
+              )}
               {options()}
             </select>
           </label>
           <label>
             Compare with
-            <select value={second} onChange={(e) => setCompare(e.target.value)}>
+            <select disabled={!choices.length} value={second} onChange={(e) => setCompare(e.target.value)}>
               <option value="">No comparison</option>
               {options(strategy)}
             </select>
@@ -323,7 +329,7 @@ export default function Playground({ active }: { active: boolean }) {
         </div>
         {strategies.isError ? (
           <p role="alert">
-            Couldn’t load strategies.{" "}
+            Couldn’t load search strategies.{" "}
             <button type="button" className="control" onClick={() => strategies.refetch()}>
               Retry
             </button>
