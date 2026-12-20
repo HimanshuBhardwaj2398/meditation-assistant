@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
 
 from config.settings import SuttaMapSettings
 from retrieval.base import Retriever
 from retrieval.query import SearchResult
+from suttamap.titles import sutta_label
+
+if TYPE_CHECKING:
+    from suttamap.bundled import BundledMapStore
 
 SCORE_MEANING = (
     "Fused sutta score (weighted reciprocal rank fusion over the map's channels): higher is "
@@ -22,6 +27,15 @@ class SuttaMapRetriever:
 
     def retrieve(self, query: str, k: int = 5) -> list[SearchResult]:
         result: list[SearchResult] = self._service.search(query, k=k)
+        for i, passage in enumerate(result):
+            if uid := passage.metadata.get("uid"):
+                result[i] = replace(
+                    passage,
+                    metadata={
+                        **passage.metadata,
+                        "sutta_label": sutta_label(uid, passage.source_title),
+                    },
+                )
         return result
 
     def describe(self) -> dict[str, Any]:
@@ -30,18 +44,28 @@ class SuttaMapRetriever:
 
 
 def build_sutta_map_retriever(
-    engine: Any, hybrid: Retriever, settings: SuttaMapSettings
+    engine: Any,
+    hybrid: Retriever,
+    settings: SuttaMapSettings,
+    *,
+    bundled: BundledMapStore | None = None,
 ) -> SuttaMapRetriever:
     """Wire the real pieces. Nothing connects until the first question."""
     from config.settings import VectorSettings
     from retrieval.llm_client import LLMClient
     from suttamap.classifier import NeedClassifier
-    from suttamap.service import SuttaMapService
+    from suttamap.service import CHANNEL_WEIGHTS, SuttaMapService
     from suttamap.store import PgSuttaMapStore
 
-    store = PgSuttaMapStore(settings.card_collection, VectorSettings().collection_name)
+    store = bundled or PgSuttaMapStore(settings.card_collection, VectorSettings().collection_name)
+    weights = None
+    if bundled:
+        weights = {
+            key: CHANNEL_WEIGHTS[key] for key in ("guidance", "card_keyword", "chunk_hybrid")
+        }
     service = SuttaMapService(
         store=store,
+        weights=weights,
         classifier_factory=lambda needs: NeedClassifier(
             LLMClient(model_id=settings.classifier_model), needs
         ),

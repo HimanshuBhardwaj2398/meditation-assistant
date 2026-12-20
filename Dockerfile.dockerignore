@@ -22,3 +22,5 @@
 **/.env*
 **/__pycache__/
 **/*.ipynb
+!data/suttamap/*.yaml
+!data/suttamap/titles.jsonl

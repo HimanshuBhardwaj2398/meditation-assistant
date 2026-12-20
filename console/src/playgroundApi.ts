@@ -63,7 +63,15 @@ export interface PlaygroundResponse {
 }
 
 export function strategyName(name: string) {
-  return name === "mmr" ? "MMR" : name.charAt(0).toUpperCase() + name.slice(1);
+  const labels: Record<string, string> = {
+    mmr: "MMR",
+    sutta_map: "SuttaMap",
+    sutta_cards: "Sutta cards",
+    hybrid_one_per_sutta: "Hybrid (one per sutta)",
+    sutta_lookup: "Specific sutta",
+    three_part: "Three-part search",
+  };
+  return labels[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 export function scoreLabel(score: number | null) {
@@ -88,7 +96,8 @@ export function ranks(items: Passage[]) {
 }
 
 export function matches(item: Passage, filter: string) {
-  return [item.result.text, item.result.source_title, ...item.headers].some((value) =>
+  const label = item.result.metadata?.sutta_label;
+  return [item.result.text, item.result.source_title, typeof label === "string" ? label : "", ...item.headers].some((value) =>
     value?.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
   );
 }

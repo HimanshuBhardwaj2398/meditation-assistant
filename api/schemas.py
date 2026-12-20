@@ -168,7 +168,7 @@ class RetrieveResponse(BaseModel):
 
 
 class AnswerRequest(BaseModel):
-    """A question for plain RAG. The search method is fixed (hybrid); only depth varies."""
+    """A question for the texts. Named sources take priority over topical searches."""
 
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
         max_length=1000,

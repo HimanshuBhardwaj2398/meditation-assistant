@@ -13,6 +13,7 @@ interface Answer {
   citations: (Omit<Citation, "label" | "source_title" | "chunk_index"> & {
     number: number;
     title: string | null;
+    uid: string | null;
   })[];
 }
 
@@ -29,7 +30,7 @@ async function ask(question: string) {
     citations: data.citations.map((c) => ({
       ...c,
       label: `[${c.number}]`,
-      source_title: c.title,
+      source_title: c.uid ? [c.uid.toUpperCase(), c.title].filter(Boolean).join(" · ") : c.title,
       chunk_index: null,
     })),
   };

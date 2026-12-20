@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from fastapi.exceptions import RequestValidationError
 
 from api.deps import RetrieversDep
+from api.limits import LimitsDep
 from api.schemas import RetrievedChunk, RetrieveRequest, RetrieveResponse
 from retrieval.query import degraded
 
@@ -15,7 +16,9 @@ router = APIRouter(prefix="/v1/retrieve", tags=["retrieval"])
 
 
 @router.post("", response_model=RetrieveResponse)
-def retrieve(request: RetrieveRequest, retrievers: RetrieversDep) -> RetrieveResponse:
+def retrieve(
+    request: RetrieveRequest, retrievers: RetrieversDep, limits: LimitsDep
+) -> RetrieveResponse:
     retriever = retrievers.get(request.strategy)
     if retriever is None:
         raise RequestValidationError(
@@ -27,6 +30,8 @@ def retrieve(request: RetrieveRequest, retrievers: RetrieversDep) -> RetrieveRes
                 }
             ]
         )
+    if request.strategy == "sutta_map":
+        limits.reserve_turn()
     results = retriever.retrieve(request.question, k=request.k)
     return RetrieveResponse(
         strategy=request.strategy,

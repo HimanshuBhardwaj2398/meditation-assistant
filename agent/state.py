@@ -1,7 +1,7 @@
 """Typed state for the agent graph.
 
 "user_message" (raw) and "queries" (retrieval rewrites) are distinct by
-design — retrievers never see the raw user message (seam design §3).
+design — specialized searches may preserve the original question verbatim.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 
 from retrieval.query import RetrievalStrategy, SearchResult
 
-_VALID_STRATEGIES = {s.value for s in RetrievalStrategy}
+_VALID_STRATEGIES = {s.value for s in RetrievalStrategy} | {"sutta_lookup", "three_part"}
 
 Outcome = Literal["answer", "clarify", "direct"]
 

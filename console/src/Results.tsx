@@ -140,10 +140,16 @@ function Ranking({
               >
                 <summary>
                   <span className="rank-index">{result.rank}</span>
-                  <span className="result-title">{result.source_title || "Unknown source"}</span>
+                  <span className="result-title">
+                    {typeof result.metadata.sutta_label === "string"
+                      ? result.metadata.sutta_label
+                      : result.source_title || "Unknown source"}
+                  </span>
                   <ChevronDown size={17} aria-hidden="true" />
                   <span className="result-info">
-                    {scoreLabel(result.score)}
+                    {typeof result.metadata.search_facet === "string"
+                      ? result.metadata.search_facet
+                      : scoreLabel(result.score)}
                     {result.chunk_index !== null && " · Index " + result.chunk_index}
                     {shared && other && (
                       <strong>
