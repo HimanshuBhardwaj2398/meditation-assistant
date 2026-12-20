@@ -13,6 +13,7 @@ from typing import Any
 from agent.parsing import extract_json, parse_structured_with_retry
 from agent.state import AgentState, InterpretedQuery, SufficiencyGrade
 from agent.tracing import Span, traced
+from retrieval.registry import question_strategy
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +85,18 @@ class AgentDeps:
 @traced("agent.interpret", input=lambda s, d: s.user_message)
 def interpret_node(state: AgentState, *, deps: AgentDeps, span: Span) -> dict:
     interpreted = deps.interpreter.interpret(state.user_message, history=state.messages)
+    # Preserve explicit references even when the interpreter drops the title.
+    strategy = question_strategy(state.user_message, deps.retrievers)
+    if strategy == "sutta_lookup" or (
+        strategy == "three_part" and interpreted.intent == "corpus_question"
+    ):
+        interpreted = interpreted.model_copy(
+            update={
+                "intent": "corpus_question",
+                "strategy_hint": strategy,
+                "queries": [state.user_message],
+            }
+        )
     span.update(output=interpreted.model_dump())
     return {"interpreted": interpreted}
 
@@ -208,8 +221,12 @@ def rewrite_node(state: AgentState, *, deps: AgentDeps, span: Span) -> dict:
     # Accepted limitation: replacing queries means a second rewrite does not
     # see the original tried set. Dedupe in retrieve_node absorbs re-proposals;
     # revisit if traces show wasted iterations.
+    interpreted = _interpreted_or_default(state)
+    if interpreted.strategy_hint == "three_part":
+        # Follow-up searches target the missing evidence, without another three-way expansion.
+        interpreted = interpreted.model_copy(update={"strategy_hint": None})
     return {
-        "interpreted": _interpreted_or_default(state).model_copy(update={"queries": new_queries}),
+        "interpreted": interpreted.model_copy(update={"queries": new_queries}),
         "iterations": state.iterations + 1,
     }
 

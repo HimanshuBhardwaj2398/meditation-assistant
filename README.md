@@ -105,6 +105,28 @@ Chat streams answers from `POST /v1/chat`. Select a numbered citation to read it
 The other tools share one Streamlit session. For live frontend edits, run `npm --prefix console run dev`
 alongside the launcher. Vite proxies API and Streamlit traffic to port 8501.
 
+**Choosing a search**
+
+Ask recognizes a sutta ID such as `MN 10` or `SN 46.51` and titles such as
+“Satipaṭṭhāna Sutta” with or without accents. Explicit IDs take priority.
+Use one text per question. Try “Summarise section 4.1 of MN 10” or “Explain step 4 of MN 118”.
+Overviews sample the opening and main sections. Step numbers use numbered headings,
+with a separate check for the sixteen paired breathing instructions in Sujato’s MN 118.
+Use **Specific sutta** to inspect those passages directly in the RAG Playground.
+
+Ask uses **Three-part search** for broad explanations and combined questions.
+It runs three hybrid searches for practice, examples and concepts, alternates their
+results, and removes duplicate passages. One answer cites the available evidence.
+Focused topical questions still use hybrid. In the RAG Playground you choose the method explicitly.
+
+**SuttaMap** is an optional comparison strategy. A model matches the question to
+curated practice needs. The map combines guidance, SuttaCentral titles and hybrid
+passages and selects one passage per discourse. This uses the API’s model budget.
+The bundled titles come from the SuttaCentral catalog captured for the SuttaMap experiment.
+The default uses existing passage vectors. Leave `SUTTAMAP_ENABLED` unset for this mode. Set it to `false` to
+hide SuttaMap, or `true` for the full indexed version on a prepared database.
+Results identify the discourse by ID, translated title and Pāli name when available.
+
 For an API-only process, run `poetry run uvicorn api.main:app --reload`. To serve
 the standalone reader at `/workbench/`, build it first with `npm --prefix console ci`
 and `npm --prefix console run build`.
@@ -139,7 +161,7 @@ results = engine.search("what is mindfulness?", strategy=RetrievalStrategy.HYBRI
 On a prepared PostgreSQL database the API lists `sutta_cards` in `GET /v1/strategies`.
 It combines description vectors, keyword matches and hybrid passage search. Each result
 contains an original passage and its sutta UID. The strategy uses no query rewriter or
-classifier. The answer endpoint still uses hybrid search.
+classifier. It is separate from the curated SuttaMap strategy.
 
 ```sh
 curl -X POST http://localhost:8000/v1/retrieve \

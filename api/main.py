@@ -27,7 +27,7 @@ from retrieval.answering import GroundedAnswerService
 from retrieval.base import Retriever
 from retrieval.embedding_cache import QueryEmbeddingStore
 from retrieval.query import RetrievalEngine
-from retrieval.registry import default_retrievers
+from retrieval.registry import default_retrievers, question_strategy_registry
 from suttamap.store import description_index_ready
 
 WORKBENCH_DIR = Path(__file__).resolve().parents[1] / "console" / "dist"
@@ -74,15 +74,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             settings.cards_enabled = description_index_ready(
                 database, settings.description_collection
             )
-        retrievers = default_retrievers(
-            RetrievalEngine(
-                query_cache=cache, voyage_bucket=TokenBucket(app.state.limits.settings.voyage_rpm)
-            ),
-            suttamap=settings,
+        engine = RetrievalEngine(
+            query_cache=cache, voyage_bucket=TokenBucket(app.state.limits.settings.voyage_rpm)
         )
+        retrievers = default_retrievers(engine, suttamap=settings)
         # The blurb-only control belongs to the evaluation harness.
         retrievers.pop("sutta_cards_v0", None)
-        app.state.retrievers = retrievers
+        app.state.retrievers = question_strategy_registry(engine, database, retrievers, settings)
     if app.state.answer_service is None:
         app.state.answer_service = GroundedAnswerService()
     yield

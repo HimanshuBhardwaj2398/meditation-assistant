@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matches, passageKey, ranks, scoreLabel } from "../src/playgroundApi.ts";
+import { matches, passageKey, ranks, scoreLabel, strategyName } from "../src/playgroundApi.ts";
 
 function item(id, index, uuid = null) {
   return {
@@ -32,8 +32,21 @@ test("match title, full text or header without changing ranks", () => {
   assert.equal(passage.result.rank, 3);
 });
 
+test("filter by Pāli title or discourse reference", () => {
+  const passage = item(1, 0);
+  passage.result.metadata = { sutta_label: "MN 10 · Mindfulness Meditation · Satipaṭṭhānasutta" };
+  assert(matches(passage, "MN 10"));
+  assert(matches(passage, "Satipaṭṭhāna"));
+});
+
 test("distinguish missing scores from zero", () => {
   assert.equal(scoreLabel(null), "Unscored");
   assert.equal(scoreLabel(0), "Score 0.0000");
   assert.equal(scoreLabel(0.123456), "Score 0.1235");
+});
+
+test("labels the API's discourse and three-part strategies", () => {
+  assert.equal(strategyName("sutta_map"), "SuttaMap");
+  assert.equal(strategyName("three_part"), "Three-part search");
+  assert.equal(strategyName("sutta_lookup"), "Specific sutta");
 });

@@ -5,9 +5,11 @@ Consumed by the eval harness, the playground, and the retrieval API. New adapter
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Optional
 
 from config.settings import SuttaMapSettings
+from db.database import Database
 from retrieval.base import Retriever
 from retrieval.one_per_sutta import OnePerSuttaRetriever
 from retrieval.query import RetrievalEngine, RetrievalStrategy, SearchResponse, SearchResult
@@ -82,3 +84,37 @@ def default_retrievers(
                 engine, retrievers["hybrid"], suttamap, name, collection, table
             )
     return retrievers
+
+
+def question_strategy_registry(
+    engine: RetrievalEngine,
+    database: Database,
+    base: dict[str, Retriever],
+    settings: SuttaMapSettings,
+) -> dict[str, Retriever]:
+    """Extend API search without changing the evaluation baselines or explicit overrides."""
+    from retrieval.sutta_lookup import SuttaLookup
+    from retrieval.sutta_map import build_sutta_map_retriever
+    from retrieval.three_part import ThreePartRetriever
+    from suttamap.bundled import BundledMapStore
+
+    registered = dict(base)
+    registered["sutta_lookup"] = SuttaLookup(database)
+    registered["three_part"] = ThreePartRetriever(base["hybrid"])
+    if "enabled" not in settings.model_fields_set:
+        registered["sutta_map"] = build_sutta_map_retriever(
+            engine, base["hybrid"], settings, bundled=BundledMapStore(database)
+        )
+    return registered
+
+
+def question_strategy(question: str, retrievers: Mapping[str, Retriever]) -> str | None:
+    """Select an available specialized route, leaving ordinary search to the caller."""
+    from retrieval.three_part import broad_question
+    from suttamap.titles import references
+
+    if "sutta_lookup" in retrievers and references(question):
+        return "sutta_lookup"
+    if "three_part" in retrievers and broad_question(question):
+        return "three_part"
+    return None

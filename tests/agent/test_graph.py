@@ -75,3 +75,16 @@ def test_budget_exhausted_clarifies():
     state = invoke(deps)
     assert state.outcome == "clarify"
     assert state.final_text == "Which text?"
+
+
+def test_named_sutta_is_preserved_even_when_interpreter_drops_reference():
+    named = FakeRetriever({})
+    hybrid = FakeRetriever({})
+    deps = make_deps(
+        retrievers={"hybrid": hybrid, "sutta_lookup": named},
+        grader_client=FakeLLMClient(['{"sufficient": false}']),
+    )
+    state = invoke(deps, "Summarise section 2 of MN 10")
+    assert state.outcome == "clarify"
+    assert named.calls == [("Summarise section 2 of MN 10", 5)]
+    assert not hybrid.calls

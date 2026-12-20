@@ -106,7 +106,7 @@ def search(name: str, retriever: Retriever, request: PlaygroundRequest) -> Run:
     scope = set(request.document_ids)
     return Run(
         strategy=name,
-        degraded=name == "hybrid" and degraded(),
+        degraded=name in {"hybrid", "three_part", "sutta_map"} and degraded(),
         score_meaning=getattr(retriever, "score_meaning", None),
         retrieved_count=len(results),
         duration_ms=trace.duration_ms if trace else (perf_counter() - started) * 1000,
@@ -138,7 +138,7 @@ def playground(
     if "mmr" in names and request.fetch_k < request.k:
         raise HTTPException(422, "MMR needs at least as many candidates as requested results.")
 
-    if request.generate_answer:
+    if request.generate_answer or "sutta_map" in names:
         limits.reserve_turn()
     runs = [search(name, retrievers[name], request) for name in names]
     answer = None

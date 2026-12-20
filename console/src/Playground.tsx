@@ -246,6 +246,21 @@ export default function Playground({ active }: { active: boolean }) {
             </button>
           </div>
         </div>
+        {methods.includes("sutta_map") && (
+          <p className="line-note">
+            SuttaMap uses a language model to match your question to practice needs and finds one passage per discourse.
+          </p>
+        )}
+        {methods.includes("three_part") && (
+          <p className="line-note">
+            Search separately for practice, examples and concepts. Repeated passages count once toward the limit.
+          </p>
+        )}
+        {methods.includes("sutta_lookup") && (
+          <p className="line-note">
+            Include a sutta title or ID. Try “Satipatthana Sutta” or “Section 4.1 of MN 10”.
+          </p>
+        )}
         {methods.includes("mmr") && (
           <label className="tuning">
             MMR candidates{" "}

@@ -29,6 +29,9 @@ def make_route_after_grade(max_rewrites: int):
     def route_after_grade(state: AgentState) -> str:
         if state.grade and state.grade.sufficient:
             return "answer"
+        if state.interpreted and state.interpreted.strategy_hint == "sutta_lookup":
+            # An unrestricted rewrite could answer from a different text.
+            return "clarify"
         if state.iterations < max_rewrites:
             return "rewrite"
         return "clarify"

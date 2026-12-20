@@ -69,7 +69,8 @@ class NeedClassifier:
             {"role": "system", "content": self._system},
             {"role": "user", "content": question},
         ]
-        labels = parse_structured_with_retry(self._client, messages, NeedLabels, max_tokens=200)
+        # Reasoning models spend part of this budget before emitting the JSON.
+        labels = parse_structured_with_retry(self._client, messages, NeedLabels, max_tokens=1200)
         if labels is None:
             logger.warning("need classifier fell back: no valid reply after a retry")
             return Classification(fell_back=True)

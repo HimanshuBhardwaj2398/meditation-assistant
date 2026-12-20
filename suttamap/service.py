@@ -154,7 +154,8 @@ class SuttaMapService:
                 _add(why[g.sutta_uid].sources, g.source_id)
                 _add(why[g.sutta_uid].roles, g.role)
 
-        channels["card_vector"] = self._store.card_vector_search(vector, depth)
+        if "card_vector" in self._weights:
+            channels["card_vector"] = self._store.card_vector_search(vector, depth)
         # With a classifier, keywords are the needs' canonical terms; without one, the
         # question's own words, any of which may match (the descriptions carry everyday words).
         terms = classification.terms if self._classifier_factory else _WORD.findall(question)
@@ -164,6 +165,13 @@ class SuttaMapService:
         uid_of = self._store.uids_for_documents(
             [r.document_id for r in chunk_pool if r.document_id is not None]
         )
+        # Keep the UID for hybrid passages that later fill empty map slots.
+        chunk_pool = [
+            replace(r, metadata={**r.metadata, "uid": uid_of[r.document_id]})
+            if r.document_id is not None and r.document_id in uid_of
+            else r
+            for r in chunk_pool
+        ]
         channels["chunk_hybrid"] = _unique(
             uid_of[r.document_id] for r in chunk_pool if r.document_id in uid_of
         )
