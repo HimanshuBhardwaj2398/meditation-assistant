@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, Optional, Sequence
 
+from observability.execution import step
 from observability.langfuse import LangfuseTracer, get_langfuse_tracer
 from retrieval.query import SearchResult
 from retrieval.utils import extract_header_paths
@@ -96,34 +97,39 @@ class GroundedAnswerService:
             raise ValueError("Cannot synthesize an answer without search results.")
 
         # A named overview can cover an introduction plus four main headings.
-        limit = self._max_chunks
-        if limit is None:
-            limit = 5 if search_results[0].metadata.get("sutta_lookup") else 4
-        selected_results = list(search_results[:limit])
-        citations = [
-            self._build_citation(result, idx) for idx, result in enumerate(selected_results, 1)
-        ]
-        user_prompt = self._build_user_prompt(query=query, search_results=selected_results)
+        with step("context") as event:
+            limit = self._max_chunks
+            if limit is None:
+                limit = 5 if search_results[0].metadata.get("sutta_lookup") else 4
+            selected_results = list(search_results[:limit])
+            citations = [
+                self._build_citation(result, idx) for idx, result in enumerate(selected_results, 1)
+            ]
+            user_prompt = self._build_user_prompt(query=query, search_results=selected_results)
 
-        with self._tracer.observe(
-            name="retrieval.answer",
-            input={
-                "query": query,
-                "context_chunk_count": len(selected_results),
-                "model_id": self._llm_client.model_id,
-            },
-            metadata={
-                "sources": [
-                    {
-                        "document_id": result.document_id,
-                        "source_title": result.source_title,
-                        "chunk_index": result.chunk_index,
-                        "chunk_uuid": result.chunk_uuid,
-                    }
-                    for result in selected_results
-                ]
-            },
-        ) as observation:
+            event.count = len(selected_results)
+        with (
+            step("generate", existing_span=True),
+            self._tracer.observe(
+                name="retrieval.answer",
+                input={
+                    "query": query,
+                    "context_chunk_count": len(selected_results),
+                    "model_id": self._llm_client.model_id,
+                },
+                metadata={
+                    "sources": [
+                        {
+                            "document_id": result.document_id,
+                            "source_title": result.source_title,
+                            "chunk_index": result.chunk_index,
+                            "chunk_uuid": result.chunk_uuid,
+                        }
+                        for result in selected_results
+                    ]
+                },
+            ) as observation,
+        ):
             started = time.perf_counter()
             try:
                 answer = self._llm_client.complete(

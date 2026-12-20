@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Callable, Iterator, Optional, Sequence
@@ -12,6 +13,40 @@ from typing import Any, Callable, Iterator, Optional, Sequence
 from config.settings import LangfuseSettings
 
 logger = logging.getLogger(__name__)
+
+
+# Public API requests never export free-form text, including nested generation I/O.
+current_step: ContextVar[int | None] = ContextVar("current_step", default=None)
+metadata_only = ContextVar("metadata_only", default=False)
+_SAFE_FIELDS = frozenset(
+    {
+        "request_id",
+        "requested",
+        "resolved",
+        "outcome",
+        "cited",
+        "fallback",
+        "step_id",
+        "status",
+        "count",
+        "reason",
+        "escalations",
+        "attempt",
+        "context_chunk_count",
+        "fts_query_used",
+        "total_results",
+        "candidates",
+        "with_titles",
+    }
+)
+
+
+def _safe_metadata(values):
+    return {
+        key: value
+        for key, value in (values or {}).items()
+        if key in _SAFE_FIELDS and isinstance(value, (int, float, bool, str))
+    }
 
 
 @dataclass(frozen=True)
@@ -51,6 +86,13 @@ class LangfuseObservationHandle:
             return
 
         clean_kwargs = {key: value for key, value in kwargs.items() if value is not None}
+        if metadata_only.get():
+            clean_kwargs = {
+                key: value
+                for key, value in clean_kwargs.items()
+                if key in {"level", "model", "usage_details"}
+            }
+            clean_kwargs["metadata"] = _safe_metadata(kwargs.get("metadata"))
         if not clean_kwargs:
             return
 
@@ -77,6 +119,8 @@ class LangfuseObservationHandle:
         if not self.enabled or self._observation is None:
             return
 
+        if metadata_only.get():
+            return
         score_fn = getattr(self._observation, "score", None)
         if not callable(score_fn):
             return
@@ -94,7 +138,7 @@ class LangfuseObservationHandle:
 
     def _refresh_trace_link(self) -> None:
         """Refresh trace metadata from the Langfuse client."""
-        if self._client is None:
+        if self._client is None or metadata_only.get():
             return
 
         trace_id_fn = getattr(self._client, "get_current_trace_id", None)
@@ -159,29 +203,41 @@ class LangfuseTracer:
             return
 
         start_kwargs: dict[str, Any] = {"name": name, "input": input, "metadata": metadata}
+        if metadata_only.get():
+            tags = _safe_metadata(metadata)
+            if current_step.get() is not None:
+                tags["step_id"] = current_step.get()
+            start_kwargs = {"name": name, "metadata": tags}
         if as_type is not None:
             start_kwargs["as_type"] = as_type
         try:
             observation_context = self._client.start_as_current_observation(**start_kwargs)
-        except Exception as exc:  # pragma: no cover - defensive logging path
-            logger.warning("Could not start Langfuse observation '%s': %s", name, exc)
+            observation = observation_context.__enter__()
+        except Exception:
+            logger.warning("Could not start Langfuse observation '%s'", name)
             yield LangfuseObservationHandle(enabled=False)
             return
 
         depth = getattr(self._local, "depth", 0)
         self._local.depth = depth + 1
         try:
-            with observation_context as observation:
-                handle = LangfuseObservationHandle(
-                    enabled=True,
-                    _observation=observation,
-                    _client=self._client,
-                )
-                handle._refresh_trace_link()
+            handle = LangfuseObservationHandle(
+                enabled=True, _observation=observation, _client=self._client
+            )
+            handle._refresh_trace_link()
+            try:
                 yield handle
+            except BaseException:
+                handle.update(level="ERROR")
+                raise
         finally:
+            # Do not let the SDK auto-record exception messages or suppress application errors.
             self._local.depth = depth
-            if depth == 0:
+            try:
+                observation_context.__exit__(None, None, None)
+            except Exception:
+                logger.warning("Could not close Langfuse observation '%s'", name)
+            if depth == 0 and not metadata_only.get():
                 self.flush()
 
     def sync_dataset(

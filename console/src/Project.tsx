@@ -78,7 +78,7 @@ export function Guide() {
         steps={[
           ["Question", "POST /v1/answer", "Each request starts fresh."],
           [
-            "Choose a search",
+            "Auto chooses a search",
             "Named text → Specific sutta",
             "Broad explanation → Three-part search",
             "Focused topic → Hybrid",
@@ -90,6 +90,12 @@ export function Guide() {
           ["Read the answer", "Open a citation to check the wording against the original passage."],
         ]}
       />
+      <p>
+        Choose a method yourself to override Auto. SuttaMap adds a model call to match practice
+        needs. Expand “How this answer was made” to see each search step and distinguish passages
+        found, sent to the model and cited in the answer. Run the original question again to compare
+        the last two answers.
+      </p>
       <h2>Compare search methods</h2>
       <p>
         Try “How do I work with restlessness?” with Hybrid and MMR. Compare the first five passages

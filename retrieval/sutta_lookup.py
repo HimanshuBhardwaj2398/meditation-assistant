@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from db.database import Database
 from db.schema import Chunk, Document, DocumentStatus
+from observability.execution import step
 from retrieval.query import SearchResult
 from retrieval.utils import extract_header_paths
 from suttamap.titles import normalize, references
@@ -129,7 +130,9 @@ class SuttaLookup:
         self.database = database
 
     def retrieve(self, query: str, k: int = 5) -> list[SearchResult]:
-        refs = references(query)
+        with step("resolve") as event:
+            refs = references(query)
+            event.count = len(refs)
         if len(refs) != 1:
             return []
         uid = next(iter(refs))
@@ -149,17 +152,21 @@ class SuttaLookup:
             .where(Chunk.document_id == doc.correlate(None))
             .order_by(Chunk.chunk_index)
         )
-        with self.database.session_scope() as session:
-            chunks = [
-                SearchResult(
-                    text=c.chunk_text,
-                    chunk_uuid=c.uuid,
-                    document_id=c.document_id,
-                    source_title=title,
-                    chunk_index=c.chunk_index,
-                    metadata={**(c.chunk_metadata or {}), "uid": uid, "sutta_lookup": True},
-                )
-                for c, title in session.execute(stmt)
-            ]
-        chosen = select_passages(chunks, uid, query)
+        with step("load_text") as event:
+            with self.database.session_scope() as session:
+                chunks = [
+                    SearchResult(
+                        text=c.chunk_text,
+                        chunk_uuid=c.uuid,
+                        document_id=c.document_id,
+                        source_title=title,
+                        chunk_index=c.chunk_index,
+                        metadata={**(c.chunk_metadata or {}), "uid": uid, "sutta_lookup": True},
+                    )
+                    for c, title in session.execute(stmt)
+                ]
+            event.count = len(chunks)
+        with step("sections") as event:
+            chosen = select_passages(chunks, uid, query)
+            event.count = min(k, len(chosen))
         return [replace(c, rank=i) for i, c in enumerate(chosen[:k], 1)]

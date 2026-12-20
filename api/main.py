@@ -23,6 +23,7 @@ from config.settings import APISettings, SuttaMapSettings
 from core.exceptions import SemanticUnavailableError
 from core.limits import TokenBucket
 from db.database import Database, get_database
+from observability.langfuse import get_langfuse_tracer
 from retrieval.answering import GroundedAnswerService
 from retrieval.base import Retriever
 from retrieval.embedding_cache import QueryEmbeddingStore
@@ -83,7 +84,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.retrievers = question_strategy_registry(engine, database, retrievers, settings)
     if app.state.answer_service is None:
         app.state.answer_service = GroundedAnswerService()
-    yield
+    try:
+        yield
+    finally:
+        # The SDK batches public observations. Never block Ask on a per-turn flush.
+        if get_langfuse_tracer.cache_info().currsize:
+            get_langfuse_tracer().flush()
 
 
 def register_corpus_routes(
