@@ -17,6 +17,7 @@ the real working documents, published as-is:
 
 | Design | What it decided |
 |--------|-----------------|
+| [How Ask found an answer](plans/2026-12-21-ask-transparency.md) | Proposed reader-visible search steps, strategy controls and privacy-aware Langfuse tracing |
 | [Inward header and page themes](plans/2026-12-20-inward-ui-design.md) | Proposed placement of “Star on GitHub” across the workspace and reader, with a landscape for each page |
 | [How the meditation assistant should answer](plans/2026-12-18-answer-agent-design.md) · [Research and talks](plans/2026-12-18-answer-agent-research.md) | Proposal for understanding each question, finding and checking passages, and writing a response that fits the person and the evidence |
 | [Corpus explorer](plans/2026-11-19-corpus-explorer-design.md) | Browsing the corpus in Embedding Atlas and Datasette over one exported snapshot, with predicted genre, pericope families and hubs as columns; read-only, and kept apart from retrieval and the workbench website |
