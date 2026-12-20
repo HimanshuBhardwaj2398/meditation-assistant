@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Annotated
 from pydantic import AnyHttpUrl, BaseModel, Field, StringConstraints, ValidationError
 
 from db.schema import Chunk, Document, DocumentStatus
+from observability.execution import Execution
 from retrieval.utils import extract_header_paths
 
 if TYPE_CHECKING:
@@ -167,8 +168,13 @@ class RetrieveResponse(BaseModel):
     degraded: bool = False
 
 
+ASK_METHODS = ("hybrid", "three_part", "sutta_lookup", "sutta_map")
+
+
 class AnswerRequest(BaseModel):
-    """A question for the texts. Named sources take priority over topical searches."""
+    """Auto prioritizes named sources. Explicit choices must be advertised by the API."""
+
+    strategy: str = "auto"
 
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
         max_length=1000,
@@ -195,6 +201,7 @@ class AnswerOut(BaseModel):
 
     question: str
     answer: str
+    execution: Execution | None = None
     citations: list[CitationOut]
     passages: list[RetrievedChunk]
     degraded: bool = Field(
@@ -217,3 +224,5 @@ class StrategyList(BaseModel):
     """Every strategy this API runs, by name."""
 
     items: list[StrategyOut]
+    ask_methods: list[str] = Field(default_factory=list)
+    ask_stream: bool = True

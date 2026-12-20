@@ -7,7 +7,7 @@ in, so a strategy added to the registry shows up here without a change.
 from fastapi import APIRouter
 
 from api.deps import RetrieversDep
-from api.schemas import StrategyList, StrategyOut
+from api.schemas import ASK_METHODS, StrategyList, StrategyOut
 
 router = APIRouter(prefix="/v1/strategies", tags=["retrieval"])
 
@@ -20,4 +20,6 @@ def list_strategies(retrievers: RetrieversDep) -> StrategyList:
         StrategyOut(name=name, score_meaning=getattr(retrievers[name], "score_meaning", None))
         for name in sorted(retrievers)
     ]
-    return StrategyList(items=items)
+    return StrategyList(
+        items=items, ask_methods=[name for name in ASK_METHODS if name in retrievers]
+    )

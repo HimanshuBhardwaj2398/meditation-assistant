@@ -33,6 +33,7 @@ from config.settings import DatabaseSettings, EmbeddingSettings, VectorSettings
 from core.exceptions import SemanticUnavailableError
 from core.limits import TokenBucket
 from db.database import session_scope
+from observability.execution import step
 from observability.langfuse import LangfuseTracer, get_langfuse_tracer
 from retrieval.embedding_cache import CachedQueryEmbeddings, EmbeddingStore
 
@@ -322,11 +323,15 @@ class RetrievalEngine:
                         )
                         stage.update(output={"candidates": len(results)})
 
-                with self._tracer.observe(
-                    name="retrieval.enrich",
-                    input={"results": len(results)},
-                ) as stage:
+                with (
+                    step("enrich", existing_span=True) as event,
+                    self._tracer.observe(
+                        name="retrieval.enrich",
+                        input={"results": len(results)},
+                    ) as stage,
+                ):
                     self._enrich_with_document_info(results)
+                    event.count = len(results)
                     stage.update(output={"with_titles": sum(1 for r in results if r.source_title)})
             except Exception as exc:
                 observation.update(
@@ -428,11 +433,15 @@ class RetrievalEngine:
 
     def _hybrid_search(self, query: str, k: int = 5, **kwargs) -> List[SearchResult]:
         """Hybrid FTS + semantic search with reciprocal rank fusion."""
-        with self._tracer.observe(name="retrieval.semantic", input={"k": k}) as stage:
+        with (
+            step("semantic", existing_span=True) as event,
+            self._tracer.observe(name="retrieval.semantic", input={"k": k}) as stage,
+        ):
             semantic_retriever = self.vector_store.as_retriever(search_kwargs={"k": k})
             try:
                 semantic_results = semantic_retriever.invoke(query)
             except SemanticUnavailableError as exc:
+                event.status = "fallback"
                 semantic_results = []
                 logger.warning(
                     "Semantic search unavailable; hybrid is using keyword matches only "
@@ -442,10 +451,15 @@ class RetrievalEngine:
                 flag = keyword_fallback.get()
                 if flag is not None:
                     flag.retry_after = exc.retry_after
+            event.count = len(semantic_results)
             stage.update(output={"candidates": len(semantic_results)})
 
-        with self._tracer.observe(name="retrieval.fts", input={"k": k}) as stage:
+        with (
+            step("keywords", existing_span=True) as event,
+            self._tracer.observe(name="retrieval.fts", input={"k": k}) as stage,
+        ):
             fts_results = self._fts_search(query, k=k)
+            event.count = len(fts_results)
             stage.update(output={"candidates": len(fts_results)})
 
         # Normalize FTS scores before fusion so they're on the same [0,1] scale
@@ -455,19 +469,23 @@ class RetrievalEngine:
             for doc, norm_score in zip(fts_results, normed):
                 doc.metadata["_fts_score"] = norm_score
 
-        with self._tracer.observe(
-            name="retrieval.fusion",
-            input={
-                "semantic": len(semantic_results),
-                "fts": len(fts_results),
-                "weights": [0.6, 0.4],
-            },
-        ) as stage:
+        with (
+            step("fusion", existing_span=True) as event,
+            self._tracer.observe(
+                name="retrieval.fusion",
+                input={
+                    "semantic": len(semantic_results),
+                    "fts": len(fts_results),
+                    "weights": [0.6, 0.4],
+                },
+            ) as stage,
+        ):
             fused = self._reciprocal_rank_fusion(
                 [semantic_results, fts_results],
                 weights=[0.6, 0.4],
                 k=k,
             )
+            event.count = len(fused)
             stage.update(output={"candidates": len(fused)})
 
         return [

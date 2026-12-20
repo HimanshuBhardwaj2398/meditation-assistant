@@ -48,6 +48,23 @@ second Pages project. Wrangler 4.151 turns `pages project create` into a Workers
 rewrites `console/`, and a Worker that serves only assets costs nothing per request. Its
 config lives outside `console/` so Wrangler never finds it while building the site.
 
+## Ask rollout and tracing
+
+Deploy Render before Pages. Check that `/v1/strategies` advertises `ask_methods`
+and `ask_stream`. Try a named lookup in Auto and rerun with SuttaMap on `/ask`.
+Verify the selected method, evidence counts, fallback labels and citation links.
+An older API keeps the new client in Auto with a single JSON response.
+
+The reader timeline works with tracing off. Keep the production tracing flag off
+until retention, access, sampling and cost have been reviewed. Test first with a
+private Langfuse project and synthetic questions. Set `LANGFUSE_BASE_URL`,
+`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_TRACING_ENABLED=true`
+only on the API. Look up the displayed request ID in the `ask.request` metadata.
+Check nested retrieval, per-model attempts and generation usage. Inspect exports
+for prompt, question, source and exception text before enabling public collection.
+Ask and public API observations use metadata-only capture. Local evaluation runs
+outside that scope can still include content. Disable the flag to stop export.
+
 # Oracle (not running)
 
 The Oracle host would run the read-only FastAPI entry point behind Caddy. Streamlit,

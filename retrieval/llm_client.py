@@ -28,12 +28,13 @@ litellm) so mixed-provider fallback chains do not poison each other.
 
 import logging
 from collections.abc import Callable
+from contextlib import nullcontext
 from typing import Optional
 
 import litellm
 
 from config.settings import LLMSettings
-from observability.langfuse import LangfuseTracer, get_langfuse_tracer
+from observability.langfuse import LangfuseTracer, get_langfuse_tracer, metadata_only
 
 logger = logging.getLogger(__name__)
 
@@ -121,82 +122,94 @@ class LLMClient:
         ) as observation:
             last_exc: Optional[Exception] = None
             for index, model in enumerate(chain):
-                emitted = False
-                try:
-                    response = litellm.completion(
-                        model=model,
-                        messages=messages,
-                        temperature=temperature,
-                        max_tokens=max_tokens,
-                        api_base=self._api_base_for(model),
-                        api_key=self._api_key_for(model),
-                        **({"stream": True} if on_token else {}),
-                    )
-                    if on_token:
-                        usage = None
-                        parts = []
-                        try:
-                            for part in response:
-                                usage = getattr(part, "usage", None) or usage
-                                if not part.choices:
-                                    continue
-                                token = part.choices[0].delta.content
-                                if token and (emitted or token.strip()):
-                                    emitted = True
-                                    parts.append(token)
-                                    on_token(token)
-                        finally:
-                            close = getattr(response, "close", None)
-                            if close:
-                                close()
-                        content = "".join(parts)
-                    else:
-                        content = response.choices[0].message.content
-                        usage = getattr(response, "usage", None)
-                except Exception as exc:
-                    if emitted:
-                        # A fallback would splice two different answers together.
-                        observation.update(level="ERROR", status_message=str(exc))
-                        raise
-                    last_exc = exc
-                    logger.warning(
-                        "LLM %s failed (%s: %s); %s",
-                        model,
-                        type(exc).__name__,
-                        exc,
-                        "all rungs exhausted" if index == len(chain) - 1 else "escalating",
-                    )
-                    continue
-
-                if not content or not content.strip():
-                    # Realistic for reasoning models: thinking can burn the whole
-                    # max_tokens budget and leave content None/empty.
-                    last_exc = RuntimeError(f"{model} returned empty content")
-                    logger.warning(
-                        "LLM %s returned empty content; %s",
-                        model,
-                        "all rungs exhausted" if index == len(chain) - 1 else "escalating",
-                    )
-                    continue
-                text = content.strip()
-                usage_details = None
-                if usage is not None:
-                    usage_details = {
-                        key: value
-                        for key, value in (
-                            ("input", getattr(usage, "prompt_tokens", None)),
-                            ("output", getattr(usage, "completion_tokens", None)),
+                # Keep one billable generation. Child spans measure individual attempts.
+                with (
+                    self._tracer.observe(name="llm.attempt", metadata={"attempt": index + 1})
+                    if metadata_only.get()
+                    else nullcontext()
+                ) as attempt:
+                    if attempt:
+                        attempt.update(model=model)
+                    emitted = False
+                    try:
+                        response = litellm.completion(
+                            model=model,
+                            messages=messages,
+                            temperature=temperature,
+                            max_tokens=max_tokens,
+                            api_base=self._api_base_for(model),
+                            api_key=self._api_key_for(model),
+                            **({"stream": True} if on_token else {}),
                         )
-                        if value is not None
-                    }
-                observation.update(
-                    output=text,
-                    model=model,
-                    model_parameters={"temperature": temperature, "max_tokens": max_tokens},
-                    usage_details=usage_details or None,
-                    metadata={"served_by": model, "escalations": index},
-                )
-                return text
+                        if on_token:
+                            usage = None
+                            parts = []
+                            try:
+                                for part in response:
+                                    usage = getattr(part, "usage", None) or usage
+                                    if not part.choices:
+                                        continue
+                                    token = part.choices[0].delta.content
+                                    if token and (emitted or token.strip()):
+                                        emitted = True
+                                        parts.append(token)
+                                        on_token(token)
+                            finally:
+                                close = getattr(response, "close", None)
+                                if close:
+                                    close()
+                            content = "".join(parts)
+                        else:
+                            content = response.choices[0].message.content
+                            usage = getattr(response, "usage", None)
+                    except Exception as exc:
+                        if attempt:
+                            attempt.update(level="ERROR", metadata={"status": "provider_error"})
+                        if emitted:
+                            # A fallback would splice two different answers together.
+                            observation.update(level="ERROR", status_message=str(exc))
+                            raise
+                        last_exc = exc
+                        logger.warning(
+                            "LLM %s failed (%s: %s); %s",
+                            model,
+                            type(exc).__name__,
+                            exc,
+                            "all rungs exhausted" if index == len(chain) - 1 else "escalating",
+                        )
+                        continue
+
+                    if not content or not content.strip():
+                        if attempt:
+                            attempt.update(level="ERROR", metadata={"status": "empty_reply"})
+                        # Realistic for reasoning models: thinking can burn the whole
+                        # max_tokens budget and leave content None/empty.
+                        last_exc = RuntimeError(f"{model} returned empty content")
+                        logger.warning(
+                            "LLM %s returned empty content; %s",
+                            model,
+                            "all rungs exhausted" if index == len(chain) - 1 else "escalating",
+                        )
+                        continue
+                    text = content.strip()
+                    usage_details = None
+                    if usage is not None:
+                        usage_details = {
+                            key: value
+                            for key, value in (
+                                ("input", getattr(usage, "prompt_tokens", None)),
+                                ("output", getattr(usage, "completion_tokens", None)),
+                            )
+                            if value is not None
+                        }
+                    observation.update(
+                        output=text,
+                        model=model,
+                        model_parameters={"temperature": temperature, "max_tokens": max_tokens},
+                        usage_details=usage_details or None,
+                        metadata={"served_by": model, "escalations": index},
+                    )
+                    return text
             if last_exc is None:  # unreachable: chain always has >= 1 rung
                 raise RuntimeError("model chain was empty")
             observation.update(

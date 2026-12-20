@@ -10,6 +10,7 @@ from fastapi import Depends, HTTPException, Request
 
 from config.settings import APISettings
 from core.limits import TokenBucket
+from observability.langfuse import metadata_only
 from retrieval.query import KeywordFallback, keyword_fallback
 
 # Each request here costs a language-model call, so they share the slower rate.
@@ -56,11 +57,13 @@ class Limits:
 async def check_request(request: Request) -> AsyncIterator[None]:
     request.app.state.limits.check_client(request)
     # Worker threads and the streaming agent inherit a reference to this turn's flag.
+    private = metadata_only.set(bool(request.app.state.limits.settings.web_origin))
     token = keyword_fallback.set(KeywordFallback())
     try:
         yield
     finally:
         keyword_fallback.reset(token)
+        metadata_only.reset(private)
 
 
 def get_limits(request: Request) -> Limits:

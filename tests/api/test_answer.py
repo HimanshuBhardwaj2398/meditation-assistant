@@ -84,7 +84,9 @@ def test_when_search_finds_nothing_it_says_so_without_calling_the_model(database
         response = client.post("/v1/answer", json={"question": "how do I bake sourdough?"})
 
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    assert body.pop("execution")["outcome"] == "empty"
+    assert body == {
         "question": "how do I bake sourdough?",
         "answer": NOT_COVERED,
         "citations": [],
@@ -128,3 +130,89 @@ def test_a_question_outside_the_limits_is_rejected_before_any_search(database, f
 
     assert response.status_code == 422
     assert fakes["hybrid"].calls == []
+
+
+def test_ask_capabilities_and_overrides(database, fakes, monkeypatch):
+    monkeypatch.setenv("API_CHAT_RPM", "10")
+    fakes["sutta_map"] = FakeRetriever("sutta_map", [_result(1, "mn10", "Title", 0.4)])
+    with _client(database, fakes, _llm("See [1].")) as client:
+        capabilities = client.get("/v1/strategies").json()
+        assert capabilities["ask_methods"] == ["hybrid", "sutta_map"]
+        assert capabilities["ask_stream"]
+        for method in ["mmr", "three_part", "unknown"]:
+            assert (
+                client.post(
+                    "/v1/answer", json={"question": QUESTION, "strategy": method}
+                ).status_code
+                == 422
+            )
+        payload = {"question": QUESTION, "strategy": "sutta_map"}
+        first = client.post("/v1/answer", json=payload).json()
+        assert first["execution"]["resolved"] == "sutta_map"
+        assert first["execution"]["steps"][0]["reason"] == "user_selected"
+        assert client.app.state.limits.used == 1
+        client.app.state.limits.used = client.app.state.limits.settings.daily_llm_limit
+        limited = client.post("/v1/answer", json=payload)
+        assert limited.status_code == 503
+        assert limited.json()["execution"]["outcome"] == "limited"
+        assert len(fakes["sutta_map"].calls) == 1
+        assert not fakes["hybrid"].calls
+
+
+def test_empty_map_still_charges_classifier(database):
+    with _client(database, {"sutta_map": FakeRetriever("sutta_map", [])}, _llm()) as client:
+        reply = client.post("/v1/answer", json={"question": QUESTION, "strategy": "sutta_map"})
+        assert reply.json()["execution"]["outcome"] == "empty"
+        assert client.app.state.limits.used == 1
+
+
+def test_stream_steps_match_completed_answer(database, fakes):
+    import json
+
+    with _client(database, fakes, _llm("[2] [2] [1](https://example.org) [03] [99]")) as client:
+        response = client.post(
+            "/v1/answer", headers={"Accept": "application/x-ndjson"}, json={"question": QUESTION}
+        )
+    events = [json.loads(line) for line in response.iter_lines()]
+    assert events[-1]["type"] == "done"
+    run = events[-1]["answer"]["execution"]
+    assert run["requested"] == "auto" and run["resolved"] == "hybrid"
+    assert run["cited"] == [2]
+    assert [s["kind"] for s in run["steps"]] == [
+        "route",
+        "retrieve",
+        "context",
+        "generate",
+        "citations",
+    ]
+    assert [s["count"] for s in run["steps"]] == [None, 3, 3, None, 1]
+    for step in run["steps"]:
+        start, end = [e["step"] for e in events[:-1] if e["step"]["id"] == step["id"]]
+        assert start["status"] == "started"
+        assert end == step
+    assert QUESTION not in json.dumps(events[:-1])
+
+
+def test_stream_error_preserves_steps_without_provider_text(database, fakes):
+    import json
+
+    with _client(database, fakes, _llm(RuntimeError("private-sentinel"))) as client:
+        response = client.post(
+            "/v1/answer", headers={"Accept": "application/x-ndjson"}, json={"question": QUESTION}
+        )
+    last = json.loads(response.text.splitlines()[-1])
+    assert last["type"] == "error" and last["status"] == 503
+    assert last["execution"]["steps"][-1]["status"] == "failed"
+    assert "private-sentinel" not in response.text
+
+
+def test_specific_sutta_requires_one_reference(database):
+    retriever = FakeRetriever("sutta_lookup", [])
+    with _client(database, {"sutta_lookup": retriever}, _llm()) as client:
+        for q in ("breathing", "MN 10 and MN 118"):
+            run = client.post(
+                "/v1/answer", json={"question": q, "strategy": "sutta_lookup"}
+            ).json()["execution"]
+            assert run["resolved"] is None and run["outcome"] == "clarification"
+            assert len(run["steps"]) == 1
+        assert not retriever.calls and client.app.state.limits.used == 0

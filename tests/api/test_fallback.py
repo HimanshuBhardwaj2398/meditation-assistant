@@ -83,6 +83,9 @@ def test_answer_is_busy_not_a_verdict_when_keywords_find_nothing(database):
     assert response.status_code == 503
     assert response.headers["retry-after"] == "7"
     assert "keyword" in response.json()["detail"]
+    steps = response.json()["execution"]["steps"]
+    assert [s["kind"] for s in steps if s["status"] == "fallback"] == ["retrieve", "semantic"]
+    assert all(s["kind"] != "generate" for s in steps)
     service.answer.assert_not_called()
 
 

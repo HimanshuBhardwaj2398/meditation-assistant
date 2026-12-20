@@ -116,19 +116,31 @@ suggestions. Only the public URL belongs in the frontend.
 
 **Choosing a search**
 
-Ask recognizes a sutta ID such as `MN 10` or `SN 46.51` and titles such as
+Ask starts in **Auto**. Choose a search method to override it for the current tab.
+Open **How this answer was made** to inspect completed steps, timings and fallbacks.
+**Run again** uses the original question and keeps the last two responses in memory.
+Only the selected method goes into session storage.
+
+API clients can discover supported overrides in `GET /v1/strategies` under `ask_methods`.
+Send `strategy` in the JSON body of `POST /v1/answer` or omit it for Auto.
+The response includes `execution` with a request ID, route, steps and cited source numbers.
+When `ask_stream` is true, send `Accept: application/x-ndjson` for step events followed
+by a single `done` or `error` event. A stream may report a failure after HTTP 200.
+Wait for `done` before treating the answer as complete.
+
+Auto recognizes a sutta ID such as `MN 10` or `SN 46.51` and titles such as
 “Satipaṭṭhāna Sutta” with or without accents. Explicit IDs take priority.
 Use one text per question. Try “Summarise section 4.1 of MN 10” or “Explain step 4 of MN 118”.
 Overviews sample the opening and main sections. Step numbers use numbered headings,
 with a separate check for the sixteen paired breathing instructions in Sujato’s MN 118.
 Use **Specific sutta** to inspect those passages directly in **Compare searches**.
 
-Ask uses **Three-part search** for broad explanations and combined questions.
+Auto uses **Three-part search** for broad explanations and combined questions.
 It runs three hybrid searches for practice, examples and concepts, alternates their
 results, and removes duplicate passages. One answer cites the available evidence.
 Focused topical questions still use hybrid. In **Compare searches** you choose the method explicitly.
 
-**SuttaMap** is an optional comparison strategy. A model matches the question to
+**SuttaMap** is an optional strategy in Ask and Compare searches. A model matches the question to
 curated practice needs. The map combines guidance, SuttaCentral titles and hybrid
 passages and selects one passage per discourse. This uses the API’s model budget.
 The bundled titles come from the SuttaCentral catalog captured for the SuttaMap experiment.

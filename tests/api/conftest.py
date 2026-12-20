@@ -74,3 +74,14 @@ def corpus(database) -> dict:
 def client(database) -> TestClient:
     with TestClient(create_app(database)) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def offline_tracing(monkeypatch):
+    """Never export synthetic API turns using a developer's local credentials."""
+    from observability.langfuse import get_langfuse_tracer
+
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "false")
+    get_langfuse_tracer.cache_clear()
+    yield
+    get_langfuse_tracer.cache_clear()

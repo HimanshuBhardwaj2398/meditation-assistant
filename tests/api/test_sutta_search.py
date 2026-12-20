@@ -139,6 +139,13 @@ def test_three_searches_share_context_and_citation_order(client, named):
     body = client.post(
         "/v1/answer", json={"question": "Explain mindfulness with examples", "k": 3}
     ).json()
+    steps = body["execution"]["steps"]
+    assert [s["reason"] for s in steps if s["kind"] == "facet"] == [
+        "practice",
+        "examples",
+        "concept",
+    ]
+    assert next(s["count"] for s in steps if s["kind"] == "merge") == 2
     assert len({call.args[0] for call in hybrid.retrieve.call_args_list}) == 3
     assert [c["excerpt"] for c in body["citations"]] == ["shared", "example", "definition"]
     assert [p["rank"] for p in body["passages"]] == [1, 2, 3]

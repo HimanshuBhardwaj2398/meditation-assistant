@@ -208,3 +208,17 @@ def test_describe_reports_the_arms_own_weights_and_no_classifier():
     described = cards_service(RecordingStore()).describe()
     assert described["channel_weights"] == CARDS_WEIGHTS
     assert described["classifier_model"] is None
+
+
+def test_map_timeline_reports_actual_fallbacks(monkeypatch):
+    from observability import execution
+    from tests.agent.fakes import FakeTracer
+
+    monkeypatch.setattr(execution, "get_langfuse_tracer", FakeTracer)
+    run = execution.Execution(requested="sutta_map")
+    with execution.recording(run):
+        service(llm_reply="not json").search("q", k=6)
+    steps = {s.kind: s for s in run.steps}
+    assert steps["classify"].status == "fallback"
+    assert steps["backfill"].status == "fallback"
+    assert steps["backfill"].count >= 1
