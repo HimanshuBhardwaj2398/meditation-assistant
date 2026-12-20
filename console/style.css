@@ -611,3 +611,21 @@ summary::marker {
 @media (max-width: 23rem) {
   .star-prefix { display: none; }
 }
+
+#overview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: 0 .4rem;
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font: 600 .94rem var(--font-body);
+  cursor: pointer;
+}
+#overview-toggle:hover { background: var(--color-hover); }
+#overview-toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+#library-overview { margin: .4rem 0 1.5rem; }
+#library-overview .synthesis { margin: .75rem 0 1rem; }
+#library-overview h2 { font-size: 1.25rem; }

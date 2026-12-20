@@ -18,11 +18,10 @@ export default function Statistics() {
   });
   const total = data && Object.values(data.by_status).reduce((a, b) => a + b, 0);
   return (
-    <main className="container playground">
-      <header className="archive-heading" data-scene="statistics">
-        <h1>Library overview</h1>
+    <div className="playground">
+      <header>
         {total !== undefined && (
-          <p>
+          <p className="line-note">
             {total.toLocaleString()} {total === 1 ? "document" : "documents"} in the collection
           </p>
         )}
@@ -70,6 +69,6 @@ export default function Statistics() {
           </div>
         </>
       )}
-    </main>
+    </div>
   );
 }

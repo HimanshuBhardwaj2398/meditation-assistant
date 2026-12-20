@@ -1,15 +1,13 @@
 import { Manuscript, Meditation } from "./Emblems";
-import { Guide, Releases } from "./Project";
+import { Guide } from "./Project";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiOrigin, isPublic } from "./http";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router";
 import {
   ArrowRight,
   ArrowUpRight,
-  NotebookPen,
   Telescope,
   Workflow,
-  ChartColumn,
   ClipboardCheck,
   FilePlus2,
   House,
@@ -26,18 +24,8 @@ import "./home.css";
 
 const Playground = lazy(() => import("./Playground"));
 const Ask = lazy(() => import("./Ask"));
-const Statistics = lazy(() => import("./Statistics"));
 
 const sections = [
-  {
-    label: "Explore",
-    description: "Browse Buddhist teachings.",
-    Icon: Manuscript,
-    links: [
-      { path: "/reader", label: "Read the teachings", Icon: Manuscript },
-      { path: "/statistics", label: "Library overview", Icon: ChartColumn },
-    ],
-  },
   {
     label: "Ask",
     description: "Find answers in the texts.",
@@ -45,13 +33,18 @@ const sections = [
     links: [{ path: "/ask", label: "Ask the texts", Icon: Meditation }],
   },
   {
+    label: "Explore",
+    description: "Browse the library and read the teachings.",
+    Icon: Manuscript,
+    links: [{ path: "/reader", label: "Read the teachings", Icon: Manuscript }],
+  },
+  {
     label: "Research",
-    description: "See how search works and what’s new.",
+    description: "Explore how search works and compare methods.",
     Icon: Telescope,
     links: [
-      { path: "/guide", label: "How it works", Icon: Workflow },
+      { path: "/guide", label: "Under the hood", Icon: Workflow },
       { path: "/retrieval", label: "Compare searches", Icon: Search },
-      { path: "/releases", label: "Releases & research", Icon: NotebookPen },
     ],
   },
   ...(!isPublic
@@ -216,7 +209,7 @@ export function Workspace() {
   const { pathname, search } = useLocation();
   const home = pathname === "/";
   const readerBookmark = isPublic && home && new URLSearchParams(search).has("document");
-  const project = pathname === "/guide" || pathname === "/releases";
+  const project = pathname === "/guide";
   const asking = pathname === "/ask";
   const retrieving = pathname === "/retrieval";
   const readingPlace = useRef({ url: "", top: 0 });
@@ -228,7 +221,7 @@ export function Workspace() {
   const standalone = pathname.startsWith("/workbench");
   const reading = standalone || pathname === "/reader";
   const active = sections
-    .flatMap((section) => section.links)
+    .map((section) => section.links).flat()
     .find((link) => link.path === pathname);
   // The reader unmounts on navigation. Restore only the same document and page.
   useLayoutEffect(() => {
@@ -252,6 +245,9 @@ export function Workspace() {
 
   // Keep old agent bookmarks useful while conversational mode is unavailable.
   if (pathname === "/chat") return <Navigate replace to={"/ask" + search} />;
+  if (pathname === "/statistics") return <Navigate replace to="/reader?overview=1" />;
+  if (pathname === "/technical") return <Navigate replace to="/guide?open=sutta_map" />;
+  if (pathname === "/releases") return <Navigate replace to="/guide?open=research" />;
   if (readerBookmark || (isPublic && !home && !active))
     return <Navigate replace to={"/reader" + search} />;
 
@@ -303,17 +299,11 @@ export function Workspace() {
           <Navigation readerUrl={readerUrl} close={() => drawer.current?.close()} />
         </dialog>
         <div className="page">
-          {project && (pathname === "/guide" ? <Guide /> : <Releases />)}
+          {project && <Guide />}
           {reading && <Workbench />}
           <ResearchTool active={asking} component={Ask} />
           <ResearchTool active={retrieving} component={Playground} />
-          {isPublic ? (
-            pathname === "/statistics" && (
-              <Suspense fallback={<p role="status">Loading statistics…</p>}>
-                <Statistics />
-              </Suspense>
-            )
-          ) : (
+          {!isPublic && (
             <Tools
               view={home || project || reading || asking || retrieving ? "" : pathname.slice(1)}
             />

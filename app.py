@@ -51,6 +51,7 @@ for path in (
     "/queue",
     "/retrieval",
     "/guide",
+    "/technical",
     "/releases",
     "/ask",
     "/chat",

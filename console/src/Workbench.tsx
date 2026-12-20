@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { ChartColumn, ChevronDown, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import {
   ApiError,
   getChunks,
@@ -11,6 +11,8 @@ import {
   type Chunk,
   type DocumentSummary,
 } from "./api";
+
+const Statistics = lazy(() => import("./Statistics"));
 
 const collections = new Map([
   ["", "All documents"],
@@ -219,6 +221,15 @@ function Reader({ doc, browse }: { doc: DocumentSummary; browse: () => void }) {
 export function Workbench() {
   const [expanded, setExpanded] = useState(false);
   const [params, setParams] = useSearchParams();
+  const overview = params.get("overview") === "1";
+
+  function toggleOverview() {
+    const next = new URLSearchParams(params);
+    if (overview) next.delete("overview");
+    else next.set("overview", "1");
+    setParams(next, { replace: true });
+  }
+
   const requested = params.get("nikaya") ?? "";
   const nikaya = collections.has(requested) ? requested : "";
   const rawOffset = Number(params.get("offset"));
@@ -240,8 +251,9 @@ export function Workbench() {
   });
   const selected = onPage ?? linked.data ?? data?.items[0];
 
-  function selectPage(collection: string, start: number, id?: number) {
+  function selectPage(collection: string, start: number, id?: number, keepOverview = false) {
     const next = new URLSearchParams();
+    if (keepOverview) next.set("overview", "1");
     if (collection) next.set("nikaya", collection);
     if (start) next.set("offset", String(start));
     if (id) next.set("document", String(id));
@@ -251,7 +263,7 @@ export function Workbench() {
   useEffect(() => {
     if (!data || linked.isFetching) return;
     const lastPage = Math.max(0, Math.ceil(data.total / pageSize) - 1) * pageSize;
-    selectPage(nikaya, Math.min(offset, lastPage), offset > lastPage ? preferred : selected?.id);
+    selectPage(nikaya, Math.min(offset, lastPage), offset > lastPage ? preferred : selected?.id, overview);
   }, [data, params, linked.isFetching, selected?.id]);
 
   // Reveal a bookmarked document in the index without moving the reading pane.
@@ -277,6 +289,24 @@ export function Workbench() {
         <h1>Read the teachings</h1>
         <p>Choose a collection and read a passage. What do you recognize in your own experience?</p>
       </header>
+      <button
+        type="button"
+        id="overview-toggle"
+        aria-expanded={overview}
+        aria-controls="library-overview"
+        onClick={toggleOverview}
+      >
+        <ChartColumn size={18} aria-hidden="true" />
+        Library overview
+        <ChevronDown size={17} aria-hidden="true" />
+      </button>
+      <section id="library-overview" aria-labelledby="overview-toggle" hidden={!overview}>
+        {overview && (
+          <Suspense fallback={<p role="status">Loading library overview…</p>}>
+            <Statistics />
+          </Suspense>
+        )}
+      </section>
       <div className="workspace">
         <section className="catalog" aria-labelledby="catalog-title">
           <h2 id="catalog-title" tabIndex={-1}>

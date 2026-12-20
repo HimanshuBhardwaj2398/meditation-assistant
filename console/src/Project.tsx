@@ -1,148 +1,18 @@
+import { SuttaRelations } from "./SuttaRelations";
+import { Architecture, methods, SearchFlow } from "./SearchFlow";
 import { issues, roadmapUrl, suggestionUrl } from "./roadmap";
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useSearchParams } from "react-router";
 import { strategyName } from "./playgroundApi";
 import "./project.css";
 
-const methods = [
-  [
-    "similarity",
-    "Question vector → nearest passages",
-    "Cosine distance ranks meaning. Lower is closer, even when the wording differs.",
-  ],
-  [
-    "threshold",
-    "Vector matches → minimum relevance",
-    "Drops weak matches. A strict cutoff can leave fewer than k passages.",
-  ],
-  [
-    "mmr",
-    "Candidate pool → diverse selection",
-    "Maximal marginal relevance penalizes similarity to passages already selected. Increase fetch_k to give it more candidates.",
-  ],
-  [
-    "hybrid",
-    "Vector + full-text ranks → fused list",
-    "Reciprocal rank fusion adds weighted contributions of 1 / (60 + rank) across lists. A high rank in both helps.",
-  ],
-  [
-    "hybrid_one_per_sutta",
-    "Hybrid ranks → distinct discourses",
-    "Keeps one passage per discourse. Useful for breadth when one text dominates the results.",
-  ],
-  [
-    "three_part",
-    "Practice + examples + concepts → interleaved list",
-    "Runs three hybrid searches and removes duplicates as it alternates between lists.",
-  ],
-  [
-    "sutta_lookup",
-    "ID or title → passages within one text",
-    "An explicit ID takes priority. A section number can narrow the search further.",
-  ],
-  [
-    "sutta_cards",
-    "Descriptions + keywords + passages → discourses",
-    "Matches discourse descriptions alongside hybrid passage search. Requires a complete description index.",
-  ],
-  [
-    "sutta_map",
-    "Question → practice needs → discourses",
-    "A model selects curated needs. Guidance, titles and hybrid matches help pick one passage per discourse.",
-  ],
-];
-
-function Flow({ steps }: { steps: string[][] }) {
-  return (
-    <ol className="flow">
-      {steps.map(([title, ...lines]) => (
-        <li key={title}>
-          <strong>{title}</strong>
-          {lines.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export function Guide() {
-  return (
-    <main className="container project">
-      <header className="archive-heading">
-        <h1>How it works</h1>
-        <p>Follow a question from the search box to the passage behind a citation.</p>
-      </header>
-      <h2>Ask the texts</h2>
-      <Flow
-        steps={[
-          ["Question", "POST /v1/answer", "Each request starts fresh."],
-          [
-            "Auto chooses a search",
-            "Named text → Specific sutta",
-            "Broad explanation → Three-part search",
-            "Focused topic → Hybrid",
-          ],
-          [
-            "Gather evidence",
-            "Rank passages and assemble the model’s context with numbered sources.",
-          ],
-          ["Read the answer", "Open a citation to check the wording against the original passage."],
-        ]}
-      />
-      <p>
-        Choose a method yourself to override Auto. SuttaMap adds a model call to match practice
-        needs. Expand “How this answer was made” to see each search step and distinguish passages
-        found, sent to the model and cited in the answer. Run the original question again to compare
-        the last two answers.
-      </p>
-      <h2>Compare search methods</h2>
-      <p>
-        Try “How do I work with restlessness?” with Hybrid and MMR. Compare the first five passages
-        for relevance and repetition. Scores use different scales across methods. Available methods
-        depend on the server.
-      </p>
-      <dl className="methods">
-        {methods.map(([id, path, detail]) => (
-          <div key={id}>
-            <dt>{strategyName(id)}</dt>
-            <dd>
-              <strong>{path}</strong>
-              {detail}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <Link to="/retrieval">Compare searches →</Link>
-      <h2>Conversational chat</h2>
-      <p>
-        The development API adds an evidence check and a retry loop. This flow is separate from{" "}
-        <Link to="/ask">Ask the texts</Link>.
-      </p>
-      <Flow
-        steps={[
-          [
-            "Interpret",
-            "POST /v1/chat",
-            "Other intent → reply directly",
-            "Text question → retrieve",
-          ],
-          ["Retrieve", "Search for passages using the interpreted query and strategy."],
-          [
-            "Grade evidence",
-            "Enough → answer",
-            "Weak → rewrite and return to retrieval if allowed",
-          ],
-          [
-            "Respond",
-            "Cite supporting passages. If evidence is weak for a specific sutta or retries run out, ask for clarification.",
-          ],
-        ]}
-      />
-      <Link to="/releases">Releases &amp; research →</Link>
-    </main>
-  );
-}
+const channels = [
+  ["Curated guidance", 1.5],
+  ["Hybrid passages", 0.6],
+  ["Card keywords", 0.5],
+  ["Card embeddings", 0.5],
+  ["Related discourses", 0.3],
+] as const;
 
 const linear = roadmapUrl(import.meta.env.VITE_PUBLIC_LINEAR_URL);
 
@@ -161,49 +31,120 @@ const studies = [
   },
 ];
 
-export function Releases() {
+function MapDetails() {
+  return (
+    <>
+      <details>
+        <summary>Ranking and related discourses</summary>
+        <p>
+          Bundled SuttaMap combines guidance, title matches and Hybrid passages.
+          The indexed version also searches card embeddings and follows direct links
+          from the five leading discourses to parallels, shared formulas and next steps.
+        </p>
+        <figure className="rank-weights">
+          <figcaption>Indexed SuttaMap weights</figcaption>
+          {channels.map(([name, weight]) => (
+            <div key={name}>
+              <span>{name}</span>
+              <span aria-hidden="true" style={{ width: (weight / 1.5) * 100 + "%" }} />
+              <strong>{weight.toFixed(1)}</strong>
+            </div>
+          ))}
+        </figure>
+        <p>
+          Each list contributes <code>weight ÷ (60 + rank)</code> once per discourse.
+          After adding related texts, SuttaMap ranks again and searches inside up to
+          20 candidates by default.
+        </p>
+      </details>
+      <details>
+        <summary>Database relationships · ER diagram</summary>
+        <SuttaRelations />
+      </details>
+    </>
+  );
+}
+
+function Research() {
+  return (
+    <>
+      <details>
+        <summary>Release notes</summary>
+        <time dateTime="2026-12-20">20 December 2026</time>
+        <p>
+          Ask recognizes discourse titles, IDs and section references.
+          Broad questions can draw on practice instructions, illustrations and concepts.
+        </p>
+      </details>
+      {studies.map(({ topic, finding, next }) => (
+        <details key={topic}>
+          <summary>{topic}</summary>
+          <p><strong>What we found</strong> {finding}</p>
+          <p><strong>Proposed test</strong> {next}</p>
+          <a href={suggestionUrl(topic)}>Suggest a follow-up on GitHub ↗</a>
+        </details>
+      ))}
+      <details>
+        <summary>Roadmap and feedback</summary>
+        <p>GitHub opens a draft for review. Leave out personal details.</p>
+        <div className="feedback-links">
+          {linear && <a href={linear}>View the roadmap ↗</a>}
+          <a href={suggestionUrl("Inward")}>Start a suggestion ↗</a>
+          <a href={issues}>Browse issues ↗</a>
+        </div>
+      </details>
+    </>
+  );
+}
+
+export function Guide() {
+  const [params] = useSearchParams();
+  const target = params.get("open");
+  useEffect(() => {
+    if (!target) return;
+    const panel = document.getElementById("guide-" + target);
+    if (panel instanceof HTMLDetailsElement) {
+      panel.open = true;
+      panel.scrollIntoView({ block: "start" });
+    }
+  }, [target]);
+
   return (
     <main className="container project">
       <header className="archive-heading">
-        <h1>Releases &amp; research</h1>
-        <p>What’s changed in Inward and which questions we’d like to study next.</p>
+        <h1>Under the hood</h1>
+        <p>For the technically curious, here’s how Inward turns a question into a cited answer.</p>
       </header>
-      <h2>Release notes</h2>
-      <time dateTime="2026-12-20">20 December 2026</time>
-      <h3>Search within a discourse</h3>
-      <p>
-        <Link to="/ask">Ask the texts</Link> recognizes titles and IDs. Try “Summarise section 4.1
-        of MN 10” and open a citation to check the section.
-      </p>
-      <h3>Explore a topic from three angles</h3>
-      <p>
-        Broad questions now draw on practice instructions, examples and concepts.{" "}
-        <Link to="/guide">See how the methods work</Link> or{" "}
-        <Link to="/retrieval">compare results</Link> side by side.
-      </p>
-      <h2>Research roadmap</h2>
-      <p>Explore the December experiments and the next tests we’re considering.</p>
-      {linear && <a href={linear}>View the roadmap on Linear ↗</a>}
-      <div className="studies">
-        {studies.map(({ topic, finding, next }) => (
-          <details key={topic}>
-            <summary>{topic}</summary>
-            <p>
-              <strong>What we found</strong> {finding}
-            </p>
-            <p>
-              <strong>Proposed test</strong> {next}
-            </p>
-            <a href={suggestionUrl(topic)}>Suggest a follow-up on GitHub ↗</a>
+      <Architecture />
+      <section aria-labelledby="methods-title">
+        <div className="methods-heading">
+          <h2 id="methods-title">Search methods</h2>
+          <Link to="/retrieval">Compare searches →</Link>
+        </div>
+        {methods.map((method) => (
+          <details className="guide-row" name="guide" id={"guide-" + method.id} key={method.id}>
+            <summary>
+              <strong>{strategyName(method.id)}</strong>
+              <span>{method.purpose}</span>
+            </summary>
+            <div className="guide-body">
+              <SearchFlow method={method} />
+              <details>
+                <summary>{method.id === "sutta_map" ? "Why search by practice need?" : "How it works"}</summary>
+                <p>{method.detail}</p>
+              </details>
+              {method.id === "sutta_map" && <MapDetails />}
+            </div>
           </details>
         ))}
-      </div>
-      <h2>Suggest a change</h2>
-      <p>GitHub opens a draft for you to review before posting. Leave out personal details.</p>
-      <div className="feedback-links">
-        <a href={suggestionUrl("Inward")}>Start a suggestion ↗</a>
-        <a href={issues}>Browse existing issues ↗</a>
-      </div>
+      </section>
+      <details className="guide-row research-row" name="guide" id="guide-research">
+        <summary>
+          <strong>Releases &amp; research</strong>
+          <span>Updates, findings and open questions.</span>
+        </summary>
+        <div className="guide-body"><Research /></div>
+      </details>
     </main>
   );
 }

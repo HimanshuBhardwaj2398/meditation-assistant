@@ -184,7 +184,7 @@ export default function Playground({ active }: { active: boolean }) {
       <header className="archive-heading" data-scene="retrieval">
         <h1>Compare searches</h1>
         <p>Run the same question through different search methods and compare the passages they find.</p>
-        <Link className="guide-link" to="/guide">How searches work →</Link>
+        <Link className="guide-link" to="/guide">Under the hood →</Link>
       </header>
       <form
         className="query-panel"

@@ -130,7 +130,7 @@ export default function Ask({ active }: { active: boolean }) {
           fresh.
         </p>
         <Link className="guide-link" to="/guide">
-          How answers work →
+          Under the hood →
         </Link>
       </header>
       <div className="ask-column">
