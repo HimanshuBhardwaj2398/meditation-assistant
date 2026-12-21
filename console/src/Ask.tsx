@@ -63,12 +63,17 @@ export default function Ask({ active }: { active: boolean }) {
   const capabilities = useQuery({
     queryKey: ["strategies"],
     queryFn: ({ signal }) =>
-      getJson<{ ask_methods?: string[]; ask_stream?: boolean }>("/v1/strategies", signal),
+      getJson<{
+        items?: { name: string }[];
+        ask_methods?: string[];
+        ask_stream?: boolean;
+      }>("/v1/strategies", signal),
     enabled: active,
     staleTime: 60000,
     retry: false,
   });
-  const choices = availableMethods(capabilities.data?.ask_methods);
+  const advertised = capabilities.data?.ask_methods ?? capabilities.data?.items?.map(({ name }) => name);
+  const choices = availableMethods(advertised);
   const [preference, setPreference] = useState(savedMethod);
   const [reset, setReset] = useState(false);
   const method = choices.includes(preference) ? preference : "auto";
