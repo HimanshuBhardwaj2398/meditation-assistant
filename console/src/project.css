@@ -1,53 +1,143 @@
-.project { line-height: 1.65; }
-.project h2 { margin: 2rem 0 .7rem; font: 500 1.8rem/1.2 Georgia, serif; }
-.project h3 { margin: 1rem 0 .25rem; font: 600 1.12rem/1.4 Georgia, serif; }
-.project p, .project ul { max-width: 66ch; }
+.project {
+  max-width: 64rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.project p { max-width: 68ch; }
 .project a, .archive-heading .guide-link {
   color: var(--color-accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-.project > a, .archive-heading .guide-link { display: inline-block; margin-top: .75rem; }
-.flow {
+.archive-heading .guide-link { display: inline-block; margin-top: .75rem; }
+.project .archive-heading p { max-width: 72ch; }
+.architecture, .method-path {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2rem;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   list-style: none;
-  padding: 1.25rem;
-  background: oklch(98% .018 91 / .81);
-  border-radius: .75rem;
+  gap: 1.5rem;
+  padding: 0;
+  margin: 0;
+  font-size: .9rem;
 }
-.flow li { position: relative; }
-.flow span, .methods strong { display: block; }
-.flow, .methods, .project time { font-size: .93rem; }
-.flow strong, .methods dt, .project time { color: var(--color-accent); font-weight: 650; }
-.flow li + li::before {
-  content: "→";
-  position: absolute;
-  left: -1.65rem;
-  font: 1.25rem Georgia, serif;
+.architecture {
+  margin: 1rem 0 2rem;
+  padding: 1.35rem;
+  background: color-mix(in srgb, var(--color-paper) 85%, transparent);
+  border-block: 1px solid var(--color-rule);
 }
-.methods > div {
+.architecture li, .method-path li { position: relative; }
+.architecture span, .method-path li::before {
   display: grid;
-  grid-template-columns: 12rem 1fr;
-  padding-block: .85rem;
-  border-bottom: 1px solid var(--color-rule);
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  border-radius: 50%;
+  background: var(--color-selection);
+  color: var(--color-accent);
 }
-.methods dd { margin: 0; max-width: 65ch; }
-@media (max-width: 58rem) {
-  .flow, .methods > div { grid-template-columns: 1fr; }
-  .flow li + li::before { content: "↓"; left: 0; top: -1.9rem; }
+.architecture { --node: 2.75rem; }
+.architecture li:last-child span { background: var(--color-accent); color: var(--color-paper); }
+.architecture li:not(:last-child)::after, .method-path li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--node) / 2 - 4px) -1rem auto calc(var(--node) + .5rem);
+  height: 9px;
+  background: var(--color-control-border);
+  clip-path: polygon(0 44%, calc(100% - 7px) 44%, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, calc(100% - 7px) 56%, 0 56%);
 }
-
-.studies { margin-top: 1rem; max-width: 46rem; }
-.studies details { border-block-end: 1px solid var(--color-control-border); }
-.studies summary {
-  padding-block: 1rem;
+.architecture strong, .method-path strong {
+  color: var(--color-accent);
+  display: block;
+  margin: .6rem 0 .25rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+.methods-heading, .feedback-links {
+  display: flex;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: .9rem;
+}
+.methods-heading { justify-content: space-between; margin-bottom: .75rem; }
+.methods-heading h2 { font: 500 1.7rem/1.25 var(--font-reading); margin: 0; }
+.guide-row { border-top: 1px solid var(--color-control-border); scroll-margin-top: 5rem; }
+.guide-row summary {
   cursor: pointer;
-  font: 500 1.25rem/1.4 var(--font-reading);
+  list-style: none;
+  color: var(--color-accent);
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  padding: .7rem 0;
 }
-.studies summary::marker, .studies summary:hover { color: var(--color-accent); }
-.studies p, .studies a { margin-bottom: 1rem; }
-.studies strong, .studies a { display: block; }
-.feedback-links { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin-top: 1rem; }
+.guide-row summary::-webkit-details-marker { display: none; }
+.guide-row summary::after {
+  content: "";
+  width: .5rem;
+  height: .5rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: -.2rem .4rem 0 auto;
+  flex-shrink: 0;
+}
+.guide-row[open] > summary::after, .guide-body details[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: .25rem;
+}
+.guide-row > summary { display: grid; grid-template-columns: 14rem 1fr auto; padding: .9rem .25rem; }
+.guide-row > summary strong { font: 500 1.16rem/1.35 var(--font-reading); }
+.guide-row > summary span { color: var(--color-ink); font-size: .9rem; }
+.guide-row[open] > summary strong { font-weight: bold; }
+.guide-row summary:hover { background: var(--color-hover); }
+.guide-body {
+  padding: 0 1.1rem .45rem;
+  margin-bottom: 1rem;
+  background: var(--color-paper);
+  font-size: .92rem;
+}
+.method-path { counter-reset: path; --node: 1.8rem; padding: 1.2rem 0; }
+.method-path li::before {
+  counter-increment: path;
+  content: counter(path);
+  font: 600 .85rem var(--font-body);
+}
+.guide-body details { border-top: 1px solid var(--color-rule); }
+.guide-body summary { font-weight: 600; }
+.guide-body details[open] { padding-bottom: .8rem; }
+.guide-body p { margin: 0 0 .65rem; }
+.research-row { border-bottom: 1px solid var(--color-control-border); }
+.guide-body time { display: block; color: var(--color-muted); margin-bottom: .35rem; }
+.rank-weights { max-width: 39rem; margin: 1.25rem 0; }
+.rank-weights figcaption { font-weight: 650; margin-bottom: .5rem; }
+.rank-weights div {
+  display: grid;
+  grid-template-columns: min(11rem, 48%) 1fr 2rem;
+  align-items: center;
+  gap: .6rem;
+  padding: .25rem 0;
+}
+.rank-weights span[aria-hidden] { background: var(--color-accent); height: .55rem; }
+.rank-weights strong { text-align: right; font-variant-numeric: tabular-nums; }
+@container (max-width: 44rem) {
+  .architecture, .method-path { grid-auto-flow: row; gap: 1rem; }
+  .architecture { --node: 2.15rem; padding: 1rem; }
+  .architecture li, .method-path li { padding-left: calc(var(--node) + .8rem); }
+  .architecture span, .method-path li::before { position: absolute; left: 0; }
+  .architecture strong, .method-path strong { margin: 0; }
+  .architecture li:not(:last-child)::after, .method-path li:not(:last-child)::after {
+    inset: calc(var(--node) + .25rem) auto -.75rem calc(var(--node) / 2);
+    width: 1px;
+    height: auto;
+    clip-path: none;
+  }
+  .guide-row > summary { grid-template-columns: 1fr auto; row-gap: .15rem; }
+  .guide-row > summary span { grid-column: 1; }
+  .guide-row > summary::after { grid-area: 1 / 2 / 3 / 3; }
+  .guide-body { padding-inline: .75rem; }
+}

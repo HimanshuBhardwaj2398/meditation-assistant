@@ -92,8 +92,8 @@ locked frontend dependencies on first use and builds the workspace before starti
 ./run_ui.sh
 ```
 
-Open [Inward](http://localhost:8501). Choose **Explore** to browse the
-texts, **Ask** to get a cited answer, **Research** to compare methods and follow releases,
+Open [Inward](http://localhost:8501). Choose **Ask** to get a cited answer,
+**Explore** to read texts and open the library overview, **Research** to compare methods and follow releases,
 or **Manage** to organize documents locally.
 To import a PDF or web page, use [Add a document](http://localhost:8501/ingest). The same server provides [API docs](http://localhost:8501/docs)
 and the `/v1` endpoints. Reader bookmarks include the collection, page, and document.
@@ -107,8 +107,8 @@ Agent chat is marked as coming soon. Its API remains available at `POST /v1/chat
 The other tools share one Streamlit session. For live frontend edits, run `npm --prefix console run dev`
 alongside the launcher. Vite proxies API and Streamlit traffic to port 8501.
 
-The workspace includes [How it works](http://localhost:8501/guide) and
-[Releases & research](http://localhost:8501/releases). Edit the notes in
+[Under the hood](http://localhost:8501/guide) brings together search diagrams,
+technical details, release notes and research. Edit the notes in
 `console/src/Project.tsx`. To link the roadmap, set
 `VITE_PUBLIC_LINEAR_URL` to a published Linear document URL before building
 the console. Verify signed-out access first. GitHub Issues stays available for

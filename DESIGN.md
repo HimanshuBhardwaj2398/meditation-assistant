@@ -14,8 +14,8 @@ The background in `console/bodhi-lake.webp` was generated with the built-in Imag
 
 ## Navigation
 
-Explore groups the reader and library overview. Ask opens the single-question form.
-Research groups How it works, Compare searches, and Releases & research.
+Ask comes first and opens the single-question form. Explore opens the reader with a collapsible library overview.
+Research groups Under the hood and Compare searches. Keep method details, research and releases collapsed until requested.
 Manage appears only in the local workspace. Preserve the selected document and
 scroll position when readers return, and keep drafts through navigation.
 The manuscript and meditation icons respond to hover and keyboard focus unless
