@@ -1,50 +1,168 @@
-import { ask, AskFailure, availableMethods, methods, type Result, type Step } from "./askApi";
+import {
+  ask,
+  AskFailure,
+  availableMethods,
+  menuOrder,
+  methodName,
+  methods,
+  type Result,
+  type Step,
+} from "./askApi";
 import { Timeline, methodLabel, stepTitle } from "./Timeline";
-import { strategyName } from "./playgroundApi";
 import { getJson } from "./api";
-import { Link } from "react-router";
-import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowUp, ArrowUpRight, BookOpen, Leaf, MessagesSquare } from "lucide-react";
+import { ArrowRight, ArrowUp, Check, ChevronDown, Copy } from "lucide-react";
 import { CitedText, SourcePassage } from "./Answer";
 import type { Citation } from "./chatApi";
 import { BusyError } from "./http";
+import { cleanExcerpt } from "./passage";
+import { collectionLabel } from "./corpus";
+import { todaysPractice } from "./practices";
 import "./playground.css";
 import "./chat.css";
 
-const examples = [
-  {
-    Icon: Leaf,
-    question: "Explain mindfulness of breathing with practice instructions and an example.",
-  },
-  { Icon: BookOpen, question: "What did the Buddha teach in the Satipatthana Sutta?" },
-  { Icon: MessagesSquare, question: "Summarise section 4.1 of MN 10." },
+// Everyday ways in. Each one asks straight away.
+export const starters = [
+  { theme: "Comparing", question: "Why do I keep comparing myself to others?" },
+  { theme: "Wanting", question: "I get what I wanted, and soon I want something else. Why?" },
+  { theme: "Worry", question: "How do I stop replaying the same worries at night?" },
+  { theme: "Anger", question: "What did the Buddha teach about letting go of anger?" },
+  { theme: "Practice", question: "Explain mindfulness of breathing, step by step." },
 ];
 
-function MethodPicker({
-  label,
+function ordered(choices: string[]) {
+  return [
+    ...menuOrder.filter((name) => choices.includes(name)),
+    ...choices.filter((name) => !menuOrder.includes(name)),
+  ];
+}
+
+// The search approach lives inside the question box: a quiet chip that opens a short menu.
+function MethodChip({
   choices,
   value,
   change,
   disabled,
+  up,
 }: {
-  label: string;
   choices: string[];
   value: string;
   change: (name: string) => void;
   disabled: boolean;
+  up: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    function away(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    }
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  if (choices.length < 2) return null;
+  const hint = methods[value]?.hint;
+  function close() {
+    setOpen(false);
+    button.current?.focus();
+  }
   return (
-    <label className="method-picker">
-      {label}
-      <select value={value} disabled={disabled} onChange={(event) => change(event.target.value)}>
-        {choices.map((name) => (
-          <option key={name} value={name}>
-            {strategyName(name)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className={"method-chip" + (up ? " opens-up" : "")} ref={root}>
+      <button
+        ref={button}
+        type="button"
+        className="chip-button"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={"Search approach: " + methodName(value)}
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+      >
+        {methodName(value)}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {hint && !open && <span className="chip-hint">{hint}</span>}
+      {open && (
+        <fieldset
+          id={id}
+          className="method-menu"
+          onKeyDown={(event) => {
+            // Enter picks, rather than sending the question.
+            if (event.key === "Enter") {
+              event.preventDefault();
+              close();
+            }
+          }}
+        >
+          <legend>How should Inward search?</legend>
+          {ordered(choices).map((name) => (
+            <label key={name}>
+              <input
+                type="radio"
+                name={id}
+                value={name}
+                checked={name === value}
+                onChange={() => change(name)}
+                // A pointer pick closes the menu; arrow keys only move the choice.
+                onClick={(event) => event.detail > 0 && close()}
+              />
+              <span>
+                <strong>{methodName(name)}</strong>
+                <small>{methods[name]?.line}</small>
+              </span>
+              <Check className="tick" size={17} aria-hidden="true" />
+            </label>
+          ))}
+          <Link to="/guide?open=auto" className="menu-link">
+            How each approach works <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+function CopyAnswer({ result }: { result: Result }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const sources = result.citations
+    .map((c) => `[${c.number}] ${c.title ?? "Source"} (${collectionLabel(c.uid) ?? "Pali Canon"})`)
+    .join("\n");
+  return (
+    <button
+      type="button"
+      className="quiet-button"
+      onClick={() =>
+        navigator.clipboard
+          ?.writeText(result.answer + (sources ? "\n\nSources\n" + sources : ""))
+          .then(() => setCopied(true))
+          .catch(() => {})
+      }
+    >
+      {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+      {copied ? "Copied" : "Copy"}
+      <span role="status" className="sr-only">
+        {copied ? "Answer copied" : ""}
+      </span>
+    </button>
   );
 }
 
@@ -58,6 +176,7 @@ function savedMethod() {
 
 export default function Ask({ active }: { active: boolean }) {
   const input = useRef<HTMLTextAreaElement>(null);
+  const answer = useRef<HTMLElement>(null);
   const [question, setQuestion] = useState("");
   const [source, open] = useState<Citation | null>(null);
   const capabilities = useQuery({
@@ -97,11 +216,11 @@ export default function Ask({ active }: { active: boolean }) {
   const data = history[selected];
   const [progress, setProgress] = useState<Step[]>([]);
   const [alternate, setAlternate] = useState("");
-  const alternatives = choices.filter((name) => name !== data?.execution?.requested);
+  const alternatives = ordered(choices).filter((name) => name !== data?.execution?.requested);
   const rerun = alternatives.includes(alternate)
     ? alternate
     : (alternatives.find((name) => name !== data?.execution?.resolved) ?? alternatives[0]);
-  const { error, isPending, mutate } = useMutation({
+  const { error, isPending, mutate, variables } = useMutation({
     mutationFn: ({ text, choice }: { text: string; choice: string }) =>
       ask(text, choice, Boolean(capabilities.data?.ask_stream), (item) => {
         setProgress((previous) => [...previous.filter((s) => s.id !== item.id), item]);
@@ -119,189 +238,287 @@ export default function Ask({ active }: { active: boolean }) {
       setHistory((previous) => [result, ...previous].slice(0, 2));
       select(0);
       setAlternate("");
+      setQuestion("");
+      requestAnimationFrame(() => answer.current?.scrollIntoView({ block: "start" }));
     },
   });
+  function submit(text: string, choice = method) {
+    const trimmed = text.trim();
+    if (trimmed && !isPending) mutate({ text: trimmed, choice });
+  }
+
+  // Home and the reader hand over a question in navigation state, never in the URL.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!active || handled.current === location.key) return;
+    handled.current = location.key;
+    const state = location.state as { ask?: unknown; draft?: unknown; method?: unknown } | null;
+    if (!state) return;
+    if (typeof state.ask === "string") {
+      submit(state.ask);
+    } else if (typeof state.draft === "string") {
+      setQuestion(state.draft);
+      if (typeof state.method === "string") choose(state.method);
+      requestAnimationFrame(() => input.current?.focus());
+    }
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [active, location.key]);
+
   const current = progress
     .slice()
     .reverse()
     .find((item) => item.status === "started");
-  const extra = data?.passages?.slice(data.citations.length) ?? [];
+  const started = Boolean(data || isPending || error);
+  const shown = isPending ? undefined : data;
+  const cited = shown?.execution ? shown.execution.cited : shown?.citations.map((c) => c.number);
+  const quoted = shown?.citations.filter((c) => cited?.includes(c.number)) ?? [];
+  const unquoted = shown?.citations.filter((c) => !cited?.includes(c.number)) ?? [];
+  const found = shown?.passages?.slice(shown.citations.length) ?? [];
   return (
     <main className="container ask-page" hidden={!active}>
-      <header className="archive-heading" data-scene="ask">
-        <h1>Ask the texts</h1>
-        <p>
-          Ask one question at a time and read the passages behind the answer. Each question starts
-          fresh.
-        </p>
-        <Link className="guide-link" to="/guide">
-          Under the hood →
-        </Link>
-      </header>
-      <div className="ask-column">
-        <div className="ask-options">
-          <MethodPicker
-            label="Search method"
-            choices={choices}
-            value={method}
-            change={choose}
-            disabled={isPending || choices.length === 1}
-          />
+      {started ? (
+        <h1 className="sr-only">Ask</h1>
+      ) : (
+        <header className="archive-heading ask-heading" data-scene="ask">
+          <h1>What is on your mind?</h1>
           <p>
-            {methods[method]} {method !== "auto" && "An explicit choice overrides Auto."}
+            Ask in your own words. Inward answers from the Buddha’s early teachings and shows the
+            passages behind every answer, so you can read them yourself.
           </p>
-        </div>
-        {reset && <p role="status">Your saved method is unavailable. Auto is selected.</p>}
-        {capabilities.isError && (
-          <p role="status">
-            Only Auto is available.{" "}
-            <button className="control" onClick={() => capabilities.refetch()}>
-              Retry loading methods
-            </button>
-          </p>
-        )}
-        <form
-          className="composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (question.trim() && !isPending) mutate({ text: question.trim(), choice: method });
-          }}
-        >
-          <textarea
-            ref={input}
-            id="question"
-            aria-label="Your question"
-            aria-describedby="ask-privacy"
-            value={question}
-            maxLength={1000}
-            rows={2}
-            placeholder="What would you like to understand?"
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
-          />
-          <button
-            className="icon-button"
-            aria-label="Ask"
-            title="Ask"
-            disabled={!question.trim() || isPending}
-          >
-            <ArrowUp size={21} aria-hidden="true" />
-          </button>
-        </form>
-        <p id="ask-privacy" className="privacy-note">
-          Questions go to an AI service. Leave out personal details.
-        </p>
-        {!data && !isPending && !error && (
-          <section className="starters">
-            <h2>Try a question</h2>
-            {examples.map(({ Icon, question }) => (
-              <button
-                key={question}
-                onClick={() => {
-                  setQuestion(question);
-                  input.current?.focus();
-                }}
-              >
-                <Icon size={18} aria-hidden="true" />
-                {question}
-                <ArrowUpRight size={17} aria-hidden="true" />
-              </button>
-            ))}
+        </header>
+      )}
+      <div className="ask-column">
+        {isPending && (
+          <section className="answer-view" aria-label="Your question">
+            <p className="question">{variables?.text}</p>
+            <p className="thinking-line" role="status">
+              <span className="breath" aria-hidden="true" />
+              {current ? stepTitle(current) + "…" : "Looking through the texts…"}
+            </p>
           </section>
         )}
-        {isPending && (
-          <p role="status">{current ? stepTitle(current) + "…" : "Waiting for the answer…"}</p>
+        {error && !isPending && (
+          <section className="answer-view" aria-label="Your question">
+            {variables && <p className="question">{variables.text}</p>}
+            <div className="ask-error" role="alert">
+              <p>
+                {error instanceof BusyError
+                  ? error.message
+                  : "Inward couldn’t answer just now. Please try again."}
+              </p>
+              {variables && (
+                <button type="button" className="quiet-button" onClick={() => mutate(variables)}>
+                  Try again
+                </button>
+              )}
+            </div>
+            {error instanceof AskFailure && error.execution && <Timeline run={error.execution} />}
+          </section>
         )}
-        {error && (
-          <p role="alert">
-            {error instanceof BusyError ? error.message : "Couldn’t answer. Please try again."}
-          </p>
-        )}
-        {error instanceof AskFailure && error.execution && <Timeline run={error.execution} />}
-        {data && (
-          <section className="synthesis" aria-live="polite">
-            <h2>{data.question}</h2>
+        {shown && !error && (
+          <article className="answer-view" ref={answer} aria-label="Answer">
+            <p className="question">{shown.question}</p>
+            <p className="agent-name">
+              Inward
+              {quoted.length > 0 && (
+                <span>
+                  {" "}
+                  · from {quoted.length} {quoted.length === 1 ? "passage" : "passages"} in the early
+                  discourses
+                </span>
+              )}
+            </p>
             {history.length > 1 && (
-              <div className="answer-switch" role="group" aria-label="Compare recent answers">
+              <div className="answer-switch" role="group" aria-label="Compare the two answers">
                 {history.map((item, index) => (
                   <button
                     key={index}
-                    className="control"
+                    type="button"
                     aria-pressed={index === selected}
                     onClick={() => select(index)}
                   >
-                    {index === 0 ? "Latest" : "Previous"} ·{" "}
-                    {item.execution ? methodLabel(item.execution) : "Auto"}
+                    {index === 0 ? "New answer" : "First answer"}
+                    {item.execution && <small>{methodLabel(item.execution)}</small>}
                   </button>
                 ))}
               </div>
             )}
-            {data.degraded && (
+            {shown.degraded && (
               <p className="line-note">
-                Semantic search is busy. This answer used keyword matches.
+                Inward is busy, so this answer matched your words only, not their meaning.
               </p>
             )}
-            <CitedText text={data.answer} citations={data.citations} open={open} />
-            {data.execution && <Timeline key={data.execution.request_id} run={data.execution} />}
-            {data.citations.length > 0 && <h3>Passages sent to the model</h3>}
-            {data.citations.map((c) => (
-              <button className="source-row" key={c.label} onClick={() => open(c)}>
-                <strong>
-                  {c.label} {c.source_title ?? "Source passage"}
-                  {data.execution?.cited.includes(c.number) && " · Cited"}
-                </strong>
-                <span>{c.excerpt}</span>
-              </button>
-            ))}
-            {extra.length > 0 && (
+            <div className="answer-reading">
+              <CitedText text={shown.answer} citations={shown.citations} open={open} />
+            </div>
+            <div className="answer-actions">
+              {rerun && shown.execution && (
+                <details className="rerun">
+                  <summary className="quiet-button">Try another approach</summary>
+                  <fieldset>
+                    <legend>Ask the same question a different way</legend>
+                    {alternatives.map((name) => (
+                      <label key={name}>
+                        <input
+                          type="radio"
+                          name="rerun"
+                          checked={name === rerun}
+                          onChange={() => setAlternate(name)}
+                        />
+                        <span>
+                          <strong>{methodName(name)}</strong>
+                          <small>{methods[name]?.line}</small>
+                        </span>
+                      </label>
+                    ))}
+                    <button
+                      type="button"
+                      className="control"
+                      onClick={() => submit(shown.question, rerun)}
+                    >
+                      Ask again this way
+                    </button>
+                    <small>This may use another of today’s questions.</small>
+                  </fieldset>
+                </details>
+              )}
+              <CopyAnswer result={shown} />
+            </div>
+            {quoted.length > 0 && (
+              <section className="sources" aria-labelledby="sources-title">
+                <h2 id="sources-title">Where this comes from</h2>
+                <p>The numbers match the marks in the answer. Open any passage to read it in full.</p>
+                <ol>
+                  {quoted.map((c) => (
+                    <li key={c.label}>
+                      <button type="button" className="source-card" onClick={() => open(c)}>
+                        <span className="source-number" aria-hidden="true">
+                          {c.number}
+                        </span>
+                        <span className="source-body">
+                          <span className="source-name">
+                            <strong>{c.title ?? "Source passage"}</strong>
+                            {collectionLabel(c.uid) && <span> · {collectionLabel(c.uid)}</span>}
+                          </span>
+                          <span className="source-excerpt">{cleanExcerpt(c.excerpt, c.title)}</span>
+                          <span className="source-open">
+                            Read the passage <ArrowRight size={15} aria-hidden="true" />
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="credit">
+                  Translations mostly by Bhikkhu Sujato, shared freely by{" "}
+                  <a href="https://suttacentral.net" target="_blank" rel="noopener noreferrer">
+                    SuttaCentral
+                  </a>
+                  .
+                </p>
+              </section>
+            )}
+            {unquoted.length + found.length > 0 && (
               <details className="unused-passages">
-                <summary>Found but not sent to the model ({extra.length})</summary>
-                {extra.map((p) => (
-                  <button
-                    key={p.rank}
-                    className="source-row"
-                    onClick={() =>
-                      open({
-                        ...p,
-                        label: "Rank " + p.rank,
-                        source_title: p.title,
-                        chunk_index: null,
-                        header_path: null,
-                        excerpt: p.text,
-                      })
-                    }
-                  >
-                    {p.title ?? p.uid ?? "Passage " + p.rank}
+                <summary>Also looked at, but not quoted ({unquoted.length + found.length})</summary>
+                {[
+                  ...unquoted,
+                  ...found.map((p) => ({
+                    ...p,
+                    label: "Rank " + p.rank,
+                    source_title: p.title,
+                    chunk_index: null,
+                    header_path: null,
+                    excerpt: p.text,
+                  })),
+                ].map((p) => (
+                  <button key={p.label} type="button" className="source-row" onClick={() => open(p)}>
+                    <strong>{p.title ?? "Untitled passage"}</strong>
+                    <span>{collectionLabel(p.uid)}</span>
                   </button>
                 ))}
               </details>
             )}
-            {rerun && data.execution && (
-              <div className="rerun">
-                <MethodPicker
-                  label="Try another method"
-                  choices={alternatives}
-                  value={rerun}
-                  change={setAlternate}
-                  disabled={isPending}
-                />
-                <button
-                  className="control"
-                  disabled={isPending}
-                  onClick={() => mutate({ text: data.question, choice: rerun })}
-                >
-                  Run again
-                </button>
-                <p>
-                  {methods[rerun]} Running the original question again may use another daily turn.
-                </p>
-              </div>
-            )}
+            {shown.execution && <Timeline key={shown.execution.request_id} run={shown.execution} />}
+            <aside className="pause" aria-labelledby="pause-title">
+              <h2 id="pause-title">A moment before you go</h2>
+              <p>{todaysPractice()}</p>
+            </aside>
+            <p className="care-note">
+              Inward shares teachings, not professional advice, and its answers are written by AI,
+              so they can be imperfect. If you are going through something heavy, please talk to
+              someone you trust or a local support line.
+            </p>
+          </article>
+        )}
+        <div key="composer" className={started ? "ask-dock" : "ask-start"}>
+          {reset && (
+            <p className="line-note" role="status">
+              The approach you picked before isn’t available right now, so Inward will choose.
+            </p>
+          )}
+          <form
+            className="composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit(question);
+            }}
+          >
+            <textarea
+              ref={input}
+              id="question"
+              aria-label="Your question"
+              aria-describedby="ask-privacy"
+              value={question}
+              maxLength={1000}
+              rows={started ? 1 : 3}
+              placeholder={started ? "Ask another question" : "Ask anything, in your own words"}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+            <div className="composer-bar">
+              <MethodChip
+                choices={choices}
+                value={method}
+                change={choose}
+                disabled={isPending}
+                up={started}
+              />
+              <button
+                className="icon-button send"
+                aria-label="Ask"
+                title="Ask"
+                disabled={!question.trim() || isPending}
+              >
+                <ArrowUp size={21} aria-hidden="true" />
+              </button>
+            </div>
+          </form>
+          <p id="ask-privacy" className="privacy-note">
+            Questions go to an AI service, so leave out names and personal details.
+          </p>
+        </div>
+        {!started && (
+          <section className="starters" aria-labelledby="starters-title">
+            <h2 id="starters-title">Or start with one of these</h2>
+            <ul>
+              {starters.map(({ theme, question }) => (
+                <li key={theme}>
+                  <button type="button" onClick={() => submit(question)}>
+                    <span className="starter-theme">{theme}</span>
+                    <span className="starter-question">{question}</span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
       </div>
