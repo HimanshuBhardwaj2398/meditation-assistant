@@ -281,6 +281,9 @@ export default function Ask({ active }: { active: boolean }) {
     .reverse()
     .find((item) => item.status === "started");
   const started = Boolean(data || isPending || error || queued);
+  // While a question waits or is being answered, the box for the next one stays hidden;
+  // it comes back with the answer, or with the error.
+  const answering = isPending || Boolean(queued);
   const shown = isPending ? undefined : data;
   const cited = shown?.execution ? shown.execution.cited : shown?.citations.map((c) => c.number);
   const quoted = shown?.citations.filter((c) => cited?.includes(c.number)) ?? [];
@@ -470,6 +473,7 @@ export default function Ask({ active }: { active: boolean }) {
             </p>
           </article>
         )}
+        {!answering && (
         <div key="composer" className={started ? "ask-dock" : "ask-start"}>
           {reset && (
             <p className="line-note" role="status">
@@ -522,6 +526,7 @@ export default function Ask({ active }: { active: boolean }) {
             Questions go to an AI service, so leave out names and personal details.
           </p>
         </div>
+        )}
         {!started && (
           <section className="starters" aria-labelledby="starters-title">
             <h2 id="starters-title">Or start with one of these</h2>
