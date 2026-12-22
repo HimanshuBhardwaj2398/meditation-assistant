@@ -355,7 +355,9 @@
 .answer-switch button:hover { background: var(--color-hover); }
 .answer-switch button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-sheet); }
 .answer-switch small { font-weight: 400; font-size: .8rem; opacity: .85; }
-.rerun { position: relative; }
+/* The menu opens in the page flow, not as a popover, so the docked question box can never cover it. */
+.rerun[open] { flex-basis: 100%; }
+.rerun fieldset { position: static; margin-top: .5rem; scroll-margin-bottom: 12rem; }
 .rerun[open] > summary { background: var(--color-selection); }
 .rerun label { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .65rem; padding: .55rem .7rem; border-radius: .6rem; cursor: pointer; }
 .rerun label:hover { background: var(--color-hover); }
