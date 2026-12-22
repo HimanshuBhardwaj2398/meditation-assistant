@@ -112,8 +112,11 @@ export function Guide() {
   return (
     <main className="container project">
       <header className="archive-heading">
-        <h1>Under the hood</h1>
-        <p>For the technically curious, here’s how Inward turns a question into a cited answer.</p>
+        <h1>How it works</h1>
+        <p>
+          For the curious: how Inward finds passages, writes an answer from them, and what we are
+          still testing. You don’t need any of this to use Inward.
+        </p>
       </header>
       <Architecture />
       <section aria-labelledby="methods-title">

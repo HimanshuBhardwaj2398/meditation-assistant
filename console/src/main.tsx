@@ -34,7 +34,7 @@ function PublicWorkspace() {
     retryDelay: 3000,
     staleTime: Infinity,
   });
-  const local = ["/", "/guide", "/technical", "/releases"].includes(pathname);
+  const local = ["/", "/why", "/about", "/guide", "/technical", "/releases"].includes(pathname);
   const waiting = !local && !health.data && !health.isError;
   useEffect(() => {
     if (!waiting) return;

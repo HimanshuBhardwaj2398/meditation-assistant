@@ -1,108 +1,132 @@
-import { Manuscript, Meditation } from "./Emblems";
 import { Guide } from "./Project";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiOrigin, isPublic } from "./http";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Telescope,
-  Workflow,
-  ClipboardCheck,
-  FilePlus2,
-  House,
-  Library,
-  ListChecks,
-  Menu,
-  Search,
-  X,
-} from "lucide-react";
+import { ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
 import { Workbench } from "./Workbench";
 import { GitHubLink } from "./GitHubLink";
 import { Landscape } from "./Landscape";
+import { starters } from "./askStarters";
+import { todaysPractice } from "./practices";
+import { feedbackUrl, Why } from "./Why";
 import "./home.css";
 
 const Playground = lazy(() => import("./Playground"));
 const Ask = lazy(() => import("./Ask"));
 
-const sections = [
-  {
-    label: "Ask",
-    description: "Find answers in the texts.",
-    Icon: Meditation,
-    links: [{ path: "/ask", label: "Ask the texts", Icon: Meditation }],
-  },
-  {
-    label: "Explore",
-    description: "Browse the library and read the teachings.",
-    Icon: Manuscript,
-    links: [{ path: "/reader", label: "Read the teachings", Icon: Manuscript }],
-  },
-  {
-    label: "Research",
-    description: "Explore how search works and compare methods.",
-    Icon: Telescope,
-    links: [
-      { path: "/guide", label: "Under the hood", Icon: Workflow },
-      { path: "/retrieval", label: "Compare searches", Icon: Search },
-    ],
-  },
+// Every route the shell knows, with its tab title. Anything else in public mode opens the reader.
+const titles: Record<string, string> = {
+  "/ask": "Ask",
+  "/reader": "Read the teachings",
+  "/why": "Why Inward",
+  "/guide": "How it works",
+  "/retrieval": "Compare searches",
+  ...(!isPublic && {
+    "/library": "Document library",
+    "/ingest": "Add a document",
+    "/queue": "Processing queue",
+    "/validation": "Check documents",
+  }),
+};
+const groups = [
+  [
+    { path: "/guide", label: "How it works" },
+    { path: "/retrieval", label: "Compare searches" },
+  ],
   ...(!isPublic
     ? [
-        {
-          label: "Manage",
-          description: "Add and organize texts.",
-          Icon: Library,
-          links: [
-            { path: "/library", label: "Document library", Icon: Library },
-            { path: "/ingest", label: "Add a document", Icon: FilePlus2 },
-            { path: "/queue", label: "Processing queue", Icon: ListChecks },
-            { path: "/validation", label: "Check documents", Icon: ClipboardCheck },
-          ],
-        },
+        [
+          { path: "/library", label: "Library" },
+          { path: "/ingest", label: "Add a document" },
+          { path: "/queue", label: "Queue" },
+          { path: "/validation", label: "Checks" },
+        ],
       ]
     : []),
 ];
 
-// A weekly rhythm of original prompts, using the reader’s local day.
-const practices = [
-  "Recall a moment today when you felt at ease. What helped?",
-  "Before you open your next message, pause for one breath. Notice what you expect.",
-  "During one conversation, listen until the other person finishes before planning your reply.",
-  "Take a few steps slowly. Feel the weight shift from one foot to the other.",
-  "Notice a moment of impatience today. Where do you feel it in your body?",
-  "Think of someone who made your day easier. Find a small way to thank them.",
-  "As you drink a glass of water, notice its temperature and the sensation of swallowing.",
-];
-
 function Home({ readerUrl }: { readerUrl: string }) {
+  const navigate = useNavigate();
+  const [question, setQuestion] = useState("");
+  const ask = (text: string) => text.trim() && navigate("/ask", { state: { ask: text.trim() } });
   return (
     <main className="welcome">
-      <Landscape>
-        <GitHubLink />
-      </Landscape>
+      <Landscape />
       <div className="welcome-content">
-        <h1>Inward</h1>
+        <h1>
+          <span>Wanting more.</span> <span>Comparing.</span> <span>Feeling stuck.</span>
+        </h1>
         <p className="purpose">
-          Understand yourself more deeply and cultivate inner peace through Buddhist wisdom and
-          daily practice.
+          These loops are as old as people are. Ask Inward about what you are going through, and it
+          answers from the Buddha’s early teachings, with every passage shown.
         </p>
-        <nav aria-label="Choose a path">
-          {sections.map(({ label, description, links, Icon }) => (
-            <Link key={label} to={links[0].path === "/reader" ? readerUrl : links[0].path}>
-              <Icon size={27} strokeWidth={1.5} aria-hidden="true" />
-              <span>
-                <strong>{label}</strong>
-                <span>{description}</span>
-              </span>
-              <ArrowRight size={21} strokeWidth={1.5} aria-hidden="true" />
-            </Link>
+        <form
+          className="home-ask"
+          onSubmit={(event) => {
+            event.preventDefault();
+            ask(question);
+          }}
+        >
+          <label htmlFor="home-question" className="sr-only">
+            What is on your mind?
+          </label>
+          <input
+            id="home-question"
+            value={question}
+            maxLength={1000}
+            autoComplete="off"
+            placeholder="What is on your mind?"
+            aria-describedby="home-privacy"
+            onChange={(event) => setQuestion(event.target.value)}
+          />
+          <button className="icon-button" aria-label="Ask" disabled={!question.trim()}>
+            <ArrowUp size={20} aria-hidden="true" />
+          </button>
+        </form>
+        <p id="home-privacy" className="home-privacy">
+          Questions go to an AI service, so leave out names and personal details.
+        </p>
+        <div className="home-chips">
+          <span>Or try</span>
+          {[starters[1], starters[0], starters[2]].map(({ theme, question }) => (
+            <button key={theme} type="button" onClick={() => ask(question)}>
+              {question}
+            </button>
           ))}
+        </div>
+        <nav className="doors" aria-label="More ways in">
+          <Link to={readerUrl}>
+            <span>
+              <strong>Read the teachings</strong>
+              <span>4,050 discourses in plain English, with places to start.</span>
+            </span>
+            <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
+          </Link>
+          <Link to="/why">
+            <span>
+              <strong>Why Inward</strong>
+              <span>What this is, who it is for, and where it is going.</span>
+            </span>
+            <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
+          </Link>
         </nav>
         <section className="daily-practice">
           <h2>Today’s practice</h2>
-          <p>{practices[new Date().getDay()]}</p>
+          <p>{todaysPractice()}</p>
         </section>
+        <footer className="home-note">
+          <p>
+            Inward is an early version and still changing. Answers are written by AI from the
+            texts, and every passage is there to check.
+          </p>
+          <p>
+            <a href={feedbackUrl} target="_blank" rel="noopener noreferrer">
+              Share feedback
+            </a>
+            <span aria-hidden="true"> · </span>
+            <Link to="/guide">How it works</Link>
+          </p>
+        </footer>
       </div>
     </main>
   );
@@ -112,28 +136,60 @@ function Brand() {
   return <span className="archive-brand">Inward</span>;
 }
 
-function Navigation({ readerUrl, close }: { readerUrl: string; close?: () => void }) {
+function TopBar({ readerUrl, home }: { readerUrl: string; home: boolean }) {
+  const { pathname } = useLocation();
+  const group = groups.find((links) => links.some((link) => link.path === pathname));
+  const how = pathname === "/guide" || pathname === "/retrieval";
+  const manage = !isPublic && groups[1]?.some((link) => link.path === pathname);
   return (
-    <nav className="navigation" aria-label="Workspace">
-      <NavLink to="/" end onClick={close}>
-        <House size={18} aria-hidden="true" />
-        Home
-      </NavLink>
-      {sections.map(({ label, links }) => (
-        <section key={label}>
-          <h2>{label}</h2>
-          {links.map(({ path, label, Icon }) => (
-            <NavLink key={path} to={path === "/reader" ? readerUrl : path} end onClick={close}>
-              <Icon size={18} aria-hidden="true" />
+    <header className={"topnav" + (home ? " over-art" : "")}>
+      <div className="topnav-row">
+        <Link to="/" aria-label="Inward home" className="home-link">
+          <Brand />
+        </Link>
+        <span className="early-tag">Early version</span>
+        <nav aria-label="Main">
+          <NavLink to="/ask">Ask</NavLink>
+          <NavLink to={readerUrl} className={pathname === "/reader" ? "active" : undefined}>
+            Read
+          </NavLink>
+          <NavLink to="/why">
+            <span className="long-label">Why Inward</span>
+            <span className="short-label">About</span>
+          </NavLink>
+          <NavLink
+            to="/guide"
+            className={"secondary" + (how ? " active" : "")}
+            aria-current={how && pathname !== "/guide" ? "true" : undefined}
+          >
+            How it works
+          </NavLink>
+          {!isPublic && (
+            <NavLink
+              to="/library"
+              className={"secondary" + (manage ? " active" : "")}
+              aria-current={manage && pathname !== "/library" ? "true" : undefined}
+            >
+              Manage
+            </NavLink>
+          )}
+        </nav>
+      </div>
+      {group && (
+        <nav className="subtabs" aria-label="In this section">
+          {group.map(({ path, label }) => (
+            <NavLink key={path} to={path} end>
               {label}
             </NavLink>
           ))}
-        </section>
-      ))}
-      <a href={apiOrigin + "/docs"} target="_blank" rel="noopener" className="api-link">
-        API docs <ArrowUpRight size={16} aria-hidden="true" />
-      </a>
-    </nav>
+          {how && (
+            <a href={apiOrigin + "/docs"} target="_blank" rel="noopener" className="api-link">
+              API docs <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          )}
+        </nav>
+      )}
+    </header>
   );
 }
 
@@ -217,12 +273,9 @@ export function Workspace() {
   useEffect(() => {
     if (pathname === "/reader") setReaderUrl(pathname + search);
   }, [pathname, search]);
-  const drawer = useRef<HTMLDialogElement>(null);
   const standalone = pathname.startsWith("/workbench");
   const reading = standalone || pathname === "/reader";
-  const active = sections
-    .map((section) => section.links).flat()
-    .find((link) => link.path === pathname);
+  const known = pathname in titles;
   // The reader unmounts on navigation. Restore only the same document and page.
   useLayoutEffect(() => {
     const place = readingPlace.current;
@@ -238,17 +291,16 @@ export function Workspace() {
   }, [reading, pathname, search]);
 
   useEffect(() => {
-    document.title = home ? "Inward" : (active?.label ?? "Read the teachings") + " · Inward";
-
-    drawer.current?.close();
-  }, [pathname, active, home]);
+    document.title = home ? "Inward" : (titles[pathname] ?? "Read the teachings") + " · Inward";
+  }, [pathname, home]);
 
   // Keep old agent bookmarks useful while conversational mode is unavailable.
   if (pathname === "/chat") return <Navigate replace to={"/ask" + search} />;
   if (pathname === "/statistics") return <Navigate replace to="/reader?overview=1" />;
+  if (pathname === "/about") return <Navigate replace to="/why" />;
   if (pathname === "/technical") return <Navigate replace to="/guide?open=sutta_map" />;
   if (pathname === "/releases") return <Navigate replace to="/guide?open=research" />;
-  if (readerBookmark || (isPublic && !home && !active))
+  if (readerBookmark || (isPublic && !home && !known))
     return <Navigate replace to={"/reader" + search} />;
 
   if (standalone)
@@ -269,36 +321,11 @@ export function Workspace() {
 
   return (
     <>
+      <TopBar readerUrl={readerUrl} home={home} />
       {home && <Home readerUrl={readerUrl} />}
-      {!home && (
-        <header className="workspace-bar">
-          <button
-            type="button"
-            aria-label="Open navigation"
-            onClick={() => drawer.current?.showModal()}
-          >
-            <Menu />
-          </button>
-          <Link to="/" aria-label="Inward home" className="home-link">
-            <Brand />
-          </Link>
-          <GitHubLink />
-        </header>
-      )}
       <div className="shell" hidden={home}>
-        <aside className="sidebar">
-          <Navigation readerUrl={readerUrl} />
-        </aside>
-        <dialog ref={drawer} className="drawer" aria-label="Workspace navigation">
-          <div className="flex items-center justify-between gap-3">
-            <Brand />
-            <button aria-label="Close navigation" onClick={() => drawer.current?.close()}>
-              <X />
-            </button>
-          </div>
-          <Navigation readerUrl={readerUrl} close={() => drawer.current?.close()} />
-        </dialog>
-        <div className="page">
+        <div className="page" id="main">
+          {pathname === "/why" && <Why />}
           {project && <Guide />}
           {reading && <Workbench />}
           <ResearchTool active={asking} component={Ask} />

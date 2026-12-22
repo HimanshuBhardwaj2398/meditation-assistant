@@ -20,17 +20,9 @@ import { BusyError } from "./http";
 import { cleanExcerpt } from "./passage";
 import { collectionLabel } from "./corpus";
 import { todaysPractice } from "./practices";
+import { starters } from "./askStarters";
 import "./playground.css";
 import "./chat.css";
-
-// Everyday ways in. Each one asks straight away.
-export const starters = [
-  { theme: "Comparing", question: "Why do I keep comparing myself to others?" },
-  { theme: "Wanting", question: "I get what I wanted, and soon I want something else. Why?" },
-  { theme: "Worry", question: "How do I stop replaying the same worries at night?" },
-  { theme: "Anger", question: "What did the Buddha teach about letting go of anger?" },
-  { theme: "Practice", question: "Explain mindfulness of breathing, step by step." },
-];
 
 function ordered(choices: string[]) {
   return [
