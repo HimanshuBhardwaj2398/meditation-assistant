@@ -252,7 +252,8 @@ export default function Ask({ active }: { active: boolean }) {
       submit(state.ask);
     } else if (typeof state.draft === "string") {
       setQuestion(state.draft);
-      if (typeof state.method === "string") choose(state.method);
+      // For this question only: the saved default stays as it was.
+      if (typeof state.method === "string") setPreference(state.method);
       requestAnimationFrame(() => input.current?.focus());
     }
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });

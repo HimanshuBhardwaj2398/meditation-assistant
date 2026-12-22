@@ -1,10 +1,12 @@
 import { SuttaRelations } from "./SuttaRelations";
 import { Architecture, methods, SearchFlow } from "./SearchFlow";
 import { issues, roadmapUrl, suggestionUrl } from "./roadmap";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { strategyName } from "./playgroundApi";
 import "./project.css";
+
+const Statistics = lazy(() => import("./Statistics"));
 
 const channels = [
   ["Curated guidance", 1.5],
@@ -100,6 +102,7 @@ function Research() {
 export function Guide() {
   const [params] = useSearchParams();
   const target = params.get("open");
+  const [library, setLibrary] = useState(false);
   useEffect(() => {
     if (!target) return;
     const panel = document.getElementById("guide-" + target);
@@ -141,6 +144,24 @@ export function Guide() {
           </details>
         ))}
       </section>
+      <details
+        className="guide-row"
+        name="guide"
+        id="guide-library"
+        onToggle={(event) => event.currentTarget.open && setLibrary(true)}
+      >
+        <summary>
+          <strong>The library</strong>
+          <span>How many texts Inward holds, and which arrived most recently.</span>
+        </summary>
+        <div className="guide-body" id="library-overview">
+          {library && (
+            <Suspense fallback={<p role="status">Loading the library overview…</p>}>
+              <Statistics />
+            </Suspense>
+          )}
+        </div>
+      </details>
       <details className="guide-row research-row" name="guide" id="guide-research">
         <summary>
           <strong>Releases &amp; research</strong>

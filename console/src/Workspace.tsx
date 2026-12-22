@@ -296,7 +296,7 @@ export function Workspace() {
 
   // Keep old agent bookmarks useful while conversational mode is unavailable.
   if (pathname === "/chat") return <Navigate replace to={"/ask" + search} />;
-  if (pathname === "/statistics") return <Navigate replace to="/reader?overview=1" />;
+  if (pathname === "/statistics") return <Navigate replace to="/guide?open=library" />;
   if (pathname === "/about") return <Navigate replace to="/why" />;
   if (pathname === "/technical") return <Navigate replace to="/guide?open=sutta_map" />;
   if (pathname === "/releases") return <Navigate replace to="/guide?open=research" />;

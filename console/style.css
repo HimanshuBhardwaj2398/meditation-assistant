@@ -689,3 +689,56 @@ summary::marker {
   .long-label { display: none; }
   .short-label { display: inline; }
 }
+
+/* Doors in by situation, above the collection index. */
+.start-here { margin: .25rem 0 1.25rem; }
+.start-here h3 { margin: 0 .6rem .45rem; color: var(--color-accent); font: 650 .74rem/1.5 var(--font-body); letter-spacing: .07em; text-transform: uppercase; }
+.start-here ul { list-style: none; margin: 0; padding: 0; }
+.start-here button {
+  display: grid;
+  gap: .1rem;
+  width: 100%;
+  padding: .55rem .6rem;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.start-here button:hover { background: var(--color-hover); }
+.start-here button[aria-current="true"] { background: var(--color-selection); }
+.start-here span { font: 400 1rem/1.35 var(--font-reading); }
+.start-here small { color: var(--color-muted); font-size: .8rem; }
+
+.reader-meta { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .55rem; color: var(--color-muted); font-size: .9rem; }
+.reader-meta a { display: inline-flex; align-items: center; gap: .2rem; color: var(--color-accent); font-weight: 600; }
+.ask-about {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.5rem;
+  margin: 1.1rem 0 .5rem;
+  padding: .4rem .95rem;
+  border: 1px solid oklch(78% .04 145);
+  border-radius: 999px;
+  background: oklch(96.5% .014 140);
+  color: var(--color-accent);
+  font: 600 .9rem/1.2 var(--font-body);
+  cursor: pointer;
+}
+.ask-about:hover { background: var(--color-selection); }
+.reading {
+  max-width: 65ch;
+  margin-top: 1.5rem;
+  font: 400 1.125rem/1.75 var(--font-reading);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.reading-part > * + *, .reading-part + .reading-part { margin-top: .9em; }
+.reading-part:focus { outline: none; }
+.reading-part:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.reading h1, .reading h2, .reading h3, .reading h4 { margin-top: 1.6em; font: 600 1.15rem/1.35 var(--font-reading); letter-spacing: 0; }
+.reading blockquote { margin: 0; padding-left: 1.25rem; color: #3c4c40; }
+.reading ul, .reading ol { padding-left: 1.3rem; }
+.about-text { margin-top: 2.5rem; }
