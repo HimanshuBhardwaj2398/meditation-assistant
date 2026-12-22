@@ -1,7 +1,7 @@
 /* A fixed scene keeps the page artwork continuous through long documents. */
 body, [data-testid="stAppViewContainer"] {
   --scene: var(--lake, var(--ridge));
-  --landscape: linear-gradient(100deg, oklch(98% .018 89 / .96) 20%, oklch(98% .018 89 / .81) 70%, oklch(98% .018 89 / .68)) fixed,
+  --landscape: linear-gradient(100deg, oklch(98% .018 89 / .97) 20%, oklch(98% .018 89 / .87) 68%, oklch(98% .018 89 / .76)) fixed,
     var(--scene) 72% center / cover no-repeat fixed;
   background: var(--landscape);
   background-color: oklch(97% .018 89);

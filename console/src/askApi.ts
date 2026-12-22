@@ -40,13 +40,41 @@ interface Answer {
   })[];
 }
 
-export const methods: Record<string, string> = {
-  auto: "Choose by the question, giving named texts priority.",
-  hybrid: "Search by wording and meaning across the library, even if you name a text.",
-  three_part: "Look for practice, examples and concepts across the library.",
-  sutta_lookup: "Search within one discourse. Include a title or ID such as MN 10.",
-  sutta_map: "Use an extra model call to match practice needs across discourses.",
+// Reader-facing names. Keys keep the API's order, which availableMethods preserves.
+export const methods: Record<string, { name: string; line: string; hint: string }> = {
+  auto: {
+    name: "Let Inward choose",
+    line: "Reads your question and picks a way to search. Texts you name come first.",
+    hint: "",
+  },
+  hybrid: {
+    name: "Search all the texts",
+    line: "Matches your words and their meaning across the whole library.",
+    hint: "Words and meaning, everywhere",
+  },
+  three_part: {
+    name: "Practical guidance",
+    line: "Looks for instructions, an example and the idea behind them.",
+    hint: "Instructions, example and idea",
+  },
+  sutta_lookup: {
+    name: "Inside one text",
+    line: "Stays within one discourse you name, like MN 10 or An Arrow.",
+    hint: "Name a text, like MN 10",
+  },
+  sutta_map: {
+    name: "Match my situation",
+    line: "Finds discourses about what you are going through. Takes an extra step.",
+    hint: "A little slower",
+  },
 };
+
+// The order people meet the choices in, most useful first.
+export const menuOrder = ["auto", "three_part", "sutta_map", "sutta_lookup", "hybrid"];
+
+export function methodName(name: string) {
+  return methods[name]?.name ?? name.charAt(0).toUpperCase() + name.slice(1).replaceAll("_", " ");
+}
 
 export function availableMethods(names?: string[]) {
   return Object.keys(methods).filter((m) => m === "auto" || names?.includes(m));

@@ -1,5 +1,5 @@
 import type { Execution, Step } from "./askApi";
-import { strategyName } from "./playgroundApi";
+import { methodName } from "./askApi";
 
 const reasons: Record<string, string> = {
   named_text: "You named a discourse",
@@ -31,7 +31,7 @@ const actions: Record<string, string> = {
   map_fusion: "Rank discourses",
   select_passages: "Choose one passage per discourse",
   backfill: "Additional Hybrid passages",
-  context: "Prepare passages for the model",
+  context: "Prepare passages for the answer",
   generate: "Write the answer",
   citations: "Identify cited passages",
 };
@@ -92,29 +92,25 @@ function Steps({ steps, parent = null }: { steps: Step[]; parent?: number | null
 
 export function methodLabel(run: Execution) {
   return run.requested === "auto" && run.resolved
-    ? "Auto → " + strategyName(run.resolved)
-    : strategyName(run.requested);
+    ? methodName("auto") + " → " + methodName(run.resolved)
+    : methodName(run.requested);
 }
 export function Timeline({ run }: { run: Execution }) {
   const found = run.steps.find((s) => s.kind === "retrieve")?.count;
   const sent = run.steps.find((s) => s.kind === "context")?.count;
   return (
-    <div className="execution">
+    <details className="execution">
+      <summary>{run.outcome === "answer" ? "How this answer was made" : "What Inward tried"}</summary>
       <p>
         <strong>{methodLabel(run)}</strong> · {duration(run.duration_ms)}
-        {found != null && <> · {found} found</>}
-        {sent != null && <> · {sent} sent to the model</>}
-        {run.outcome === "answer" && <> · {run.cited.length} cited</>}
+        {found != null && <> · {found} passages found</>}
+        {sent != null && <> · {sent} read for the answer</>}
+        {run.outcome === "answer" && <> · {run.cited.length} quoted</>}
       </p>
-      <details>
-        <summary>
-          {run.outcome === "answer" ? "How this answer was made" : "Search details"}
-        </summary>
-        <Steps steps={run.steps} />
-        <small>
-          Times include nested steps. Request ID <code>{run.request_id}</code>
-        </small>
-      </details>
-    </div>
+      <Steps steps={run.steps} />
+      <small>
+        Times include nested steps. Request ID <code>{run.request_id}</code>
+      </small>
+    </details>
   );
 }

@@ -10,12 +10,12 @@
   --forest: oklch(32% 0.047 157);
   min-height: 100dvh;
   display: grid;
-  align-items: center;
+  align-items: start;
   isolation: isolate;
   position: relative;
   background: var(--parchment);
   color: var(--forest);
-  padding: 2rem 0 2rem 8vw;
+  padding: 6rem 0 2.5rem 8vw;
 }
 
 .scenery {
@@ -40,7 +40,7 @@
 }
 .welcome-actions {
   position: absolute;
-  top: var(--action-inset);
+  bottom: var(--action-inset);
   right: var(--action-inset);
   display: flex;
   align-items: center;
@@ -58,22 +58,18 @@
 }
 .motion-toggle:hover { background: var(--color-sheet); }
 .welcome-content {
-  width: min(37vw, 33rem);
+  width: min(40vw, 34rem);
 }
 .welcome h1 {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  font: 400 min(5.6vw, 5rem)/1.1 var(--font-reading);
-  letter-spacing: -0.055em;
+  font: 400 min(4.3vw, 3.9rem)/1.06 var(--font-reading);
+  letter-spacing: -0.045em;
   margin: 0;
 }
-.welcome .welcome-content h1::before {
-  width: 1em;
-  height: 0.7em;
-}
+.welcome h1 span { display: block; }
+.welcome h1 span:not(:first-child) { color: oklch(45% 0.04 150); }
+.welcome .welcome-content h1::before { content: none; }
 .purpose {
-  font: 400 1.36rem/1.45 var(--font-reading);
+  font: 400 1.2rem/1.5 var(--font-reading);
   color: oklch(37% 0.035 153);
   margin: 1rem 0 1.8rem;
   text-wrap: pretty;
@@ -93,38 +89,73 @@
   font: italic 1.18rem/1.5 var(--font-reading);
   text-wrap: pretty;
 }
-.welcome nav {
-  border-bottom: 1px solid color-mix(in oklch, currentColor 20%, transparent);
-}
-.welcome nav a {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+.home-ask {
+  display: flex;
   align-items: center;
-  gap: 1.25rem;
-  padding: 1.15rem 0.5rem 1.15rem 0.15rem;
+  gap: .4rem;
+  padding: .35rem .35rem .35rem 1.1rem;
+  border: 1px solid oklch(72% .03 140);
+  border-radius: 999px;
+  background: oklch(99% .008 90);
+  box-shadow: 0 6px 22px oklch(30% .03 150 / 10%);
+}
+.home-ask:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.home-ask input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-ink);
+  font: 400 1.08rem var(--font-body);
+}
+.home-ask input::placeholder { color: #677368; }
+.home-ask button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-sheet);
+  cursor: pointer;
+}
+.home-ask button:disabled { background: oklch(84% .02 140); cursor: default; }
+.home-privacy { margin: .55rem 1.1rem 0; font-size: .82rem; color: oklch(42% .025 150); }
+.home-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: 1.1rem; }
+.home-chips > span { font-size: .86rem; color: oklch(42% .025 150); margin-right: .2rem; }
+.home-chips button {
+  padding: .45rem .85rem;
+  min-height: 2.4rem;
+  border: 1px solid color-mix(in oklch, currentColor 22%, transparent);
+  border-radius: 999px;
+  background: oklch(98% .02 85 / .7);
+  color: inherit;
+  font: 400 .9rem/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.home-chips button:hover { background: var(--color-sheet); border-color: var(--color-accent); color: var(--color-accent); }
+.doors { margin-top: 2rem; border-bottom: 1px solid color-mix(in oklch, currentColor 20%, transparent); }
+.doors a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: .95rem .5rem .95rem .15rem;
   color: inherit;
   text-decoration: none;
   border-top: 1px solid color-mix(in oklch, currentColor 20%, transparent);
 }
-.welcome nav strong {
-  display: block;
-  font: 400 2rem/1.15 var(--font-reading);
-  letter-spacing: -0.035em;
-  margin-bottom: 0.3rem;
-}
-.welcome nav span span {
-  font-size: 0.96rem;
-  color: oklch(39% 0.027 148);
-}
-.welcome nav svg:last-child {
-  transition: transform 0.2s ease-out;
-}
-.welcome nav a:is(:hover, :focus-visible) {
-  color: var(--color-accent);
-  background-color: oklch(99% 0.01 82 / 0.38);
-}
+.doors strong { display: block; font: 400 1.45rem/1.2 var(--font-reading); letter-spacing: -0.025em; }
+.doors span span { font-size: .93rem; color: oklch(39% 0.027 148); }
+.doors svg { transition: transform 0.25s cubic-bezier(.22, 1, .36, 1); }
+.doors a:is(:hover, :focus-visible) { color: var(--color-accent); background-color: oklch(99% 0.01 82 / 0.38); }
+.home-note { margin-top: 1.75rem; font-size: .84rem; line-height: 1.55; color: oklch(40% .025 150); max-width: 30rem; }
+.home-note p + p { margin-top: .35rem; }
+.home-note a { color: var(--color-accent); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
-  .welcome nav a:is(:hover, :focus-visible) svg:last-child {
+  .doors a:is(:hover, :focus-visible) svg {
     transform: translateX(0.3rem);
   }
 }
@@ -133,19 +164,10 @@
     padding-left: 5vw;
   }
   .welcome-content {
-    width: 43vw;
+    width: 46vw;
   }
   .welcome h1 {
-    font-size: 4rem;
-  }
-  .welcome nav a {
-    gap: 0.9rem;
-  }
-  .welcome nav strong {
-    font-size: 1.75rem;
-  }
-  .welcome nav span span {
-    font-size: 0.9rem;
+    font-size: 3.3rem;
   }
 }
 @media (max-width: 52rem), (max-aspect-ratio: 11/10) {
@@ -170,26 +192,14 @@
     width: min(100%, 32rem);
   }
   .welcome h1 {
-    font-size: clamp(2.65rem, 11vw, 3.5rem);
-    justify-content: center;
-    gap: 0.6rem;
+    font-size: clamp(2.2rem, 10vw, 3rem);
   }
   .purpose {
-    text-align: center;
-    text-wrap: balance;
-    font-size: 1.12rem;
-    margin: 0.65rem 0 1rem;
+    font-size: 1.06rem;
+    margin: 0.65rem 0 1.1rem;
   }
-  .welcome nav a {
-    padding: 0.88rem 0.12rem;
-    gap: 0.7rem;
-  }
-  .welcome nav strong {
-    font-size: 1.55rem;
-    margin-bottom: 0.16rem;
-  }
-  .welcome nav svg:first-child {
-    width: 23px;
+  .doors strong {
+    font-size: 1.3rem;
   }
   .daily-practice {
     margin-top: 1.2rem;
@@ -202,19 +212,16 @@
   .welcome {
     padding-inline: 0.9rem;
   }
-  .welcome nav a {
-    gap: 0.5rem;
-  }
-  .welcome nav span span {
+  .doors span span {
     font-size: 0.86rem;
   }
 }
 @media (min-width: 52.01rem) and (min-aspect-ratio: 11/10) and (max-height: 46rem) {
   .welcome {
-    padding-block: 1.25rem;
+    padding-block: 5.25rem 1.25rem;
   }
-  .welcome nav a {
-    padding-block: 0.85rem;
+  .doors a {
+    padding-block: 0.8rem;
   }
   .daily-practice {
     margin-top: 1.25rem;

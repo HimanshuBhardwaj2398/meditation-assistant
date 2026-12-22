@@ -27,6 +27,14 @@ export function code(uid: string) {
   return uid.replace(/^([a-z]+)/, "$1 ").toUpperCase();
 }
 
+/** "an10.52" -> "Numbered Discourses 10.52"; falls back to the code. */
+export function collectionLabel(uid?: string | null) {
+  const match = uid?.toLowerCase().match(/^([a-z]+)(.*)$/);
+  if (!match) return null;
+  const name = collections.get(match[1]);
+  return name ? (name + " " + match[2]).trim() : code(uid!);
+}
+
 export function indexTexts(texts: TextRecord[]) {
   const order = [...collections.keys()];
   const collator = new Intl.Collator("en", { numeric: true });
