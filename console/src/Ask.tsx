@@ -8,7 +8,7 @@ import {
   type Result,
   type Step,
 } from "./askApi";
-import { Timeline, methodLabel, stepTitle } from "./Timeline";
+import { Timeline, stepTitle } from "./Timeline";
 import { getJson } from "./api";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useEffect, useId, useRef, useState } from "react";
@@ -351,18 +351,25 @@ export default function Ask({ active }: { active: boolean }) {
               )}
             </p>
             {history.length > 1 && (
-              <div className="answer-switch" role="group" aria-label="Compare the two answers">
-                {history.map((item, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    aria-pressed={index === selected}
-                    onClick={() => select(index)}
-                  >
-                    {index === 0 ? "New answer" : "First answer"}
-                    {item.execution && <small>{methodLabel(item.execution)}</small>}
-                  </button>
-                ))}
+              <div className="answer-switch">
+                <p id="answer-switch-label">You asked this two ways. Switch to compare:</p>
+                <div role="group" aria-labelledby="answer-switch-label">
+                  {/* Oldest first, so the order matches the order they were asked in. */}
+                  {[1, 0].map((index) => {
+                    const run = history[index].execution;
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        aria-pressed={index === selected}
+                        onClick={() => select(index)}
+                      >
+                        {index === 1 ? "First answer" : "Second answer"}
+                        {run && <small>{methodName(run.resolved ?? run.requested)}</small>}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             {shown.degraded && (
