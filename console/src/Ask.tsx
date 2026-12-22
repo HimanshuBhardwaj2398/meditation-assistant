@@ -11,7 +11,7 @@ import {
 import { Timeline, stepTitle } from "./Timeline";
 import { getJson } from "./api";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUp, Check, ChevronDown, Copy } from "lucide-react";
 import { CitedText, SourcePassage } from "./Answer";
@@ -24,6 +24,17 @@ import { useWake } from "./WakeContext";
 import { WakingBanner } from "./WakingBanner";
 import "./playground.css";
 import "./chat.css";
+
+
+/** Scroll an opened "Try another approach" menu fully into view, clear of the docked question box. */
+function revealMenu(event: SyntheticEvent<HTMLDetailsElement>) {
+  const menu = event.currentTarget;
+  if (!menu.open) return;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  requestAnimationFrame(() =>
+    menu.querySelector("fieldset")?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" }),
+  );
+}
 
 function ordered(choices: string[]) {
   return [
@@ -381,7 +392,7 @@ export default function Ask({ active }: { active: boolean }) {
             </div>
             <div className="answer-actions">
               {rerun && shown.execution && (
-                <details className="rerun">
+                <details className="rerun" onToggle={revealMenu}>
                   <summary className="quiet-button">Try another approach</summary>
                   <fieldset>
                     <legend>Ask the same question a different way</legend>
