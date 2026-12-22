@@ -8,6 +8,7 @@ name: Deploy API
 # Needs, in the repo's Settings > Secrets and variables > Actions:
 #   secret   RENDER_API_KEY     Render dashboard > Account settings > API keys
 #   variable RENDER_SERVICE_ID  the srv-... id in the service's dashboard URL
+#                               (a secret of that name works too)
 #
 # render.yaml changes (env vars, plan) still need "Manual sync" in the Render dashboard.
 
@@ -37,7 +38,7 @@ jobs:
     env:
       RENDER_API: https://api.render.com/v1
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-      SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+      SERVICE_ID: ${{ vars.RENDER_SERVICE_ID || secrets.RENDER_SERVICE_ID }}
       API_URL: https://meditation-api-e2m6.onrender.com
       # The commit Quality tested; for a manual run, main's head.
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -50,7 +51,7 @@ jobs:
       - name: Check configuration
         run: |
           if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
-            echo "::error::Set the RENDER_API_KEY secret and the RENDER_SERVICE_ID variable."
+            echo "::error::Set the RENDER_API_KEY secret and the RENDER_SERVICE_ID variable (or secret)."
             exit 1
           fi
 
