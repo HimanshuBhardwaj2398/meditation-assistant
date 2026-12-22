@@ -799,7 +799,8 @@ summary::marker {
 .quiet-button::-webkit-details-marker { display: none; }
 .quiet-button:hover { background: var(--color-hover); }
 
-/* Full-screen waking pause: the page blurs behind a guided breath. */
+/* Full-screen waking pause. The veil is near-opaque on its own, so the page behind
+   never reads through even where backdrop-filter is unsupported or switched off. */
 .wake-overlay {
   position: fixed;
   inset: 0;
@@ -808,7 +809,7 @@ summary::marker {
   place-items: center;
   overflow-y: auto;
   padding: clamp(1.25rem, 4vw, 3rem);
-  background: oklch(97% .022 89 / .66);
+  background: oklch(97% .022 89 / .97);
   backdrop-filter: blur(16px) saturate(.85);
   -webkit-backdrop-filter: blur(16px) saturate(.85);
   animation: wake-in .6s cubic-bezier(.25, 1, .5, 1) both;
