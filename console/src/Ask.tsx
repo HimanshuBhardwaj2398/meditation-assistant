@@ -21,6 +21,8 @@ import { cleanExcerpt } from "./passage";
 import { collectionLabel } from "./corpus";
 import { todaysPractice } from "./practices";
 import { starters } from "./askStarters";
+import { useWake } from "./WakeContext";
+import { WakingBanner } from "./WakingBanner";
 import "./playground.css";
 import "./chat.css";
 
@@ -171,6 +173,9 @@ export default function Ask({ active }: { active: boolean }) {
   const answer = useRef<HTMLElement>(null);
   const [question, setQuestion] = useState("");
   const [source, open] = useState<Citation | null>(null);
+  const { ready } = useWake();
+  // A question asked while the server wakes waits here, then goes by itself.
+  const [queued, setQueued] = useState<{ text: string; choice: string } | null>(null);
   const capabilities = useQuery({
     queryKey: ["strategies"],
     queryFn: ({ signal }) =>
@@ -179,7 +184,7 @@ export default function Ask({ active }: { active: boolean }) {
         ask_methods?: string[];
         ask_stream?: boolean;
       }>("/v1/strategies", signal),
-    enabled: active,
+    enabled: active && ready,
     staleTime: 60000,
     retry: false,
   });
@@ -236,8 +241,19 @@ export default function Ask({ active }: { active: boolean }) {
   });
   function submit(text: string, choice = method) {
     const trimmed = text.trim();
-    if (trimmed && !isPending) mutate({ text: trimmed, choice });
+    if (!trimmed || isPending) return;
+    if (!ready) {
+      setQueued({ text: trimmed, choice });
+      setQuestion("");
+      return;
+    }
+    mutate({ text: trimmed, choice });
   }
+  useEffect(() => {
+    if (!ready || !queued) return;
+    mutate(queued);
+    setQueued(null);
+  }, [ready, queued]);
 
   // Home and the reader hand over a question in navigation state, never in the URL.
   const location = useLocation();
@@ -263,7 +279,7 @@ export default function Ask({ active }: { active: boolean }) {
     .slice()
     .reverse()
     .find((item) => item.status === "started");
-  const started = Boolean(data || isPending || error);
+  const started = Boolean(data || isPending || error || queued);
   const shown = isPending ? undefined : data;
   const cited = shown?.execution ? shown.execution.cited : shown?.citations.map((c) => c.number);
   const quoted = shown?.citations.filter((c) => cited?.includes(c.number)) ?? [];
@@ -283,6 +299,13 @@ export default function Ask({ active }: { active: boolean }) {
         </header>
       )}
       <div className="ask-column">
+        {!started && <WakingBanner note="You can type your question now. It will be sent when Inward is awake." />}
+        {queued && (
+          <section className="answer-view" aria-label="Your question">
+            <p className="question">{queued.text}</p>
+            <WakingBanner note="Your question is saved and will be sent as soon as Inward is awake." />
+          </section>
+        )}
         {isPending && (
           <section className="answer-view" aria-label="Your question">
             <p className="question">{variables?.text}</p>
@@ -486,9 +509,9 @@ export default function Ask({ active }: { active: boolean }) {
               />
               <button
                 className="icon-button send"
-                aria-label="Ask"
-                title="Ask"
-                disabled={!question.trim() || isPending}
+                aria-label={ready ? "Ask" : "Send when Inward is awake"}
+                title={ready ? "Ask" : "Send when Inward is awake"}
+                disabled={!question.trim() || isPending || Boolean(queued)}
               >
                 <ArrowUp size={21} aria-hidden="true" />
               </button>

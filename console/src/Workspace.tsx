@@ -9,6 +9,8 @@ import { Landscape } from "./Landscape";
 import { starters } from "./askStarters";
 import { todaysPractice } from "./practices";
 import { feedbackUrl, Why } from "./Why";
+import { useWake } from "./WakeContext";
+import { WakingBanner } from "./WakingBanner";
 import "./home.css";
 
 const Playground = lazy(() => import("./Playground"));
@@ -276,6 +278,7 @@ export function Workspace() {
   const standalone = pathname.startsWith("/workbench");
   const reading = standalone || pathname === "/reader";
   const known = pathname in titles;
+  const wake = useWake();
   // The reader unmounts on navigation. Restore only the same document and page.
   useLayoutEffect(() => {
     const place = readingPlace.current;
@@ -327,9 +330,26 @@ export function Workspace() {
         <div className="page" id="main">
           {pathname === "/why" && <Why />}
           {project && <Guide />}
-          {reading && <Workbench />}
+          {(reading || retrieving) && !wake.ready ? (
+            <main className="container waking-page">
+              <header className="archive-heading">
+                <h1>{titles[pathname] ?? "Read the teachings"}</h1>
+              </header>
+              <WakingBanner
+                note={
+                  <>
+                    This page opens by itself as soon as Inward is awake. Meanwhile,{" "}
+                    <Link to="/why">Why Inward</Link> and <Link to="/guide">How it works</Link> are
+                    ready to read.
+                  </>
+                }
+              />
+            </main>
+          ) : (
+            reading && <Workbench />
+          )}
           <ResearchTool active={asking} component={Ask} />
-          <ResearchTool active={retrieving} component={Playground} />
+          <ResearchTool active={retrieving && wake.ready} component={Playground} />
           {!isPublic && (
             <Tools
               view={home || project || reading || asking || retrieving ? "" : pathname.slice(1)}
