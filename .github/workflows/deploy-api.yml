@@ -1,0 +1,151 @@
+name: Deploy API
+
+# Deploys the public API to Render after Quality passes on main, then waits until Render
+# reports the deploy live and /healthz answers. The Render service was created from the
+# public repo URL without GitHub OAuth, so Render never deploys on its own: this workflow
+# is the only automatic path. Deploys only when a file baked into the image changed.
+#
+# Needs, in the repo's Settings > Secrets and variables > Actions:
+#   secret   RENDER_API_KEY     Render dashboard > Account settings > API keys
+#   variable RENDER_SERVICE_ID  the srv-... id in the service's dashboard URL
+#
+# render.yaml changes (env vars, plan) still need "Manual sync" in the Render dashboard.
+
+on:
+  workflow_run:
+    workflows: [Quality]
+    types: [completed]
+    branches: [main]
+  # Run it by hand to redeploy main's head, even when no image file changed.
+  workflow_dispatch:
+
+# One deploy at a time; a queued run waits instead of cancelling one in flight.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RENDER_API: https://api.render.com/v1
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+      API_URL: https://meditation-api-e2m6.onrender.com
+      # The commit Quality tested; for a manual run, main's head.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check configuration
+        run: |
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "::error::Set the RENDER_API_KEY secret and the RENDER_SERVICE_ID variable."
+            exit 1
+          fi
+
+      - name: Decide whether to deploy
+        id: decide
+        run: |
+          set -euo pipefail
+          # A newer push has its own Quality run and will deploy itself; never roll back to this one.
+          main_head=$(git rev-parse origin/main)
+          if [ "$SHA" != "$main_head" ]; then
+            echo "$SHA is no longer main's head ($main_head); skipping."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$MANUAL" = "true" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Compare against what Render runs now, not the previous commit, so a push of
+          # several commits is judged as a whole.
+          live=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" -H "Accept: application/json" \
+            "$RENDER_API/services/$SERVICE_ID/deploys?status=live&limit=1" | jq -r '.[0].deploy.commit.id // empty')
+          if [ -z "$live" ] || ! git cat-file -e "$live^{commit}" 2>/dev/null; then
+            echo "Live commit unknown (${live:-none}); deploying."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Everything the Dockerfile copies into the image. Keep in step with the Dockerfile.
+          changed=$(git diff --name-only "$live" "$SHA" -- \
+            Dockerfile Dockerfile.dockerignore pyproject.toml poetry.lock \
+            agent api config core db observability retrieval suttamap data/suttamap)
+          if [ -z "$changed" ]; then
+            echo "No image files changed since live commit $live; skipping."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            printf 'Image files changed since %s:\n%s\n' "$live" "$changed"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start the deploy
+        id: start
+        if: steps.decide.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o response.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $RENDER_API_KEY" -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            -d "{\"commitId\": \"$SHA\"}" \
+            "$RENDER_API/services/$SERVICE_ID/deploys")
+          if [ "$code" = "201" ]; then
+            deploy_id=$(jq -r '.id' response.json)
+          elif [ "$code" = "202" ]; then
+            # Queued behind a deploy in progress; Render returns no id, so find it by commit.
+            sleep 5
+            deploy_id=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" -H "Accept: application/json" \
+              "$RENDER_API/services/$SERVICE_ID/deploys?limit=10" \
+              | jq -r --arg sha "$SHA" '[.[].deploy | select(.commit.id == $sha)][0].id // empty')
+          else
+            echo "::error::Render answered HTTP $code"; cat response.json; exit 1
+          fi
+          if [ -z "$deploy_id" ]; then
+            echo "::error::Could not find the deploy Render started for $SHA."; exit 1
+          fi
+          echo "Deploy $deploy_id started for $SHA."
+          echo "id=$deploy_id" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for Render to report the deploy live
+        if: steps.decide.outputs.deploy == 'true'
+        env:
+          DEPLOY_ID: ${{ steps.start.outputs.id }}
+        run: |
+          set -euo pipefail
+          # Free-plan Docker builds take several minutes; allow up to 30.
+          for _ in $(seq 1 120); do
+            status=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" -H "Accept: application/json" \
+              "$RENDER_API/services/$SERVICE_ID/deploys/$DEPLOY_ID" | jq -r '.status')
+            echo "$(date -u +%H:%M:%S) $status"
+            case "$status" in
+              live) exit 0 ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
+                echo "::error::Deploy $DEPLOY_ID ended as $status. See the service's Events in the Render dashboard."
+                exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Deploy $DEPLOY_ID was not live after 30 minutes."; exit 1
+
+      - name: Check /healthz
+        if: steps.decide.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          # The new instance is up once Render says live, but allow for a cold start (~72 s).
+          for _ in $(seq 1 12); do
+            body=$(curl -sS --max-time 20 "$API_URL/healthz" || true)
+            if [ "$(echo "$body" | jq -r '.status' 2>/dev/null)" = "ok" ]; then
+              echo "Healthy: $body"; exit 0
+            fi
+            echo "Not healthy yet: ${body:-no answer}"
+            sleep 15
+          done
+          echo "::error::$API_URL/healthz did not answer ok within 3 minutes."; exit 1
