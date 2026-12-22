@@ -4,7 +4,6 @@ import { Link } from "react-router";
 import { X } from "lucide-react";
 import { formatElapsed, QUIET_MS, wakeMessage } from "./wake";
 import { useWake } from "./WakeContext";
-import { practices } from "./practices";
 
 // One breath: in for 4 s, out for 6 s. A longer out-breath is the usual calming rhythm.
 const IN_MS = 4000;
@@ -39,17 +38,12 @@ export function WakingOverlay({ note }: { note?: string }) {
   const [gone, setGone] = useState(ready);
   const close = useRef<HTMLButtonElement>(null);
   const { phase, count } = useBreath(!failed && !awake);
-  const [prompt, setPrompt] = useState(() => new Date().getDay());
 
   useEffect(() => {
     if (ready || failed) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [ready, failed]);
-  // Change the reflection every two breaths.
-  useEffect(() => {
-    if (count && count % 2 === 0) setPrompt((n) => (n + 1) % practices.length);
-  }, [count]);
   // Say it is awake for a moment, then fade away and let the page take over.
   useEffect(() => {
     if (!ready || gone) return;
@@ -147,10 +141,6 @@ export function WakingOverlay({ note }: { note?: string }) {
                   {formatElapsed(elapsed)} · usually about a minute
                 </p>
               )}
-              <figure className="wake-reflection">
-                <figcaption>While you wait</figcaption>
-                <p key={prompt}>{practices[prompt]}</p>
-              </figure>
             </>
           )}
           <div className="wake-actions">
