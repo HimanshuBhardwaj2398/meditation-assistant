@@ -19,7 +19,6 @@ import type { Citation } from "./chatApi";
 import { BusyError } from "./http";
 import { cleanExcerpt } from "./passage";
 import { collectionLabel } from "./corpus";
-import { todaysPractice } from "./practices";
 import { starters } from "./askStarters";
 import { useWake } from "./WakeContext";
 import { WakingBanner } from "./WakingBanner";
@@ -469,10 +468,6 @@ export default function Ask({ active }: { active: boolean }) {
               </details>
             )}
             {shown.execution && <Timeline key={shown.execution.request_id} run={shown.execution} />}
-            <aside className="pause" aria-labelledby="pause-title">
-              <h2 id="pause-title">A moment before you go</h2>
-              <p>{todaysPractice()}</p>
-            </aside>
             <p className="care-note">
               Inward shares teachings, not professional advice, and its answers are written by AI,
               so they can be imperfect. If you are going through something heavy, please talk to

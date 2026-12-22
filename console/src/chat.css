@@ -411,15 +411,7 @@
 .answer-view .unused-passages { margin-top: 1.5rem; font-size: .93rem; }
 .answer-view .unused-passages .source-row span { color: var(--color-muted); font-size: .86rem; }
 .answer-view .execution summary { font-weight: 550; }
-.pause {
-  margin-top: 2.75rem;
-  padding: clamp(1.2rem, 3vw, 1.75rem);
-  border-radius: 1rem;
-  background: oklch(94.5% .028 140 / .75);
-}
-.pause h2 { color: var(--color-accent); font: 650 .76rem/1.5 var(--font-body); letter-spacing: .07em; text-transform: uppercase; }
-.pause p { margin-top: .5rem; max-width: 50ch; font: 400 1.22rem/1.55 var(--font-reading); color: var(--color-ink); }
-.care-note { max-width: 64ch; margin-top: 1.25rem; color: var(--color-muted); font-size: .86rem; line-height: 1.55; }
+.care-note { max-width: 64ch; margin-top: 2.25rem; color: var(--color-muted); font-size: .86rem; line-height: 1.55; }
 
 .passage .chunk-path { margin: .4rem 0 0; }
 .passage-heading { margin-top: .2rem; color: var(--color-muted); font: italic 1rem var(--font-reading); }

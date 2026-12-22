@@ -2,12 +2,11 @@ import { Guide } from "./Project";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiOrigin, isPublic } from "./http";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router";
-import { ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
 import { Workbench } from "./Workbench";
 import { GitHubLink } from "./GitHubLink";
 import { Landscape } from "./Landscape";
 import { starters } from "./askStarters";
-import { todaysPractice } from "./practices";
 import { feedbackUrl, Why } from "./Why";
 import { useWake } from "./WakeContext";
 import { WakingBanner } from "./WakingBanner";
@@ -51,72 +50,94 @@ const groups = [
 function Home({ readerUrl }: { readerUrl: string }) {
   const navigate = useNavigate();
   const [question, setQuestion] = useState("");
+  const [open, setOpen] = useState(false);
   const ask = (text: string) => text.trim() && navigate("/ask", { state: { ask: text.trim() } });
+  // Suggestions open under the box while it has focus and is still empty.
+  const suggesting = open && !question.trim();
   return (
     <main className="welcome">
-      <Landscape />
-      <div className="welcome-content">
-        <h1>
-          <span>Wanting more.</span> <span>Comparing.</span> <span>Feeling stuck.</span>
-        </h1>
-        <p className="purpose">
-          These loops are as old as people are. Ask Inward about what you are going through, and it
-          answers from the Buddha’s early teachings, with every passage shown.
-        </p>
-        <form
-          className="home-ask"
-          onSubmit={(event) => {
-            event.preventDefault();
-            ask(question);
-          }}
-        >
-          <label htmlFor="home-question" className="sr-only">
-            What is on your mind?
-          </label>
-          <input
-            id="home-question"
-            value={question}
-            maxLength={1000}
-            autoComplete="off"
-            placeholder="What is on your mind?"
-            aria-describedby="home-privacy"
-            onChange={(event) => setQuestion(event.target.value)}
-          />
-          <button className="icon-button" aria-label="Ask" disabled={!question.trim()}>
-            <ArrowUp size={20} aria-hidden="true" />
-          </button>
-        </form>
-        <p id="home-privacy" className="home-privacy">
-          Questions go to an AI service, so leave out names and personal details.
-        </p>
-        <div className="home-chips">
-          <span>Or try</span>
-          {[starters[1], starters[0], starters[2]].map(({ theme, question }) => (
-            <button key={theme} type="button" onClick={() => ask(question)}>
-              {question}
-            </button>
-          ))}
+      <section className="welcome-hero">
+        <Landscape />
+        <div className="welcome-center">
+          <h1>What keeps pulling at you?</h1>
+          <p className="purpose">
+            Ask in your own words. Inward answers from the Buddha’s early teachings, with every
+            passage shown.
+          </p>
+          <div
+            className="home-ask-area"
+            onFocus={() => setOpen(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setOpen(false);
+            }}
+          >
+            <form
+              className={"home-ask" + (suggesting ? " is-open" : "")}
+              onSubmit={(event) => {
+                event.preventDefault();
+                ask(question);
+              }}
+            >
+              <label htmlFor="home-question" className="sr-only">
+                What is on your mind?
+              </label>
+              <input
+                id="home-question"
+                value={question}
+                maxLength={1000}
+                autoComplete="off"
+                placeholder="What is on your mind?"
+                aria-describedby="home-privacy"
+                aria-controls="home-suggestions"
+                aria-expanded={suggesting}
+                onChange={(event) => setQuestion(event.target.value)}
+              />
+              <button className="icon-button" aria-label="Ask" disabled={!question.trim()}>
+                <ArrowUp size={20} aria-hidden="true" />
+              </button>
+            </form>
+            <div id="home-suggestions" className="home-suggestions" hidden={!suggesting}>
+              <p id="home-suggestions-title">Not sure where to start?</p>
+              <ul aria-labelledby="home-suggestions-title">
+                {starters.slice(0, 3).map(({ theme, question }) => (
+                  <li key={theme}>
+                    <button type="button" onClick={() => ask(question)}>
+                      {question}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <p id="home-privacy" className="home-privacy">
+            Questions go to an AI service, so leave out names and personal details.
+          </p>
         </div>
-        <nav className="doors" aria-label="More ways in">
+        <a className="scroll-hint" href="#home-more">
+          Read the teachings · Why Inward
+          <ArrowDown size={15} aria-hidden="true" />
+        </a>
+      </section>
+      <section id="home-more" className="home-more" aria-label="More ways in">
+        <nav className="home-doors" aria-label="More ways in">
           <Link to={readerUrl}>
-            <span>
-              <strong>Read the teachings</strong>
-              <span>4,050 discourses in plain English, with places to start.</span>
+            <strong>Read the teachings</strong>
+            <span>4,050 discourses in plain English, with places to start.</span>
+            <span className="go">
+              Open the reader <ArrowRight size={16} aria-hidden="true" />
             </span>
-            <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
           </Link>
           <Link to="/why">
-            <span>
-              <strong>Why Inward</strong>
-              <span>What this is, who it is for, and where it is going.</span>
+            <strong>Why Inward</strong>
+            <span>What this is, who it is for, and where it is going.</span>
+            <span className="go">
+              Read more <ArrowRight size={16} aria-hidden="true" />
             </span>
-            <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </nav>
-        <section className="daily-practice">
-          <h2>Today’s practice</h2>
-          <p>{todaysPractice()}</p>
-        </section>
         <footer className="home-note">
           <p>
             Inward is an early version and still changing. Answers are written by AI from the
@@ -130,7 +151,7 @@ function Home({ readerUrl }: { readerUrl: string }) {
             <Link to="/guide">How it works</Link>
           </p>
         </footer>
-      </div>
+      </section>
     </main>
   );
 }
