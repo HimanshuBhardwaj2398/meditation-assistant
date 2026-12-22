@@ -173,7 +173,7 @@ export default function Ask({ active }: { active: boolean }) {
   const answer = useRef<HTMLElement>(null);
   const [question, setQuestion] = useState("");
   const [source, open] = useState<Citation | null>(null);
-  const { ready } = useWake();
+  const { ready, setHidden } = useWake();
   // A question asked while the server wakes waits here, then goes by itself.
   const [queued, setQueued] = useState<{ text: string; choice: string } | null>(null);
   const capabilities = useQuery({
@@ -245,6 +245,7 @@ export default function Ask({ active }: { active: boolean }) {
     if (!ready) {
       setQueued({ text: trimmed, choice });
       setQuestion("");
+      setHidden(false);
       return;
     }
     mutate({ text: trimmed, choice });

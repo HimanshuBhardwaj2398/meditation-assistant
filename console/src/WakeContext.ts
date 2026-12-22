@@ -7,6 +7,9 @@ export interface Wake {
   failed: boolean;
   startedAt: number;
   retry: () => void;
+  /** The visitor closed the full-screen waking view; the small banner stays. */
+  hidden: boolean;
+  setHidden: (hidden: boolean) => void;
 }
 
 export const WakeContext = createContext<Wake>({
@@ -14,6 +17,8 @@ export const WakeContext = createContext<Wake>({
   failed: false,
   startedAt: 0,
   retry: () => {},
+  hidden: false,
+  setHidden: () => {},
 });
 
 export const useWake = () => useContext(WakeContext);

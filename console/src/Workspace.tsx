@@ -11,6 +11,7 @@ import { todaysPractice } from "./practices";
 import { feedbackUrl, Why } from "./Why";
 import { useWake } from "./WakeContext";
 import { WakingBanner } from "./WakingBanner";
+import { WakingOverlay } from "./WakingOverlay";
 import "./home.css";
 
 const Playground = lazy(() => import("./Playground"));
@@ -279,6 +280,16 @@ export function Workspace() {
   const reading = standalone || pathname === "/reader";
   const known = pathname in titles;
   const wake = useWake();
+  const needsServer = reading || retrieving || pathname === "/ask";
+  // Start the full-screen pause only while the server is still asleep; once started it
+  // stays mounted long enough to say it is awake, then fades out by itself.
+  const [overlay, setOverlay] = useState(false);
+  // A quick answer is just the network: wait a moment before covering the page.
+  useEffect(() => {
+    if (!needsServer || wake.ready || wake.hidden) return;
+    const timer = setTimeout(() => setOverlay(true), 2500);
+    return () => clearTimeout(timer);
+  }, [needsServer, wake.ready, wake.hidden]);
   // The reader unmounts on navigation. Restore only the same document and page.
   useLayoutEffect(() => {
     const place = readingPlace.current;
@@ -325,6 +336,15 @@ export function Workspace() {
   return (
     <>
       <TopBar readerUrl={readerUrl} home={home} />
+      {overlay && needsServer && !wake.hidden && (
+        <WakingOverlay
+          note={
+            pathname === "/ask"
+              ? "Anything you ask now is saved and sent by itself once Inward is awake."
+              : "This page opens by itself once Inward is awake."
+          }
+        />
+      )}
       {home && <Home readerUrl={readerUrl} />}
       <div className="shell" hidden={home}>
         <div className="page" id="main">

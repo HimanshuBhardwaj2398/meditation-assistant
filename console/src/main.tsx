@@ -17,6 +17,7 @@ const client = new QueryClient({
 
 function PublicWorkspace() {
   const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [hidden, setHidden] = useState(false);
   const health = useQuery({
     queryKey: ["health", startedAt],
     queryFn: async ({ signal }) => {
@@ -40,7 +41,12 @@ function PublicWorkspace() {
         ready: Boolean(health.data),
         failed: health.isError,
         startedAt,
-        retry: () => setStartedAt(Date.now()),
+        retry: () => {
+          setHidden(false);
+          setStartedAt(Date.now());
+        },
+        hidden,
+        setHidden,
       }}
     >
       <Workspace />
