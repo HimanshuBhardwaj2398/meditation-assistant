@@ -37,6 +37,15 @@ API_URL=https://meditation-api-e2m6.onrender.com deploy/pages.sh
 deploy/reader.sh   # after `poetry run python scripts/export_reader.py`
 ```
 
+**Automatic site deploys.** `.github/workflows/deploy-frontend.yml` runs `pages.sh` on every
+push to `main` that touches `console/`, `deploy/pages.sh` or the workflow itself, and can be run
+by hand from the Actions tab (**Run workflow**). It needs two repository secrets:
+`CLOUDFLARE_API_TOKEN`, a token with only **Account · Cloudflare Pages · Edit**, and
+`CLOUDFLARE_ACCOUNT_ID`. An optional repository variable `API_URL` overrides the Render
+origin. Deploys run one at a time in the `production` environment. A failed API check stops
+the deploy, so a sleeping or broken API never ships a site that can't reach it. The reader
+Worker and the Render API are still deployed by hand.
+
 `pages.sh` checks HTTPS, CORS, statistics and a library read against the live API before it
 builds. The API allows only `https://meditation-assistant.pages.dev` (`API_WEB_ORIGIN`), so
 preview hostnames get no CORS permission by design. Check `/reader`, `/statistics`, `/ask`,
