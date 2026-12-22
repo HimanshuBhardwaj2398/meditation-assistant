@@ -1,0 +1,44 @@
+name: Deploy frontend
+
+# Publishes the public site (console/) to Cloudflare Pages when it changes on main.
+# It runs deploy/pages.sh, the same script as a manual deploy: API checks, tests, the
+# Pages build, then a direct upload. The API on Render is still deployed by hand.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "console/**"
+      - "deploy/pages.sh"
+      - ".github/workflows/deploy-frontend.yml"
+  workflow_dispatch:
+
+# One deploy at a time; a newer push replaces a deploy that is still waiting.
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment:
+      name: production
+      url: https://meditation-assistant.pages.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - run: npm ci
+        working-directory: console
+      - name: Check the API, test, build and upload
+        run: bash deploy/pages.sh
+        env:
+          # The first API check may wake the sleeping free service (about 72 s).
+          API_URL: ${{ vars.API_URL || 'https://meditation-api-e2m6.onrender.com' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
