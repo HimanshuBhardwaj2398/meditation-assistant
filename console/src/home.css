@@ -3,19 +3,23 @@
   text-decoration: none;
 }
 
+/* Home, "centred stillness": the tree fills the first screen, softened in the middle,
+   and one centred column holds the question. Everything else waits below the fold. */
 .welcome {
   --action-inset: 1.5rem;
   --action-size: 44px;
   --parchment: oklch(96% 0.036 82);
   --forest: oklch(32% 0.047 157);
-  min-height: 100dvh;
-  display: grid;
-  align-items: start;
-  isolation: isolate;
-  position: relative;
   background: var(--parchment);
   color: var(--forest);
-  padding: 6rem 0 2.5rem 8vw;
+}
+.welcome-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 6rem 1.25rem 5rem;
 }
 
 .scenery {
@@ -25,10 +29,17 @@
   container-type: size;
   overflow: hidden;
   pointer-events: none;
-  mask-image: linear-gradient(90deg, #0003 26%, #0004 43%, black 60%);
+}
+/* A soft pool of light behind the words, so the art stays visible at the edges. */
+.scenery::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 58% at 50% 52%, oklch(97% .03 85 / .95) 30%, oklch(97% .03 85 / .72) 62%, oklch(97% .03 85 / .2)),
+    linear-gradient(transparent 80%, var(--parchment));
 }
 
-/* Keep the transparent animation and its painted backdrop in one coordinate system. */
 .scenery canvas {
   position: absolute;
   width: max(100cqw, 160cqh);
@@ -56,50 +67,39 @@
   border: 1px solid oklch(36% .02 153 / .23);
   border-radius: 50%;
 }
-.motion-toggle:hover { background: var(--color-sheet); }
-.welcome-content {
-  width: min(40vw, 34rem);
+
+.welcome-center {
+  width: min(100%, 34rem);
+  text-align: center;
 }
 .welcome h1 {
-  font: 400 min(4.3vw, 3.9rem)/1.06 var(--font-reading);
-  letter-spacing: -0.045em;
+  font: 400 clamp(2.2rem, 4.6vw, 3.4rem)/1.08 var(--font-reading);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
   margin: 0;
 }
-.welcome h1 span { display: block; }
-.welcome h1 span:not(:first-child) { color: oklch(45% 0.04 150); }
-.welcome .welcome-content h1::before { content: none; }
+.welcome .welcome-center h1::before { content: none; }
 .purpose {
-  font: 400 1.2rem/1.5 var(--font-reading);
+  margin: .9rem auto 1.6rem;
+  max-width: 28rem;
+  font: 400 1.12rem/1.5 var(--font-reading);
   color: oklch(37% 0.035 153);
-  margin: 1rem 0 1.8rem;
   text-wrap: pretty;
 }
-.daily-practice {
-  margin-top: 1.9rem;
-  max-width: 29rem;
-}
-.daily-practice h2 {
-  font: 650 0.8rem/1.5 var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: oklch(42% 0.075 63);
-  margin-bottom: 0.45rem;
-}
-.daily-practice p {
-  font: italic 1.18rem/1.5 var(--font-reading);
-  text-wrap: pretty;
-}
+
+.home-ask-area { position: relative; text-align: left; }
 .home-ask {
   display: flex;
   align-items: center;
   gap: .4rem;
-  padding: .35rem .35rem .35rem 1.1rem;
+  padding: .35rem .35rem .35rem 1.15rem;
   border: 1px solid oklch(72% .03 140);
-  border-radius: 999px;
+  border-radius: 1.6rem;
   background: oklch(99% .008 90);
-  box-shadow: 0 6px 22px oklch(30% .03 150 / 10%);
+  box-shadow: 0 8px 26px oklch(30% .03 150 / 12%);
 }
 .home-ask:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.home-ask.is-open { border-radius: 1.6rem 1.6rem 0 0; border-bottom-color: transparent; box-shadow: none; outline: none; }
 .home-ask input {
   flex: 1;
   min-width: 0;
@@ -121,115 +121,103 @@
   cursor: pointer;
 }
 .home-ask button:disabled { background: oklch(84% .02 140); cursor: default; }
-.home-privacy { margin: .55rem 1.1rem 0; font-size: .82rem; color: oklch(42% .025 150); }
-.home-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: 1.1rem; }
-.home-chips > span { font-size: .86rem; color: oklch(42% .025 150); margin-right: .2rem; }
-.home-chips button {
-  padding: .45rem .85rem;
-  min-height: 2.4rem;
-  border: 1px solid color-mix(in oklch, currentColor 22%, transparent);
-  border-radius: 999px;
-  background: oklch(98% .02 85 / .7);
-  color: inherit;
-  font: 400 .9rem/1.3 var(--font-body);
+
+/* Opens like a search box's suggestions, over the note below rather than pushing it. */
+.home-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  padding: .3rem .45rem .6rem;
+  border: 1px solid oklch(72% .03 140);
+  border-top: 1px solid var(--color-rule);
+  border-radius: 0 0 1.6rem 1.6rem;
+  background: oklch(99% .008 90);
+  box-shadow: 0 14px 30px oklch(30% .03 150 / 14%);
+}
+.home-suggestions[hidden] { display: none; }
+.home-suggestions p {
+  padding: .35rem .7rem .2rem;
+  font: 650 .72rem/1.5 var(--font-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: oklch(42% .025 150);
+}
+.home-suggestions ul { list-style: none; margin: 0; padding: 0; }
+.home-suggestions button {
+  width: 100%;
+  min-height: 44px;
+  padding: .5rem .7rem;
+  border: 0;
+  border-radius: .7rem;
+  background: none;
+  color: var(--color-ink);
+  font: 400 .98rem/1.35 var(--font-body);
   text-align: left;
   cursor: pointer;
 }
-.home-chips button:hover { background: var(--color-sheet); border-color: var(--color-accent); color: var(--color-accent); }
-.doors { margin-top: 2rem; border-bottom: 1px solid color-mix(in oklch, currentColor 20%, transparent); }
-.doors a {
-  display: grid;
-  grid-template-columns: 1fr auto;
+.home-suggestions button:is(:hover, :focus-visible) { background: var(--color-hover); color: var(--color-accent); }
+.home-privacy { margin-top: .6rem; font-size: .82rem; color: oklch(42% .025 150); }
+
+.scroll-hint {
+  position: absolute;
+  bottom: 1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
   align-items: center;
-  gap: 1rem;
-  padding: .95rem .5rem .95rem .15rem;
+  gap: .35rem;
+  min-height: 44px;
+  padding: 0 .9rem;
+  border-radius: 999px;
+  color: oklch(40% .025 150);
+  font-size: .85rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.scroll-hint:hover { color: var(--color-accent); background: oklch(98% .02 85 / .7); }
+
+.home-more {
+  width: min(100% - 2.5rem, 56rem);
+  margin: 0 auto;
+  padding: 3rem 0 3.5rem;
+}
+.home-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.home-doors a {
+  display: grid;
+  gap: .35rem;
+  align-content: start;
+  padding: 1.4rem 1.5rem;
+  border: 1px solid color-mix(in oklch, currentColor 16%, transparent);
+  border-radius: 1rem;
+  background: oklch(98.5% .015 85 / .7);
   color: inherit;
   text-decoration: none;
-  border-top: 1px solid color-mix(in oklch, currentColor 20%, transparent);
 }
-.doors strong { display: block; font: 400 1.45rem/1.2 var(--font-reading); letter-spacing: -0.025em; }
-.doors span span { font-size: .93rem; color: oklch(39% 0.027 148); }
-.doors svg { transition: transform 0.25s cubic-bezier(.22, 1, .36, 1); }
-.doors a:is(:hover, :focus-visible) { color: var(--color-accent); background-color: oklch(99% 0.01 82 / 0.38); }
-.home-note { margin-top: 1.75rem; font-size: .84rem; line-height: 1.55; color: oklch(40% .025 150); max-width: 30rem; }
+.home-doors strong { font: 400 1.45rem/1.2 var(--font-reading); letter-spacing: -0.025em; }
+.home-doors span { font-size: .95rem; color: oklch(39% 0.027 148); }
+.home-doors .go { display: inline-flex; align-items: center; gap: .3rem; margin-top: .4rem; color: var(--color-accent); font-weight: 600; font-size: .9rem; }
+.home-doors a:is(:hover, :focus-visible) { border-color: var(--color-accent); background: var(--color-sheet); }
+.home-note { margin-top: 2rem; font-size: .84rem; line-height: 1.55; color: oklch(40% .025 150); text-align: center; }
 .home-note p + p { margin-top: .35rem; }
 .home-note a { color: var(--color-accent); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
-  .doors a:is(:hover, :focus-visible) svg {
-    transform: translateX(0.3rem);
-  }
+  .home-doors .go svg { transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
+  .home-doors a:is(:hover, :focus-visible) .go svg { transform: translateX(.25rem); }
 }
-@media (max-width: 72rem) {
-  .welcome {
-    padding-left: 5vw;
+
+@media (max-width: 40rem) {
+  .welcome-hero { padding: 5.5rem 1rem 4.5rem; place-items: start center; padding-top: max(5.5rem, 26svh); }
+  .scenery::after {
+    background:
+      linear-gradient(oklch(97% .03 85 / .15) 0, oklch(97% .03 85 / .85) 24%, oklch(97% .03 85 / .95) 60%, var(--parchment));
   }
-  .welcome-content {
-    width: 46vw;
-  }
-  .welcome h1 {
-    font-size: 3.3rem;
-  }
+  .purpose { font-size: 1.02rem; }
+  .home-doors { grid-template-columns: 1fr; }
+  .scroll-hint { font-size: .8rem; }
 }
-@media (max-width: 52rem), (max-aspect-ratio: 11/10) {
-  .welcome {
-    --action-inset: 0.8rem;
-    --art-height: clamp(11rem, 31svh, 27rem);
-    padding: var(--art-height) 1.1rem 1.5rem;
-    align-items: start;
-    justify-items: center;
-  }
-  .scenery {
-    height: calc(var(--art-height) + 1.5rem);
-    mask-image: linear-gradient(black 72%, transparent);
-  }
-  .scenery canvas {
-    width: max(124cqw, 171cqh);
-    left: 96%;
-    top: 69%;
-    transform: translate(-96%, -69%);
-  }
-  .welcome-content {
-    width: min(100%, 32rem);
-  }
-  .welcome h1 {
-    font-size: clamp(2.2rem, 10vw, 3rem);
-  }
-  .purpose {
-    font-size: 1.06rem;
-    margin: 0.65rem 0 1.1rem;
-  }
-  .doors strong {
-    font-size: 1.3rem;
-  }
-  .daily-practice {
-    margin-top: 1.2rem;
-  }
-  .daily-practice p {
-    font-size: 1.07rem;
-  }
-}
-@media (max-width: 23rem) {
-  .welcome {
-    padding-inline: 0.9rem;
-  }
-  .doors span span {
-    font-size: 0.86rem;
-  }
-}
-@media (min-width: 52.01rem) and (min-aspect-ratio: 11/10) and (max-height: 46rem) {
-  .welcome {
-    padding-block: 5.25rem 1.25rem;
-  }
-  .doors a {
-    padding-block: 0.8rem;
-  }
-  .daily-practice {
-    margin-top: 1.25rem;
-  }
-  .purpose {
-    margin-block: 0.6rem 1.15rem;
-  }
-}
+
 
 @media (prefers-reduced-motion: no-preference) {
   .aureole, .script-lines {

@@ -8,7 +8,7 @@ import {
   type Result,
   type Step,
 } from "./askApi";
-import { Timeline, methodLabel, stepTitle } from "./Timeline";
+import { Timeline, stepTitle } from "./Timeline";
 import { getJson } from "./api";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useEffect, useId, useRef, useState } from "react";
@@ -19,7 +19,6 @@ import type { Citation } from "./chatApi";
 import { BusyError } from "./http";
 import { cleanExcerpt } from "./passage";
 import { collectionLabel } from "./corpus";
-import { todaysPractice } from "./practices";
 import { starters } from "./askStarters";
 import { useWake } from "./WakeContext";
 import { WakingBanner } from "./WakingBanner";
@@ -281,6 +280,9 @@ export default function Ask({ active }: { active: boolean }) {
     .reverse()
     .find((item) => item.status === "started");
   const started = Boolean(data || isPending || error || queued);
+  // While a question waits or is being answered, the box for the next one stays hidden;
+  // it comes back with the answer, or with the error.
+  const answering = isPending || Boolean(queued);
   const shown = isPending ? undefined : data;
   const cited = shown?.execution ? shown.execution.cited : shown?.citations.map((c) => c.number);
   const quoted = shown?.citations.filter((c) => cited?.includes(c.number)) ?? [];
@@ -348,18 +350,25 @@ export default function Ask({ active }: { active: boolean }) {
               )}
             </p>
             {history.length > 1 && (
-              <div className="answer-switch" role="group" aria-label="Compare the two answers">
-                {history.map((item, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    aria-pressed={index === selected}
-                    onClick={() => select(index)}
-                  >
-                    {index === 0 ? "New answer" : "First answer"}
-                    {item.execution && <small>{methodLabel(item.execution)}</small>}
-                  </button>
-                ))}
+              <div className="answer-switch">
+                <p id="answer-switch-label">You asked this two ways. Switch to compare:</p>
+                <div role="group" aria-labelledby="answer-switch-label">
+                  {/* Oldest first, so the order matches the order they were asked in. */}
+                  {[1, 0].map((index) => {
+                    const run = history[index].execution;
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        aria-pressed={index === selected}
+                        onClick={() => select(index)}
+                      >
+                        {index === 1 ? "First answer" : "Second answer"}
+                        {run && <small>{methodName(run.resolved ?? run.requested)}</small>}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             {shown.degraded && (
@@ -459,10 +468,6 @@ export default function Ask({ active }: { active: boolean }) {
               </details>
             )}
             {shown.execution && <Timeline key={shown.execution.request_id} run={shown.execution} />}
-            <aside className="pause" aria-labelledby="pause-title">
-              <h2 id="pause-title">A moment before you go</h2>
-              <p>{todaysPractice()}</p>
-            </aside>
             <p className="care-note">
               Inward shares teachings, not professional advice, and its answers are written by AI,
               so they can be imperfect. If you are going through something heavy, please talk to
@@ -470,6 +475,7 @@ export default function Ask({ active }: { active: boolean }) {
             </p>
           </article>
         )}
+        {!answering && (
         <div key="composer" className={started ? "ask-dock" : "ask-start"}>
           {reset && (
             <p className="line-note" role="status">
@@ -522,6 +528,7 @@ export default function Ask({ active }: { active: boolean }) {
             Questions go to an AI service, so leave out names and personal details.
           </p>
         </div>
+        )}
         {!started && (
           <section className="starters" aria-labelledby="starters-title">
             <h2 id="starters-title">Or start with one of these</h2>
