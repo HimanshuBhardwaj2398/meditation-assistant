@@ -1,9 +1,11 @@
 import { memo, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, X } from "lucide-react";
+import { ArrowRight, ExternalLink, X } from "lucide-react";
+import { Link } from "react-router";
 import Markdown from "react-markdown";
 import { getChunks } from "./api";
 import type { Citation, Reply } from "./chatApi";
+import { splitPassage } from "./passage";
 
 export function SourcePassage({ source, close }: { source: Citation; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -20,11 +22,16 @@ export function SourcePassage({ source, close }: { source: Citation; close: () =
   const passage = chunks.data?.items.find((chunk) =>
     source.chunk_uuid ? chunk.uuid === source.chunk_uuid : chunk.chunk_index === source.chunk_index,
   );
-  const path = passage?.headers.join(" · ") || source.header_path;
+  const { crumbs, heading, body } = splitPassage(passage?.text ?? source.excerpt);
+  const place = crumbs[0] ?? passage?.headers[0] ?? source.header_path?.split(" · ")[0];
+  const full = source.source_title || heading || "Untitled passage";
+  // "AN10.53 · Stagnation" repeats the place line above it, so keep only the name.
+  const title = place ? full.replace(/^[A-Za-z]+\s?[\d.\-]+ · /, "") : full;
+  const number = source.label.match(/^\[(\d+)\]$/)?.[1];
   return (
     <dialog className="passage" ref={dialog} aria-labelledby="passage-title" onClose={close}>
       <header>
-        <span>Source {source.label}</span>
+        <span>{number ? "Passage " + number : "Passage"}</span>
         <button
           className="icon-button"
           aria-label="Close passage"
@@ -33,13 +40,14 @@ export function SourcePassage({ source, close }: { source: Citation; close: () =
           <X size={20} />
         </button>
       </header>
-      <h2 id="passage-title">{source.source_title || "Untitled source"}</h2>
-      {path && <p className="chunk-path">{path}</p>}
-      {!passage && (
+      {place && place !== title && <p className="chunk-path">{place}</p>}
+      <h2 id="passage-title">{title}</h2>
+      {heading && !title.toLowerCase().includes(heading.toLowerCase()) && (
+        <p className="passage-heading">{heading}</p>
+      )}
+      {!passage && (chunks.isFetching || chunks.isError) && (
         <p className="passage-status" role="status">
-          {chunks.isFetching
-            ? "Loading full passage…"
-            : "Full passage unavailable. Showing the saved excerpt."}
+          {chunks.isFetching ? "Loading the full passage…" : "Showing the short excerpt."}
           {chunks.isError && (
             <button className="control" onClick={() => chunks.refetch()}>
               Retry
@@ -47,8 +55,30 @@ export function SourcePassage({ source, close }: { source: Citation; close: () =
           )}
         </p>
       )}
-      <p className="chunk-text">{passage?.text ?? source.excerpt}</p>
+      <div className="chunk-text passage-prose">
+        <Markdown skipHtml disallowedElements={["img"]} components={{ a: SafeLink }}>
+          {body}
+        </Markdown>
+      </div>
+      {id !== null && (
+        <Link
+          className="passage-more"
+          to={"/reader?document=" + id}
+          onClick={() => dialog.current?.close()}
+        >
+          Read the whole text <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      )}
     </dialog>
+  );
+}
+
+function SafeLink({ href, children }: { href?: string; children?: React.ReactNode }) {
+  if (!href || !/^https?:\/\//i.test(href)) return <>{children}</>;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
   );
 }
 

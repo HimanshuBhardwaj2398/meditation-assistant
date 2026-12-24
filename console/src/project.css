@@ -110,7 +110,7 @@
 .guide-body details { border-top: 1px solid var(--color-rule); }
 .guide-body summary { font-weight: 600; }
 .guide-body details[open] { padding-bottom: .8rem; }
-.guide-body p { margin: 0 0 .65rem; }
+.guide-body p { margin: 0 0 .65rem; max-width: 65ch; }
 .research-row { border-bottom: 1px solid var(--color-control-border); }
 .guide-body time { display: block; color: var(--color-muted); margin-bottom: .35rem; }
 .rank-weights { max-width: 39rem; margin: 1.25rem 0; }

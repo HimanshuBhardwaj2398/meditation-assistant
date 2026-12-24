@@ -1,7 +1,8 @@
-import { Fragment, lazy, Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ChartColumn, ChevronDown, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, ChevronLeft, ChevronRight, MessageCircleQuestion } from "lucide-react";
+import Markdown from "react-markdown";
 import {
   ApiError,
   getChunks,
@@ -9,19 +10,31 @@ import {
   listDocuments,
   pageSize,
   type Chunk,
+  type DocumentDetail,
   type DocumentSummary,
 } from "./api";
-
-const Statistics = lazy(() => import("./Statistics"));
+import { splitPassage, translatorName } from "./passage";
+import { collectionLabel } from "./corpus";
 
 const collections = new Map([
-  ["", "All documents"],
-  ["dn", "DN (Dīgha Nikāya)"],
-  ["mn", "MN (Majjhima Nikāya)"],
-  ["sn", "SN (Saṃyutta Nikāya)"],
-  ["an", "AN (Aṅguttara Nikāya)"],
-  ["kn", "KN (Khuddaka Nikāya)"],
+  ["", "All collections"],
+  ["dn", "Long Discourses (DN)"],
+  ["mn", "Middle Discourses (MN)"],
+  ["sn", "Linked Discourses (SN)"],
+  ["an", "Numbered Discourses (AN)"],
+  ["kn", "Minor Collection (KN)"],
 ]);
+
+// Doors in by situation. Each id was checked against the production library; any that
+// goes missing after a re-ingest is simply left out.
+const startHere = [
+  { id: 2337, situation: "When pain turns into suffering" },
+  { id: 23, situation: "When the same thoughts keep coming back" },
+  { id: 27, situation: "When someone treats you badly" },
+  { id: 137, situation: "When you live in the past or the future" },
+  { id: 124, situation: "To begin with the breath" },
+  { id: 3610, situation: "When you are unsure what to believe" },
+];
 
 function documentCode(doc: DocumentSummary) {
   return doc.uid?.replace(/^([a-z]+)(?=\d)/i, "$1 ").toUpperCase() ?? "#" + doc.id;
@@ -43,7 +56,7 @@ function Missing({ error, retry, label }: { error: Error; retry: () => void; lab
     <div role="alert">
       <p className="line-note is-error">
         {missing
-          ? "This document is no longer available. Choose another document."
+          ? "This text is no longer available. Choose another one."
           : `Couldn’t load ${label}.`}
       </p>
       {!missing && (
@@ -55,26 +68,16 @@ function Missing({ error, retry, label }: { error: Error; retry: () => void; lab
   );
 }
 
-function Metadata({ id }: { id: number }) {
-  const { data, error, refetch } = useQuery({
-    queryKey: ["document", id],
-    queryFn: ({ signal }) => getDocument(id, signal),
-  });
-  if (error) return <Missing error={error} label="metadata" retry={refetch} />;
-  if (!data) return <p role="status">Loading metadata…</p>;
+function About({ data }: { data: DocumentDetail }) {
   const fields = [
-    ["Document ID", String(data.id)],
-    ["Status", data.status],
-    ["Nikāya", data.nikaya?.toUpperCase()],
-    ["Translator", data.author_uid],
-    ["Language", data.lang],
-    ["Type", data.doc_type?.replaceAll("_", " ")],
-    ["Category", data.category],
-    ["Added", new Date(data.created_at).toLocaleDateString(undefined, { dateStyle: "medium" })],
+    ["Translator", translatorName(data.author_uid)],
+    ["Language", data.lang === "en" ? "English" : data.lang],
+    ["Added to Inward", new Date(data.created_at).toLocaleDateString(undefined, { dateStyle: "medium" })],
     ["Tags", data.tags.join(", ")],
   ];
   return (
-    <>
+    <details className="document-details about-text">
+      <summary>About this text</summary>
       {data.description && <p className="metadata-description">{data.description}</p>}
       <dl className="metadata-fields">
         {fields.map(
@@ -86,150 +89,162 @@ function Metadata({ id }: { id: number }) {
               </Fragment>
             ),
         )}
-        {(data.reading_url || data.source) && (
-          <>
-            <dt>Source</dt>
-            <dd>
-              {data.reading_url ? (
-                <a className="source-link" href={data.reading_url}>
-                  {data.source === "suttacentral" ? "SuttaCentral" : "Read original"}
-                </a>
-              ) : (
-                data.source
-              )}
-            </dd>
-          </>
-        )}
       </dl>
-    </>
+    </details>
   );
 }
 
-function Passage({ item, number }: { item: Chunk; number: number }) {
-  const paths = item.headers.filter(Boolean);
-  return (
-    <section className="chunk" id={"chunk-" + number}>
-      <h3 tabIndex={-1}>Chunk {number}</h3>
-      {paths.length > 0 && <p className="chunk-path">{paths.join(" / ")}</p>}
-      <p className="chunk-text">{item.text}</p>
-      <details className="chunk-metadata">
-        <summary>Chunk metadata</summary>
-        <dl className="metadata-fields">
-          <dt>UUID</dt>
-          <dd>
-            <code>{item.uuid}</code>
-          </dd>
-          <dt>Index</dt>
-          <dd>{item.chunk_index}</dd>
-        </dl>
-      </details>
-    </section>
-  );
+function sectionName(item: Chunk) {
+  return item.headers.find(Boolean)?.split(" > ").at(-1)?.replace(/^[\d.]+\s+/, "");
 }
 
-function Chunks({ id }: { id: number }) {
-  const { data, error, refetch, isFetching } = useQuery({
+function Text({ id }: { id: number }) {
+  const { data, error, refetch } = useQuery({
     queryKey: ["chunks", id],
     queryFn: ({ signal }) => getChunks(id, signal),
   });
-  if (error) return <Missing error={error} label="chunks" retry={refetch} />;
+  if (error) return <Missing error={error} label="the text" retry={refetch} />;
   if (!data)
     return (
       <>
-        <p role="status">Loading chunks…</p>
+        <p role="status" className="line-note">
+          Opening the text…
+        </p>
         <Skeleton />
       </>
     );
-  const count = data.items.length;
+  if (!data.items.length) return <p className="line-note">This text has no passages yet.</p>;
+  const names = data.items.map(sectionName);
+  const jumps = names
+    .map((name, index) => ({ name, index }))
+    .filter(({ name }, i) => name && name !== names[i - 1]);
   return (
     <>
-      <div className="reader-toolbar">
-        <p className="line-note" role="status">
-          {count === 0
-            ? "This document has no chunks yet."
-            : count === 1
-              ? "1 chunk"
-              : count + " chunks"}
-        </p>
-        <div className="chunk-controls">
-          {count > 1 && (
-            <select
-              id="chunk-select"
-              aria-label="Jump to chunk"
-              value=""
-              onChange={(event) => {
-                const section = document.getElementById(event.target.value);
-                section?.querySelector("h3")?.focus({ preventScroll: true });
-                section?.scrollIntoView();
-              }}
-            >
-              <option value="">Jump to chunk</option>
-              {data.items.map((item, index) => {
-                const name = item.headers.find(Boolean)?.split(" > ").at(-1);
-                return (
-                  <option key={item.uuid} value={"chunk-" + (index + 1)}>
-                    Chunk {index + 1}
-                    {name && ": " + name}
-                  </option>
-                );
-              })}
-            </select>
-          )}
-          <button
-            className="control icon-button"
-            aria-label="Refresh chunks"
-            title="Refresh chunks"
-            disabled={isFetching}
-            onClick={() => refetch()}
+      {jumps.length > 2 && (
+        <div className="reader-toolbar">
+          <select
+            id="chunk-select"
+            aria-label="Jump to section"
+            value=""
+            onChange={(event) => {
+              const section = document.getElementById(event.target.value);
+              section?.focus({ preventScroll: true });
+              section?.scrollIntoView();
+            }}
           >
-            <RefreshCw size={16} className={isFetching ? "motion-safe:animate-spin" : ""} />
-          </button>
+            <option value="">Jump to section</option>
+            {jumps.map(({ name, index }) => (
+              <option key={index} value={"section-" + (index + 1)}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
+      )}
+      <div className="reading">
+        {data.items.map((item, index) => (
+          <div key={item.uuid} id={"section-" + (index + 1)} tabIndex={-1} className="reading-part">
+            <Markdown skipHtml disallowedElements={["img", "a"]} unwrapDisallowed>
+              {splitPassage(item.text).body}
+            </Markdown>
+          </div>
+        ))}
       </div>
-      {data.items.map((item, index) => (
-        <Passage key={item.uuid} item={item} number={index + 1} />
-      ))}
     </>
   );
 }
 
 function Reader({ doc, browse }: { doc: DocumentSummary; browse: () => void }) {
-  const [showMetadata, setShowMetadata] = useState(false);
+  const navigate = useNavigate();
+  const detail = useQuery({
+    queryKey: ["document", doc.id],
+    queryFn: ({ signal }) => getDocument(doc.id, signal),
+  });
+  const chunks = useQuery({
+    queryKey: ["chunks", doc.id],
+    queryFn: ({ signal }) => getChunks(doc.id, signal),
+  });
+  const first = chunks.data?.items[0];
+  const place = (first && splitPassage(first.text).crumbs[0]) ?? collectionLabel(doc.uid);
+  const translator = translatorName(detail.data?.author_uid);
+  const code = documentCode(doc);
   return (
     <article className="reader" aria-labelledby="reader-title">
       <a className="back-link" href="#text-index-toggle" onClick={browse}>
-        Back to documents
+        All texts
       </a>
-      <p className="reader-code">
-        {documentCode(doc)} · {doc.status}
-      </p>
+      {place && <p className="reader-code">{place}</p>}
       <h2 id="reader-title" tabIndex={-1}>
         {doc.title}
       </h2>
-      <details
-        className="document-details"
-        onToggle={(event) => setShowMetadata(event.currentTarget.open)}
+      <p className="reader-meta">
+        {translator && <span>Translated by {translator}</span>}
+        {detail.data?.reading_url && (
+          <a href={detail.data.reading_url} target="_blank" rel="noopener noreferrer">
+            Read on {detail.data.source === "suttacentral" ? "SuttaCentral" : "the original site"}
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        )}
+      </p>
+      <button
+        type="button"
+        className="ask-about"
+        onClick={() =>
+          navigate("/ask", {
+            state: {
+              draft: `What does ${doc.title} (${code}) teach, and how can I practise it?`,
+              method: "sutta_lookup",
+            },
+          })
+        }
       >
-        <summary>Document metadata</summary>
-        {showMetadata && <Metadata id={doc.id} />}
-      </details>
-      <Chunks id={doc.id} />
+        <MessageCircleQuestion size={17} aria-hidden="true" />
+        Ask about this text
+      </button>
+      <Text id={doc.id} />
+      {detail.data && <About data={detail.data} />}
     </article>
+  );
+}
+
+function StartHere({ open, current }: { open: (id: number) => void; current?: number }) {
+  const docs = useQueries({
+    queries: startHere.map(({ id }) => ({
+      queryKey: ["document", id],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getDocument(id, signal),
+      staleTime: Infinity,
+    })),
+  });
+  const ready = startHere
+    .map((entry, index) => ({ ...entry, doc: docs[index].data }))
+    .filter((entry) => entry.doc);
+  if (!ready.length) return null;
+  return (
+    <section className="start-here" aria-labelledby="start-title">
+      <h3 id="start-title">Start with what you are going through</h3>
+      <ul>
+        {ready.map(({ id, situation, doc }) => (
+          <li key={id}>
+            <button
+              type="button"
+              aria-current={current === id || undefined}
+              onClick={() => open(id)}
+            >
+              <span>{situation}</span>
+              <small>
+                {doc!.title} · {documentCode(doc!)}
+              </small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export function Workbench() {
   const [expanded, setExpanded] = useState(false);
   const [params, setParams] = useSearchParams();
-  const overview = params.get("overview") === "1";
-
-  function toggleOverview() {
-    const next = new URLSearchParams(params);
-    if (overview) next.delete("overview");
-    else next.set("overview", "1");
-    setParams(next, { replace: true });
-  }
-
   const requested = params.get("nikaya") ?? "";
   const nikaya = collections.has(requested) ? requested : "";
   const rawOffset = Number(params.get("offset"));
@@ -251,9 +266,8 @@ export function Workbench() {
   });
   const selected = onPage ?? linked.data ?? data?.items[0];
 
-  function selectPage(collection: string, start: number, id?: number, keepOverview = false) {
+  function selectPage(collection: string, start: number, id?: number) {
     const next = new URLSearchParams();
-    if (keepOverview) next.set("overview", "1");
     if (collection) next.set("nikaya", collection);
     if (start) next.set("offset", String(start));
     if (id) next.set("document", String(id));
@@ -263,7 +277,7 @@ export function Workbench() {
   useEffect(() => {
     if (!data || linked.isFetching) return;
     const lastPage = Math.max(0, Math.ceil(data.total / pageSize) - 1) * pageSize;
-    selectPage(nikaya, Math.min(offset, lastPage), offset > lastPage ? preferred : selected?.id, overview);
+    selectPage(nikaya, Math.min(offset, lastPage), offset > lastPage ? preferred : selected?.id);
   }, [data, params, linked.isFetching, selected?.id]);
 
   // Reveal a bookmarked document in the index without moving the reading pane.
@@ -287,30 +301,16 @@ export function Workbench() {
       )}
       <header className="archive-heading" data-scene="reader">
         <h1>Read the teachings</h1>
-        <p>Choose a collection and read a passage. What do you recognize in your own experience?</p>
+        <p>
+          The Buddha’s talks in plain English, translated by Bhikkhu Sujato. Start from something
+          you are going through, or browse a collection. Read slowly: what do you recognise in your
+          own life?
+        </p>
       </header>
-      <button
-        type="button"
-        id="overview-toggle"
-        aria-expanded={overview}
-        aria-controls="library-overview"
-        onClick={toggleOverview}
-      >
-        <ChartColumn size={18} aria-hidden="true" />
-        Library overview
-        <ChevronDown size={17} aria-hidden="true" />
-      </button>
-      <section id="library-overview" aria-labelledby="overview-toggle" hidden={!overview}>
-        {overview && (
-          <Suspense fallback={<p role="status">Loading library overview…</p>}>
-            <Statistics />
-          </Suspense>
-        )}
-      </section>
       <div className="workspace">
         <section className="catalog" aria-labelledby="catalog-title">
           <h2 id="catalog-title" tabIndex={-1}>
-            Browse texts
+            Texts
           </h2>
           <button
             id="text-index-toggle"
@@ -320,10 +320,21 @@ export function Workbench() {
             disabled={!selected}
             onClick={() => setExpanded(!expanded)}
           >
-            Browse texts <span aria-hidden="true">{expanded || !selected ? "−" : "+"}</span>
+            Choose a text <span aria-hidden="true">{expanded || !selected ? "−" : "+"}</span>
           </button>
           <div id="text-index">
-            <label htmlFor="nikaya">Collection (Nikāya)</label>
+            <StartHere
+              current={selected?.id}
+              open={(id) => {
+                selectPage("", 0, id);
+                const title = document.getElementById("reader-title");
+                if (window.matchMedia("(max-width: 48rem)").matches) {
+                  setExpanded(false);
+                  title?.closest("article")?.scrollIntoView();
+                }
+              }}
+            />
+            <label htmlFor="nikaya">Or browse a collection</label>
             <select
               id="nikaya"
               value={nikaya}
@@ -351,7 +362,7 @@ export function Workbench() {
             ) : (
               <>
                 <p className="line-note" role="status">
-                  {offset + 1}–{offset + data.items.length} of {data.total} documents
+                  {offset + 1}–{offset + data.items.length} of {data.total} texts
                 </p>
                 <ul
                   className="document-list"
@@ -376,8 +387,8 @@ export function Workbench() {
                           }
                         }}
                       >
-                        <span className="document-code">{documentCode(doc)}</span>
                         <span className="document-name">{doc.title}</span>
+                        <span className="document-code">{documentCode(doc)}</span>
                       </button>
                     </li>
                   ))}

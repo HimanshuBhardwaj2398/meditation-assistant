@@ -107,7 +107,7 @@ function initialPause() {
   }
 }
 
-export function Landscape({ children }: { children: React.ReactNode }) {
+export function Landscape({ children }: { children?: React.ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [paused, setPaused] = useState(initialPause);
   const elapsed = useRef(0);

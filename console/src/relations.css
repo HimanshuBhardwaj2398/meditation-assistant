@@ -47,7 +47,7 @@
 .er-legend { flex-wrap: wrap; gap: .3rem 1.25rem; font-size: .84rem; }
 .relation-key::before { content: ""; flex: none; width: 1.6rem; border-top: 2px solid var(--color-accent); }
 .relation-key.logical::before { border-top-style: dashed; }
-.er-detail { margin-top: 1rem; padding: 1rem; background: var(--color-hover); border-left: 3px solid var(--color-accent); }
+.er-detail { margin-top: 1rem; padding: 1rem; background: var(--color-hover); border: 1px solid var(--color-rule); border-radius: .7rem; }
 .er-detail > code { display: block; }
 .er-detail p { margin: .6rem 0; }
 @container (max-width: 45rem) {
