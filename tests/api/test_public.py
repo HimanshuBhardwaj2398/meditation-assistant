@@ -50,7 +50,7 @@ def test_limits_share_client_and_ignore_spoofed_ip(database, monkeypatch):
 def test_no_llm_budget_leaves_browsing_and_retrieval(database, monkeypatch):
     monkeypatch.setenv("API_DAILY_LLM_LIMIT", "0")
     with TestClient(answering_app(database, [passage()], [])) as client:
-        query = {"question": "q", "strategy": "hybrid"}
+        query = {"question": "a question", "strategy": "hybrid"}
         assert client.post("/v1/answer", json=query).status_code == 503
         assert client.post("/v1/chat", json={"message": "q"}).status_code == 503
         assert (
@@ -113,7 +113,7 @@ def test_public_cache_omits_plaintext_and_bounds_growth(database):
 def test_daily_cutoff_is_shared_across_routes(monkeypatch, database):
     monkeypatch.setenv("API_DAILY_LLM_LIMIT", "1")
     with TestClient(answering_app(database, [passage()], ["An answer [1]."])) as client:
-        assert client.post("/v1/answer", json={"question": "q"}).is_success
+        assert client.post("/v1/answer", json={"question": "a question"}).is_success
         denied = client.post("/v1/chat", json={"message": "q"})
         assert denied.status_code == 503
         assert "Daily" in denied.json()["detail"]
@@ -127,18 +127,21 @@ def test_a_turn_is_spent_only_when_the_model_runs(database, monkeypatch):
     monkeypatch.setenv("API_CHAT_RPM", "100")  # test the daily cap, not the rate
     with TestClient(answering_app(database, [], ["An answer [1]."])) as client:
         for _ in range(2):  # nothing found: the route answers itself, no model call
-            assert client.post("/v1/answer", json={"question": "bread?"}).status_code == 200
+            assert (
+                client.post("/v1/answer", json={"question": "how is bread baked?"}).status_code
+                == 200
+            )
         client.app.state.retrievers["hybrid"] = FakeRetriever("hybrid", [passage()])
-        assert client.post("/v1/answer", json={"question": "q"}).status_code == 200
-        assert client.post("/v1/answer", json={"question": "q"}).status_code == 503
+        assert client.post("/v1/answer", json={"question": "a question"}).status_code == 200
+        assert client.post("/v1/answer", json={"question": "a question"}).status_code == 503
 
 
 def test_answers_share_the_chat_rate_not_the_search_rate(database, monkeypatch):
     """An answer costs a model call, like a chat turn; a search costs none."""
     monkeypatch.setenv("API_CHAT_RPM", "1")
     with TestClient(answering_app(database, [], [])) as client:
-        assert client.post("/v1/answer", json={"question": "q"}).is_success
-        assert client.post("/v1/answer", json={"question": "q"}).status_code == 429
+        assert client.post("/v1/answer", json={"question": "a question"}).is_success
+        assert client.post("/v1/answer", json={"question": "a question"}).status_code == 429
         assert client.post("/v1/chat", json={"message": "q"}).status_code == 429
         retrieve = client.post("/v1/retrieve", json={"question": "q", "strategy": "hybrid"})
         assert retrieve.is_success

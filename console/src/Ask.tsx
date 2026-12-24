@@ -284,6 +284,8 @@ export default function Ask({ active }: { active: boolean }) {
   // it comes back with the answer, or with the error.
   const answering = isPending || Boolean(queued);
   const shown = isPending ? undefined : data;
+  // Small talk and one-word messages get a reply without a search.
+  const searched = shown?.execution?.outcome !== "direct";
   const cited = shown?.execution ? shown.execution.cited : shown?.citations.map((c) => c.number);
   const quoted = shown?.citations.filter((c) => cited?.includes(c.number)) ?? [];
   const unquoted = shown?.citations.filter((c) => !cited?.includes(c.number)) ?? [];
@@ -380,7 +382,7 @@ export default function Ask({ active }: { active: boolean }) {
               <CitedText text={shown.answer} citations={shown.citations} open={open} />
             </div>
             <div className="answer-actions">
-              {rerun && shown.execution && (
+              {rerun && shown.execution && searched && (
                 <details className="rerun">
                   <summary className="quiet-button">Try another approach</summary>
                   <fieldset>
@@ -467,7 +469,9 @@ export default function Ask({ active }: { active: boolean }) {
                 ))}
               </details>
             )}
-            {shown.execution && <Timeline key={shown.execution.request_id} run={shown.execution} />}
+            {shown.execution && searched && (
+              <Timeline key={shown.execution.request_id} run={shown.execution} />
+            )}
             <p className="care-note">
               Inward shares teachings, not professional advice, and its answers are written by AI,
               so they can be imperfect. If you are going through something heavy, please talk to
