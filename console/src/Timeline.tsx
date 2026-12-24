@@ -7,6 +7,8 @@ const reasons: Record<string, string> = {
   topic: "Your question focuses on a topic",
   user_selected: "You chose the search method",
   one_text_required: "One discourse title or ID is needed",
+  small_talk: "Reply without searching",
+  one_word: "More detail is needed",
   missing_step_reference: "The step needs a text or practice",
 };
 

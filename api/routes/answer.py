@@ -15,6 +15,7 @@ from core.exceptions import SemanticUnavailableError
 from observability.execution import Execution, Notify, Step, recording, step
 from retrieval.query import degraded, fallback_wait
 from retrieval.registry import question_strategy
+from retrieval.small_talk import MORE_DETAIL, needs_detail, small_talk
 from retrieval.sutta_lookup import unspecified_step
 from suttamap.titles import references
 
@@ -130,6 +131,10 @@ def _answer(
     run: Execution,
 ) -> AnswerOut:
     with step("route") as route:
+        if reply := small_talk(request.question):
+            route.reason = "small_talk"
+            run.outcome = "direct"
+            return AnswerOut(question=request.question, answer=reply, citations=[], passages=[])
         automatic = request.strategy == "auto"
         strategy = (
             (question_strategy(request.question, retrievers) or "hybrid")
@@ -144,6 +149,12 @@ def _answer(
                 answer="Please specify one discourse ID, such as MN 10.",
                 citations=[],
                 passages=[],
+            )
+        if needs_detail(request.question):
+            route.reason = "one_word"
+            run.outcome = "direct"
+            return AnswerOut(
+                question=request.question, answer=MORE_DETAIL, citations=[], passages=[]
             )
         if (
             "sutta_lookup" in retrievers

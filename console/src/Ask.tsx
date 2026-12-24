@@ -125,6 +125,8 @@ export default function Ask({ active }: { active: boolean }) {
     .slice()
     .reverse()
     .find((item) => item.status === "started");
+  // Small talk and one-word messages get a reply without a search.
+  const searched = data?.execution?.outcome !== "direct";
   const extra = data?.passages?.slice(data.citations.length) ?? [];
   return (
     <main className="container ask-page" hidden={!active}>
@@ -247,7 +249,9 @@ export default function Ask({ active }: { active: boolean }) {
               </p>
             )}
             <CitedText text={data.answer} citations={data.citations} open={open} />
-            {data.execution && <Timeline key={data.execution.request_id} run={data.execution} />}
+            {data.execution && searched && (
+              <Timeline key={data.execution.request_id} run={data.execution} />
+            )}
             {data.citations.length > 0 && <h3>Passages sent to the model</h3>}
             {data.citations.map((c) => (
               <button className="source-row" key={c.label} onClick={() => open(c)}>
@@ -281,7 +285,7 @@ export default function Ask({ active }: { active: boolean }) {
                 ))}
               </details>
             )}
-            {rerun && data.execution && (
+            {rerun && data.execution && searched && (
               <div className="rerun">
                 <MethodPicker
                   label="Try another method"

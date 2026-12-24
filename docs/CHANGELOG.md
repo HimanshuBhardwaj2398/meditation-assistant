@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Ask small talk (2026-12-23)
+
+#### Added
+- Ask replies directly to greetings, thanks and questions about itself, and asks for
+  more detail when a message is a single word that does not name a discourse. These
+  replies skip search and the model and do not use a daily turn (`retrieval/small_talk.py`).
+
 ### Groq default model swap (2026-08-19)
 
 #### Changed
