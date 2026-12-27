@@ -107,6 +107,25 @@ poetry run python scripts/check_doc_links.py
   the SuttaCentral CLIs) call `set_default_database()` to point the whole
   pipeline at a specific database; tests inject in-memory SQLite.
 
+## Keep it movable to a device
+
+Parts of this app may later run on a phone or laptop, with personal context
+kept there. Build nothing for that yet (no offline mode, sync or extra layers);
+just follow these habits:
+
+- **Logic lives in the API or shared modules**, not in Streamlit or React views.
+- **Personal context travels with the request** and is not stored or logged on
+  the server.
+- **Use stable names across boundaries**: a sutta uid (`mn10`), not a database
+  id (`14`).
+- **Give each model call one small job with a fixed output**, so a small model
+  could take it over.
+- **Record which model made each vector**; vectors from different models cannot
+  be compared.
+
+Ask of each new feature: "If this ran on a phone, which part would move?" The
+answer should be one clear piece.
+
 ## Questions to ask when uncertain
 
 1. **Data Model Changes**: "Will this affect existing embeddings or require re-processing?"
