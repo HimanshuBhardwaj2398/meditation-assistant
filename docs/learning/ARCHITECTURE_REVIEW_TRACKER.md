@@ -127,7 +127,7 @@ The evidence that the architecture is *ready* when the time comes: `DocumentStat
 
 Ready today, no migration needed:
 - **Pipeline**: `PipelineStage` ABC + DAG orchestrator means an `EnrichmentStage` with `required_stages = ["parsing"]` (doc-level summary) or `["database_persistence"]` (chunk tags) just gets topologically sorted in. This is exactly the extension point the design bought.
-- **Storage**: `Document.tags` (ARRAY), `doc_metadata` (JSONB), `chunk_metadata` (JSONB) already exist, and CRUD already has merge-mode updates (`update_doc_metadata`, `update_chunk_metadata` with `merge=True`). Summaries/tags can land in JSONB immediately; promote to real columns via Alembic only once query patterns demand indexing.
+- **Storage**: `Document.tags` (ARRAY), `doc_metadata` (JSONB), `chunk_metadata` (JSONB) already exist, and CRUD already has a merge-mode update for documents (`update_doc_metadata` with `merge=True`). Summaries/tags can land in JSONB immediately; promote to real columns via Alembic only once query patterns demand indexing.
 - **No re-embedding required**: enrichment lives beside vectors, not inside them. The TOC-building in `DatabasePersistenceStage._build_table_of_contents` is precedent — derived metadata computed post-hoc and merged into `doc_metadata`.
 - There's already a plan doc: docs/ENRICHMENT_LAYER_PLAN.md.
 
