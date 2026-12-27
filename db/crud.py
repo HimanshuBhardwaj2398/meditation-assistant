@@ -284,27 +284,6 @@ class DocumentCRUD:
             .first()
         )
 
-    def update_markdown(
-        self,
-        document_id: int,
-        markdown: str,
-    ) -> Optional[schema.Document]:
-        """
-        Update document markdown content after parsing.
-
-        Args:
-            document_id: ID of document
-            markdown: Parsed markdown content
-
-        Returns:
-            Updated document or None if not found
-        """
-        doc = self.get_document_by_id(document_id)
-        if doc:
-            doc.markdown = markdown
-            self.db.flush()
-        return doc
-
     def update_doc_metadata(
         self,
         document_id: int,
@@ -504,32 +483,6 @@ class ChunkCRUD:
             Chunk instance or None
         """
         return self.db.query(schema.Chunk).filter(schema.Chunk.uuid == uuid).first()
-
-    def update_chunk_metadata(
-        self,
-        chunk_id: int,
-        metadata_updates: Dict[str, Any],
-        merge: bool = True,
-    ) -> Optional[schema.Chunk]:
-        """
-        Update metadata for a single chunk.
-
-        Args:
-            chunk_id: ID of chunk to update
-            metadata_updates: Dictionary of metadata to add/update
-            merge: If True, merge with existing metadata. If False, replace.
-
-        Returns:
-            Updated chunk or None if not found
-        """
-        chunk = self.db.query(schema.Chunk).filter(schema.Chunk.id == chunk_id).first()
-        if chunk:
-            if merge and chunk.chunk_metadata:
-                chunk.chunk_metadata = {**chunk.chunk_metadata, **metadata_updates}
-            else:
-                chunk.chunk_metadata = metadata_updates
-            self.db.flush()
-        return chunk
 
     def delete_chunks_by_document(self, document_id: int) -> int:
         """

@@ -20,7 +20,6 @@ def _session_with_row():
     session = MagicMock()
     row = MagicMock()
     row.doc_metadata = {"existing": "value"}
-    row.chunk_metadata = {"existing": "value"}
     session.query.return_value.filter.return_value.first.return_value = row
     return session
 
@@ -49,10 +48,6 @@ MUTATING_OPERATIONS = [
         ),
     ),
     (
-        "update_markdown",
-        lambda s: DocumentCRUD(s).update_markdown(1, "# md"),
-    ),
-    (
         "update_doc_metadata",
         lambda s: DocumentCRUD(s).update_doc_metadata(1, {"k": "v"}, merge=True),
     ),
@@ -69,10 +64,6 @@ MUTATING_OPERATIONS = [
         lambda s: ChunkCRUD(s).create_chunks_batch(
             1, [{"uuid": "u-1", "chunk_text": "t", "chunk_index": 0}]
         ),
-    ),
-    (
-        "update_chunk_metadata",
-        lambda s: ChunkCRUD(s).update_chunk_metadata(1, {"k": "v"}, merge=True),
     ),
     (
         "delete_chunks_by_document",
